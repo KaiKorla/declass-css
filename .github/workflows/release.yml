@@ -20,7 +20,7 @@ jobs:
   validate:
     name: Verify signed release tag
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       commit: ${{ steps.tag.outputs.commit }}
@@ -67,7 +67,7 @@ jobs:
     name: Draft ${{ needs.validate.outputs.tag_object }} / ${{ needs.checks.outputs.manifest_sha256 }}
     needs: [validate, checks]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:

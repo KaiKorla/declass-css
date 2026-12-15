@@ -230,9 +230,12 @@ ref. Manual and reusable runs have separate concurrency groups.
 | Windows/macOS platform cases | Branded Edge on `windows-2025` and managed WebKit on `macos-26`, selecting focused `@platform` regressions |
 | Extended visual gate | Independent strict approved-reference comparisons for all three Linux engines |
 
-Edge uses one worker and a 20-minute job limit. Other browser jobs have
-30 minutes. Browser installation has a 10-minute limit within each job.
-Installation or job timeouts block validation. Tests retain the 30-second
+Static build, documentation build and browser jobs have a 60-minute execution
+limit. Browser installation has a 20-minute step limit. Edge uses one worker.
+Artifact aggregation and validation jobs have 15 minutes. Release draft
+preparation and Pages deployment have 30 minutes. GitHub-hosted runner queue
+delays occur before these execution limits apply. Runner acquisition failures
+and installation or job timeouts block validation. Tests retain the 30-second
 timeout and zero retries.
 
 A manual run selects `functional` or `extended`. The reusable release call
