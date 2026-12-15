@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Native modal focus probe — R07.2</title>
+    <style id="diagnostic-style">
+      body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 72rem; margin: 2rem auto; padding: 0 1rem; }
+      button, input, textarea { font: inherit; }
+      label:not([hidden]) { display: block; margin-block: .75rem; }
+      :focus-visible { outline: 3px solid #0645ad; outline-offset: 3px; }
+      dialog { max-inline-size: min(36rem, 90vw); }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid; padding: 1rem; max-block-size: 22rem; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Native modal focus probe</h1>
+      <p>This page uses the browser's native <code>showModal()</code>, focus navigation and Escape handling. It does not load declass-css, Playwright or another library. Its script records observations; it does not trap Tab or restore focus.</p>
+      <p id="fixture-mode"></p>
+      <nav aria-label="Fixture variants">
+        <ul>
+          <li><a id="variant-multi" href="?mode=multi&amp;styles=on">Multiple dialog controls, diagnostic CSS</a></li>
+          <li><a id="variant-multi-css-free" href="?mode=multi&amp;styles=off">Multiple dialog controls, no CSS</a></li>
+          <li><a id="variant-single" href="?mode=single&amp;styles=on">Legacy close-only control, diagnostic CSS</a></li>
+          <li><a id="variant-single-css-free" href="?mode=single&amp;styles=off">Legacy close-only control, no CSS</a></li>
+        </ul>
+      </nav>
+
+      <fieldset>
+        <legend>Run description</legend>
+        <label for="run-label">Browser, build, operating system and automation mode</label>
+        <input id="run-label" name="run-label" size="65" placeholder="For example: unmodified Firefox 159.0, Linux, manual UI">
+        <label><input id="disable-style" type="checkbox"> Disable all diagnostic CSS before opening the dialog</label>
+        <p>With CSS disabled, the browser's own focus indicator is used. The diagnostic stylesheet affects presentation only.</p>
+      </fieldset>
+
+      <section aria-labelledby="background-heading">
+        <h2 id="background-heading">Background controls</h2>
+        <button id="background-before" type="button">Background button before opener</button>
+        <button id="dialog-open" type="button">Open native modal</button>
+        <a id="background-after" href="#observations">Background link after opener</a>
+        <label for="background-input">Background input</label>
+        <input id="background-input" name="background-input" value="Background must remain inaccessible while modal">
+        <p>While the dialog is modal, try to reach these controls with the keyboard and pointer. Record the actual target and outcome.</p>
+      </section>
+
+      <dialog id="example-dialog" aria-labelledby="dialog-heading">
+        <h2 id="dialog-heading">Native modal dialog</h2>
+        <p>Press genuine Tab and Shift+Tab keys one at a time. The close button receives native autofocus; no script calls its <code>focus()</code> method.</p>
+        <form method="dialog">
+          <button id="dialog-close" value="close" autofocus>Close dialog</button>
+          <fieldset id="additional-controls">
+            <legend>Additional dialog controls</legend>
+            <label for="dialog-input">Editable dialog control</label>
+            <input id="dialog-input" name="dialog-input" value="Type a short test value here">
+            <button id="dialog-action" type="button">Record dialog action</button>
+            <button id="background-probe" type="button">Attempt background focus — programmatic diagnostic</button>
+          </fieldset>
+        </form>
+        <p id="background-probe-description">The last button is a separate diagnostic. It calls <code>focus()</code> on background controls and records each result. It never restores dialog focus. Do the keyboard traversal first.</p>
+      </dialog>
+
+      <section id="observations" aria-labelledby="observations-heading">
+        <h2 id="observations-heading">Observations</h2>
+        <p>Document <code>activeElement</code> alone cannot identify browser-chrome focus. Observe the visible focus indicator and address bar as well. A page cannot record key events delivered to browser chrome.</p>
+        <h3>Current event snapshot</h3>
+        <pre id="current-state"></pre>
+        <h3>Recent events</h3>
+        <pre id="event-log"></pre>
+        <label for="manual-notes">Manual observations, including browser-chrome focus and control reachability</label>
+        <textarea id="manual-notes" name="manual-notes" rows="5" cols="80"></textarea>
+        <p>
+          <button id="record-state" type="button">Record current state</button>
+          <button id="copy-json" type="button">Copy JSON</button>
+          <button id="download-json" type="button">Download JSON</button>
+          <button id="clear-log" type="button">Clear recorded events</button>
+        </p>
+        <p id="export-status"></p>
+        <label for="export-json" hidden id="export-label">JSON for manual copying</label>
+        <textarea id="export-json" rows="12" cols="80" readonly hidden></textarea>
+      </section>
+    </main>
+    <script>
+      (() => {
+        'use strict';
+        const dialog = document.getElementById('example-dialog');
+        const style = document.getElementById('diagnostic-style');
+        const parameters = new URLSearchParams(location.search);
+        const mode = parameters.get('mode') === 'single' ? 'single' : 'multi';
+        if (parameters.get('styles') === 'off') style.disabled = true;
+        document.getElementById('disable-style').checked = style.disabled;
+        document.getElementById('additional-controls').hidden = mode === 'single';
+        document.getElementById('background-probe-description').hidden = mode === 'single';
+        document.getElementById('fixture-mode').textContent = mode === 'single'
+          ? 'Mode: legacy close-only control. This differs from the multi-control usability fixture.'
+          : 'Mode: multiple dialog controls, with close first.';
+        const records = [];
+        const backgroundIds = ['background-before', 'dialog-open', 'background-after', 'background-input'];
+        const dialogIds = ['dialog-close', 'dialog-input', 'dialog-action', 'background-probe'];
+        let cycle = 0;
+        let modalKeyCount = 0;
+        let marker = 'page load';
+        let sequence = 0;
+
+        function describe(target) {
+          if (target === window) return { tag: 'WINDOW', id: '' };
+          if (target === document) return { tag: 'DOCUMENT', id: '' };
+          if (!(target instanceof Element)) return null;
+          return { tag: target.tagName, id: target.id, ...(target.hasAttribute('type') ? { type: target.getAttribute('type') } : {}) };
+        }
+
+        function controlState(id) {
+          const element = document.getElementById(id);
+          const computed = getComputedStyle(element);
+          return {
+            id, focused: document.activeElement === element,
+            rendered: element.getClientRects().length > 0,
+            disabled: 'disabled' in element ? element.disabled : false,
+            focusVisible: element.matches(':focus-visible'),
+            outlineStyle: computed.outlineStyle, outlineWidth: computed.outlineWidth,
+          };
+        }
+
+        function snapshot() {
+          const active = document.activeElement;
+          const activeStyle = active instanceof Element ? getComputedStyle(active) : null;
+          return {
+            activeElement: describe(active), hasFocus: document.hasFocus(),
+            activeIndicator: active instanceof Element ? {
+              focusVisible: active.matches(':focus-visible'),
+              outlineStyle: activeStyle.outlineStyle, outlineWidth: activeStyle.outlineWidth,
+            } : null,
+            dialog: {
+              open: dialog.open, modal: dialog.matches(':modal'),
+              containsActiveElement: dialog.contains(active), activeIsDialog: active === dialog,
+              returnValue: dialog.returnValue,
+            },
+            visibility: document.visibilityState,
+            enabledStylesheets: [...document.styleSheets].filter(sheet => !sheet.disabled).length,
+            diagnosticCSSDisabled: style.disabled,
+            dialogControls: dialogIds.map(controlState),
+            backgroundControls: backgroundIds.map(controlState),
+          };
+        }
+
+        function render(entry) {
+          document.getElementById('current-state').textContent = JSON.stringify(entry, null, 2);
+          document.getElementById('event-log').textContent = records.slice(-70).map(item => {
+            const active = item.state.activeElement;
+            const target = item.event?.target;
+            return `${item.sequence} ${item.marker} ${item.kind}`
+              + (item.event?.key ? ` ${item.event.shiftKey ? 'Shift+' : ''}${item.event.key}` : '')
+              + (target ? ` target=${target.tag}${target.id ? '#' + target.id : ''}` : '')
+              + ` active=${active ? active.tag + (active.id ? '#' + active.id : '') : 'null'}`
+              + ` hasFocus=${item.state.hasFocus} open=${item.state.dialog.open}`
+              + ` modal=${item.state.dialog.modal} contained=${item.state.dialog.containsActiveElement}`
+              + (item.event ? ` trusted=${item.event.trusted}` : '');
+          }).join('\n');
+        }
+
+        function record(kind, detail = {}) {
+          const entry = {
+            sequence: ++sequence, milliseconds: performance.now(), cycle,
+            marker, modalKeyCount, kind, ...detail, state: snapshot(),
+          };
+          records.push(entry);
+          render(entry);
+          return entry;
+        }
+
+        function exportRun() {
+          return {
+            fixture: 'declass-css R07.2 standalone native modal focus probe', fixtureVersion: 1,
+            recordedAt: new Date().toISOString(),
+            metadata: {
+              label: document.getElementById('run-label').value,
+              userAgent: navigator.userAgent, platform: navigator.platform,
+              language: navigator.language, protocol: location.protocol,
+              filename: decodeURIComponent(location.pathname.split('/').pop()),
+              mode, diagnosticCSSDisabled: style.disabled,
+              qualification: 'Observations only. Browser identity/provenance and native UI outcomes require a separate verification record.',
+            },
+            manualNotes: document.getElementById('manual-notes').value,
+            currentState: snapshot(), records: structuredClone(records),
+          };
+        }
+
+        function attemptBackgroundFocus() {
+          record('background-probe-start', { programmatic: true });
+          const results = [];
+          for (const id of backgroundIds) {
+            const before = snapshot();
+            document.getElementById(id).focus();
+            results.push(record('background-focus-attempt', {
+              programmatic: true, attemptedTarget: id, before,
+              targetReceivedFocus: document.activeElement === document.getElementById(id),
+            }));
+          }
+          record('background-probe-end', { programmatic: true, restoresFocus: false });
+          return results;
+        }
+
+        for (const type of ['focus', 'blur', 'focusin', 'focusout', 'keydown', 'keyup', 'pointerdown', 'click', 'input']) {
+          window.addEventListener(type, event => {
+            if (event instanceof KeyboardEvent && event.type === 'keydown' && event.key === 'Tab' && dialog.open) modalKeyCount++;
+            record(type, { event: {
+              type: event.type, timestamp: event.timeStamp, trusted: event.isTrusted,
+              target: describe(event.target), relatedTarget: describe(event.relatedTarget),
+              ...(event instanceof KeyboardEvent ? {
+                key: event.key, code: event.code, shiftKey: event.shiftKey,
+                altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey,
+              } : {}),
+            } });
+          }, true);
+        }
+        document.addEventListener('visibilitychange', () => record('visibilitychange'));
+        dialog.addEventListener('cancel', event => record('dialog-cancel', { event: { type: event.type, trusted: event.isTrusted } }));
+        dialog.addEventListener('close', event => record('dialog-close', { event: { type: event.type, trusted: event.isTrusted } }));
+        document.getElementById('dialog-open').addEventListener('click', () => {
+          cycle++;
+          modalKeyCount = 0;
+          marker = `modal cycle ${cycle}`;
+          dialog.showModal();
+          record('showModal');
+        });
+        document.getElementById('dialog-action').addEventListener('click', () => record('dialog-action'));
+        document.getElementById('background-probe').addEventListener('click', attemptBackgroundFocus);
+        document.getElementById('disable-style').addEventListener('change', event => {
+          style.disabled = event.target.checked;
+          record('diagnostic-css-change');
+        });
+        document.getElementById('record-state').addEventListener('click', () => record('manual-snapshot'));
+        document.getElementById('clear-log').addEventListener('click', () => {
+          records.length = 0;
+          record('recording-cleared');
+        });
+        document.getElementById('copy-json').addEventListener('click', async () => {
+          const json = JSON.stringify(exportRun(), null, 2);
+          try {
+            await navigator.clipboard.writeText(json);
+            document.getElementById('export-status').textContent = 'JSON copied.';
+          } catch {
+            const output = document.getElementById('export-json');
+            output.value = json;
+            output.hidden = false;
+            document.getElementById('export-label').hidden = false;
+            document.getElementById('export-status').textContent = 'Clipboard unavailable. Select and copy the JSON below, or use Download JSON.';
+          }
+        });
+        document.getElementById('download-json').addEventListener('click', () => {
+          const link = document.createElement('a');
+          const url = URL.createObjectURL(new Blob([JSON.stringify(exportRun(), null, 2)], { type: 'application/json' }));
+          link.href = url;
+          link.download = 'r072-modal-focus.json';
+          link.click();
+          URL.revokeObjectURL(url);
+          document.getElementById('export-status').textContent = 'JSON download requested.';
+        });
+
+        const publicProbe = Object.freeze({
+          snapshot, export: exportRun,
+          mark(label) { marker = String(label); return record('observer-marker'); },
+          get records() { return structuredClone(records); },
+        });
+        window.R072 = publicProbe;
+        window.modalProbe = publicProbe;
+        record('loaded');
+      })();
+    </script>
+  </body>
+</html>

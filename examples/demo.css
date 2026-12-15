@@ -1,0 +1,44 @@
+/* Demo-only controls. The public framework has no dependency on these IDs. */
+@layer demo {
+  /* This table needs overflow containment; a region role alone implies no layout. */
+  :where(#table-scroll) {
+    max-inline-size: 100%;
+    overflow: auto;
+  }
+
+  @media print {
+    :where(#table-scroll) { overflow: visible; }
+  }
+
+  :root:has(#mode-auto:checked) {
+    color-scheme: light dark;
+  }
+
+  :root:has(#mode-light:checked) {
+    color-scheme: only light;
+  }
+
+  :root:has(#mode-dark:checked) {
+    color-scheme: only dark;
+  }
+
+  :root:has(#palette-blue:checked) {
+    --declass-accent-hue: 255;
+    --declass-accent-chroma: 0.14;
+  }
+
+  :root:has(#palette-green:checked) {
+    --declass-accent-hue: 155;
+    --declass-accent-chroma: 0.10;
+  }
+
+  :root:has(#palette-violet:checked) {
+    --declass-accent-hue: 300;
+    --declass-accent-chroma: 0.14;
+  }
+
+  :root:has(#palette-orange:checked) {
+    --declass-accent-hue: 50;
+    --declass-accent-chroma: 0.13;
+  }
+}

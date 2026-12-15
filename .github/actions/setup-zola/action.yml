@@ -1,0 +1,17 @@
+name: Set up stable Zola
+description: Resolve and verify the latest official Linux x86-64 release
+runs:
+  using: composite
+  steps:
+    - name: Verify the official archive before extracting Zola
+      shell: bash
+      run: |
+        test "$RUNNER_OS" = Linux
+        test "$RUNNER_ARCH" = X64
+        install_dir=$(mktemp -d "$RUNNER_TEMP/declass-zola.XXXXXX")
+        cd "$install_dir"
+        version=$(node "$GITHUB_ACTION_PATH/../../../tools/zola.mts")
+        tar -xzf zola.tar.gz -- zola
+        test -f zola && test ! -L zola
+        test "$(./zola --version)" = "zola $version"
+        echo "$install_dir" >> "$GITHUB_PATH"

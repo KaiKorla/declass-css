@@ -1,0 +1,144 @@
+:where(blockquote) {
+  margin: var(--declass-space-6) 0;
+  padding: var(--declass-space-2) var(--declass-space-4);
+  border-inline-start: 0.25rem solid var(--declass-color-accent);
+}
+
+:where(blockquote > :last-child) {
+  margin-block-end: 0;
+}
+
+:where(code, kbd, pre, samp) {
+  font-family: var(--declass-font-mono);
+  font-size: 0.9em;
+}
+
+:where(code, kbd, samp) {
+  padding: 0.125em 0.35em;
+  border-radius: var(--declass-radius-sm);
+  background-color: var(--declass-color-surface-alt);
+  color: var(--declass-color-fg);
+  overflow-wrap: anywhere;
+}
+
+:where(kbd) {
+  border: var(--declass-border-width) solid var(--declass-color-border-strong);
+  border-block-end-width: 0.15rem;
+}
+
+:where(pre) {
+  max-inline-size: 100%;
+  margin-block: var(--declass-space-6);
+  padding: var(--declass-space-4);
+  overflow: auto;
+  border: var(--declass-border-width) solid var(--declass-color-border);
+  border-radius: var(--declass-radius-md);
+  background-color: var(--declass-color-surface-alt);
+  line-height: var(--declass-line-height-code);
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+:where(pre code, pre samp) {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  overflow-wrap: normal;
+}
+
+:where(pre code, pre kbd, pre samp, kbd kbd) {
+  font-size: inherit;
+}
+
+:where(hr) {
+  margin-block: var(--declass-space-8);
+  border: 0;
+  border-block-start: var(--declass-border-width) solid var(--declass-color-border);
+}
+
+/* Keep the native table formatting model and header associations intact. */
+:where(table) {
+  inline-size: 100%;
+  margin-block: var(--declass-space-6);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(caption) {
+  padding-block-end: var(--declass-space-3);
+  color: var(--declass-color-muted);
+  font-size: var(--declass-font-size-sm);
+  text-align: start;
+  caption-side: top;
+}
+
+:where(th, td) {
+  padding: var(--declass-space-3);
+  border-block-end: var(--declass-border-width) solid var(--declass-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+:where(th) {
+  font-weight: 600;
+}
+
+:where(thead, tfoot) {
+  background-color: var(--declass-color-surface-alt);
+}
+
+:where(details) {
+  margin-block: var(--declass-space-4);
+  padding-block: var(--declass-space-3);
+  border-block: var(--declass-border-width) solid var(--declass-color-border);
+}
+
+/* Preserve the native disclosure marker and Enter/Space interaction. */
+:where(summary) {
+  min-block-size: var(--declass-control-size);
+  padding-block: var(--declass-space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(details[open] > summary) {
+  margin-block-end: var(--declass-space-3);
+}
+
+@media screen {
+  :where(body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul) > details) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul) > details[open] > summary) {
+    margin-block-end: 0;
+  }
+}
+
+:where(progress, meter) {
+  display: block;
+  inline-size: 100%;
+  block-size: 1.25rem;
+  margin-block: var(--declass-space-2) var(--declass-space-4);
+  accent-color: var(--declass-color-accent);
+}
+
+/* Native HTML owns visibility, positioning, modality, and dismissal. */
+:where(dialog, [popover]) {
+  max-inline-size: min(70ch, calc(100% - 2 * var(--declass-gutter)));
+  max-block-size: calc(100% - 2 * var(--declass-gutter));
+  margin: auto;
+  padding: var(--declass-space-6);
+  overflow: auto;
+  border: var(--declass-border-width) solid var(--declass-color-border-strong);
+  border-radius: var(--declass-radius-md);
+  background-color: var(--declass-color-surface);
+  color: var(--declass-color-fg);
+}
+
+:where(dialog)::backdrop {
+  background-color: oklch(0% 0 0 / 0.5);
+}

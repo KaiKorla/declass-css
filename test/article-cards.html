@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Article card collections</title>
+  <link rel="stylesheet" href="../src/semantic.css">
+</head>
+<body>
+  <main>
+    <h1>Article card collections</h1>
+    <ul aria-label="Articles">
+      <li><article>
+        <img src="../examples/media/landscape.svg" width="960" height="480" alt="Colorful landscape shapes">
+        <h2>Article with an image</h2>
+        <p>A short summary.</p>
+        <footer><a href="#standalone">Read the illustrated article</a></footer>
+      </article></li>
+      <li><article>
+        <h2>Text-only article</h2>
+        <p>A longer summary with enough material to wrap at narrow widths. The footer follows the text and aligns with the other cards in its row.</p>
+        <footer><a href="#standalone">Read the text-only article</a></footer>
+      </article></li>
+      <li><article>
+        <h2>Article with long content</h2>
+        <p>ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz</p>
+        <footer><a href="#standalone">Read the long article</a></footer>
+      </article></li>
+      <li><article>
+        <h2>Another article</h2>
+        <footer><a href="#standalone">Read the final article</a></footer>
+      </article></li>
+    </ul>
+
+    <ul aria-label="One article">
+      <li><article>
+        <h2>One matching article</h2>
+        <footer><a href="#standalone">Read the matching article</a></footer>
+      </article></li>
+    </ul>
+    <ul aria-label="Two articles">
+      <li><article>
+        <h2>First matching article</h2>
+        <footer><a href="#standalone">Read the first match</a></footer>
+      </article></li>
+      <li><article>
+        <h2>Second matching article</h2>
+        <footer><a href="#standalone">Read the second match</a></footer>
+      </article></li>
+    </ul>
+
+    <ul aria-label="Ordinary links"><li><a href="#standalone">Link to the document</a></li></ul>
+    <ul aria-label="Mixed reading list">
+      <li><article><h2>Article in a mixed list</h2><p>An ordinary list item follows.</p></article></li>
+      <li><a href="#standalone">Ordinary list item</a></li>
+    </ul>
+    <ul aria-label="Mixed bare text">
+      <li><article><h2>Article before a text item</h2></article></li>
+      <li>Bare text item</li>
+    </ul>
+    <article id="standalone">
+      <h2>Standalone article</h2>
+      <img src="../examples/media/landscape.svg" width="160" height="80" alt="Colorful landscape shapes">
+      <ul aria-label="Nested articles"><li><article><h3>Nested article</h3></article></li></ul>
+    </article>
+  </main>
+  <aside hidden aria-labelledby="topics-heading">
+    <h2 id="topics-heading">Related topics</h2>
+    <p>An optional sidebar reduces the room for cards at desktop widths.</p>
+  </aside>
+</body>
+</html>

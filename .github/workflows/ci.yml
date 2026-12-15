@@ -1,0 +1,377 @@
+name: Continuous integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Functional regression by default; extended requires approved visual references
+        type: choice
+        options: [extended, functional]
+        default: functional
+      baseline_candidates:
+        description: Private repository and extended profile only - capture candidates for human review
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      source_sha:
+        description: Exact tag commit for mandatory extended validation
+        type: string
+        required: true
+    outputs:
+      manifest_sha256:
+        description: Digest of the checksum manifest compared across all platforms
+        value: ${{ jobs.validation-gates.outputs.manifest_sha256 }}
+      validated_sha:
+        description: Exact commit accepted by the selected validation profile
+        value: ${{ jobs.validation-gates.outputs.validated_sha }}
+      validation_url:
+        description: Workflow attempt containing the accepted automated evidence
+        value: ${{ jobs.validation-gates.outputs.validation_url }}
+
+# Reusable release checks and manual reviews must not cancel one another.
+concurrency:
+  group: ci-${{ (inputs.source_sha || github.event_name == 'workflow_dispatch') && github.run_id || github.ref }}
+  cancel-in-progress: ${{ !inputs.source_sha && github.event_name != 'workflow_dispatch' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Git for Windows Bash supplies native POSIX tools; this is not WSL.
+    shell: bash
+
+env:
+  PROFILE: ${{ inputs.source_sha && 'extended' || inputs.profile || 'functional' }}
+  DECLASS_SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+  MSYS: winsymlinks:nativestrict
+
+jobs:
+  static:
+    name: Static and distribution / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Preserve source bytes and native symlinks
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.symlinks true
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+      - &verify-source
+        name: Verify exact event commit
+        env:
+          EXPECTED_SHA: ${{ inputs.source_sha || github.sha }}
+        run: |
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse --verify HEAD)" = "$EXPECTED_SHA"
+          test "$EXPECTED_SHA" = "$GITHUB_SHA"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci
+      - name: Use Git Bash sh for Windows Node subprocesses
+        if: runner.os == 'Windows'
+        run: echo "DECLASS_SH=$(cygpath -m /usr/bin/sh.exe)" >> "$GITHUB_ENV"
+      - run: npm run typecheck
+      - run: npm run test:static
+      - name: Classify static results without masking failures
+        if: always()
+        env:
+          REPORT_LABEL: Static / ${{ matrix.os }}
+        run: node test/helpers/ci-summary.ts
+      - name: Public token contract
+        run: |
+          sh test/check-css.sh
+      - name: Reproducible readable and minified CSS, SHA-256 and sizes
+        run: npm run build:check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distribution-${{ github.run_attempt }}-${{ matrix.os }}
+          path: |
+            build/declass.css
+            build/declass.min.css
+            build/LICENSE
+            build/SHA256SUMS
+            build/sizes.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Static test evidence
+        if: ${{ always() && github.event.repository.private == true }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: static-${{ matrix.os }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: error
+          retention-days: 7
+
+  docs:
+    name: Zola documentation and project-path validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require a private repository for candidate capture
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.repository.private != true && inputs.baseline_candidates }}
+        run: |
+          echo 'Candidate capture requires a private repository.' >&2
+          exit 1
+      - *checkout
+      - *verify-source
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci
+      - name: Install verified stable Zola
+        uses: ./.github/actions/setup-zola
+      - run: npm run docs:check
+      - name: Share checked Zola output with browser validation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: documentation-site
+          path: |
+            docs/public/**/index.html
+            docs/public/404.html
+            docs/public/.nojekyll
+            docs/public/robots.txt
+            docs/public/sitemap.xml
+            docs/public/favicon.svg
+            docs/public/site.css
+            docs/public/assets/declass.css
+            docs/public/assets/declass.min.css
+            docs/public/assets/LICENSE
+            !docs/public/**/playwright-report/**
+            !docs/public/**/test-results/**
+            !docs/public/**/visual-candidates/**
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  distribution-equivalence:
+    name: Cross-platform distribution bytes
+    needs: static
+    outputs:
+      manifest_sha256: ${{ steps.compare.outputs.manifest_sha256 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: distribution-${{ github.run_attempt }}-*
+          path: distributions
+      - id: compare
+        name: Require both stylesheets, LICENSE, metadata and identical bytes on all three OSes
+        run: |
+          for file in declass.css declass.min.css LICENSE SHA256SUMS sizes.json; do
+            cmp "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/$file" "distributions/distribution-$GITHUB_RUN_ATTEMPT-windows-2025/$file"
+            cmp "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/$file" "distributions/distribution-$GITHUB_RUN_ATTEMPT-macos-15/$file"
+          done
+          for platform in ubuntu-24.04 windows-2025 macos-15; do
+            (cd "distributions/distribution-$GITHUB_RUN_ATTEMPT-$platform" && sha256sum -c SHA256SUMS)
+          done
+          digest=$(sha256sum "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/SHA256SUMS")
+          echo "manifest_sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
+
+  browser:
+    name: Functional ${{ matrix.label }} / ${{ matrix.os }}
+    needs: docs
+    env:
+      DECLASS_DOCS_PREBUILT: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            project: chromium
+            install: chromium
+            scope: engine
+            label: Playwright Chromium
+          - os: ubuntu-24.04
+            project: firefox
+            install: firefox
+            scope: engine
+            label: Playwright Firefox
+          - os: ubuntu-24.04
+            project: webkit
+            install: webkit
+            scope: engine
+            label: Playwright WebKit
+          - os: windows-2025
+            project: edge
+            install: msedge
+            scope: platform
+            label: Microsoft Edge (branded Blink)
+          - os: macos-15
+            project: webkit-macos
+            install: webkit
+            scope: platform
+            label: Playwright WebKit platform
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.project == 'edge' && 20 || 30 }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - *checkout
+      - *verify-source
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci
+      - name: Use documentation built from this workflow revision
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: documentation-site
+          path: docs/public/
+      - name: Install the selected browser on the GitHub-hosted runner
+        timeout-minutes: 10
+        run: npx playwright install --with-deps '${{ matrix.install }}'
+      - name: Run functional or focused platform tests
+        env:
+          PROJECT: ${{ matrix.project }}
+          SCOPE: ${{ matrix.scope }}
+        run: |
+          if [ "$SCOPE" = platform ]; then
+            args=(--project="$PROJECT")
+            if [ "$PROJECT" = edge ]; then args+=(--workers=1); fi
+            npm run test:platform -- "${args[@]}"
+          else
+            npm run test:functional -- --project="$PROJECT"
+          fi
+      - name: Classify browser results without masking failures
+        if: always()
+        env:
+          REPORT_LABEL: Functional ${{ matrix.label }} / ${{ matrix.os }}
+        run: node test/helpers/ci-summary.ts
+      - name: Browser reports, traces, screenshots, diffs and Chromium PDFs
+        if: ${{ always() && github.event.repository.private == true }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-${{ matrix.os }}-${{ matrix.project }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: error
+          retention-days: 14
+
+  visual:
+    name: Approved visual comparison / ${{ matrix.project }} / ubuntu-24.04
+    needs: docs
+    if: ${{ inputs.source_sha != '' || inputs.profile == 'extended' }}
+    env:
+      DECLASS_DOCS_PREBUILT: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+      - *checkout
+      - *verify-source
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci
+      - name: Use documentation built from this workflow revision
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: documentation-site
+          path: docs/public/
+      - name: Install the selected browser on the GitHub-hosted runner
+        timeout-minutes: 10
+        run: npx playwright install --with-deps '${{ matrix.project }}'
+      - name: Compare against approved visual references
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: npm run test:visual -- --project="$PROJECT"
+      - name: Classify visual results without masking failures
+        if: always()
+        env:
+          REPORT_LABEL: Approved visual comparison / ${{ matrix.project }} / ubuntu-24.04
+        run: node test/helpers/ci-summary.ts
+      - name: Preserve visual comparison reports before candidate capture
+        if: ${{ always() && github.event.repository.private == true }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-ubuntu-24.04-${{ matrix.project }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Capture candidates only on explicit request
+        id: capture-candidates
+        if: ${{ !cancelled() && github.event.repository.private == true && github.event_name == 'workflow_dispatch' && inputs.baseline_candidates && inputs.profile == 'extended' }}
+        env:
+          PROJECT: ${{ matrix.project }}
+          DECLASS_VISUAL_CANDIDATES: '1'
+        run: npx playwright test --project="$PROJECT" --grep @visual --update-snapshots=all
+      - name: Record candidate inventory and exact capture environment
+        if: ${{ !cancelled() && github.event.repository.private == true && github.event_name == 'workflow_dispatch' && inputs.baseline_candidates && inputs.profile == 'extended' }}
+        env:
+          PROJECT: ${{ matrix.project }}
+          DECLASS_VISUAL_PROFILE: extended
+          CANDIDATE_CAPTURE_OUTCOME: ${{ steps.capture-candidates.outcome }}
+        run: node test/helpers/visual-candidates.ts
+      - name: Candidates for human review (never committed by CI)
+        if: ${{ !cancelled() && github.event.repository.private == true && github.event_name == 'workflow_dispatch' && inputs.baseline_candidates && inputs.profile == 'extended' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-candidates-ubuntu-24.04-${{ matrix.project }}
+          path: test/visual-candidates/
+          if-no-files-found: error
+          retention-days: 14
+
+  validation-gates:
+    name: Required automated validation
+    needs: [static, docs, distribution-equivalence, browser, visual]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      manifest_sha256: ${{ steps.accepted.outputs.manifest_sha256 }}
+      validated_sha: ${{ steps.accepted.outputs.validated_sha }}
+      validation_url: ${{ steps.accepted.outputs.validation_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
+          persist-credentials: false
+          # Only contribution checks need the full event range.
+          fetch-depth: ${{ !inputs.source_sha && (github.event_name == 'pull_request' || github.event_name == 'push') && '0' || '1' }}
+      - *verify-source
+      - name: Validate Conventional Commits 1.0.0
+        if: ${{ !inputs.source_sha && (github.event_name == 'pull_request' || github.event_name == 'push') }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: sh tools/check-commit-message.sh "$BASE_SHA" "$HEAD_SHA"
+      - name: Require every matrix job to pass
+        id: accepted
+        env:
+          EXPECTED_SHA: ${{ inputs.source_sha || github.sha }}
+          VALIDATION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+          MANIFEST: ${{ needs.distribution-equivalence.outputs.manifest_sha256 }}
+          STATIC: ${{ needs.static.result }}
+          DOCS: ${{ needs.docs.result }}
+          DISTRIBUTION: ${{ needs.distribution-equivalence.result }}
+          BROWSER: ${{ needs.browser.result }}
+          VISUAL: ${{ needs.visual.result }}
+        run: sh tools/validation-gates.sh

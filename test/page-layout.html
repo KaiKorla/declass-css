@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page layout foundation</title>
+  <link rel="stylesheet" href="../src/semantic.css">
+</head>
+<body>
+  <a href="#main-content">Skip to main content</a>
+  <header>
+    <nav aria-label="Main navigation">
+      <ul>
+        <li><a href="#main-content">Document</a></li>
+        <li><a href="#supplement">Supplement</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main-content" tabindex="-1">
+    <h1>A responsive document</h1>
+    <p>Main and the optional outer aside share a row on desktop and stack on narrow screens.
+      The main measure and the common content region can be configured independently.</p>
+    <p>Long unbroken text: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789</p>
+    <pre tabindex="0" aria-label="Wide code sample"><code>const documentReference = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";</code></pre>
+    <figure>
+      <img src="../examples/media/landscape.svg" width="960" height="480"
+           alt="Circle, triangle and bars in a landscape image">
+      <figcaption>Wide media shrinks within main.</figcaption>
+    </figure>
+    <aside>
+      <h2>A note within main</h2>
+      <p>This nested aside stays in ordinary document flow and does not use the outer-aside width.</p>
+    </aside>
+    <p>
+      <button type="button" commandfor="layout-dialog" command="show-modal">Open modal dialog</button>
+      <button type="button" popovertarget="layout-note">Toggle popover</button>
+    </p>
+  </main>
+  <aside id="supplement">
+    <h2>Supplement</h2>
+    <p>This optional outer aside follows main in the document and sits to its right on desktop.</p>
+    <nav aria-label="Related reading"><ul><li><a href="#main-content">Return to the document</a></li></ul></nav>
+  </aside>
+  <footer><p>Independently sized page footer.</p></footer>
+  <dialog id="layout-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">Independent dialog measure</h2>
+    <p>This native dialog keeps its own seventy-character maximum measure when the page content region changes.
+      Its content is deliberately long enough to exercise the maximum at a desktop viewport, while narrow viewports
+      must retain the existing clearance, internal scrolling and accessible native close behavior.</p>
+    <form method="dialog"><button>Close dialog</button></form>
+  </dialog>
+  <aside id="layout-note" popover aria-labelledby="popover-title">
+    <h2 id="popover-title">Independent popover measure</h2>
+    <p>This native popover keeps its own seventy-character maximum measure when the page content region changes.
+      Its content is deliberately long enough to exercise the maximum at a desktop viewport, while narrow viewports
+      must retain the existing clearance, internal scrolling and accessible native close behavior.</p>
+    <button type="button" popovertarget="layout-note" popovertargetaction="hide">Close popover</button>
+  </aside>
+</body>
+</html>

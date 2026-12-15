@@ -1,0 +1,171 @@
+/* Print-only document defaults. Paper, orientation, and margins remain user settings. */
+@media print {
+  :where(
+    :root,
+    [data-mode="auto"],
+    [data-mode="light"],
+    [data-mode="dark"],
+    [data-palette="blue"],
+    [data-palette="green"],
+    [data-palette="violet"],
+    [data-palette="orange"]
+  ) {
+    /* Keep root previews and independently themed controls light on paper. */
+    color-scheme: only light !important;
+    accent-color: #000;
+  }
+
+  :where(*), :where(*)::before, :where(*)::after {
+    color: #000;
+    background: transparent;
+    border-color: #666;
+    box-shadow: none;
+    text-shadow: none;
+    outline: none;
+  }
+
+  /* Syntax highlighters may set inline dark fills and token colors. */
+  :where(pre, pre *) {
+    color: #000 !important;
+    background: transparent !important;
+  }
+
+  :where(
+    body > header,
+    body > footer,
+    nav,
+    body > aside:has(> nav):not(:has(> :not(nav))),
+    body:has(> main#main-content) > a[href="#main-content"]:first-child,
+    body:has(> main#main-content) > p:first-child:has(> a[href="#main-content"]:only-child)
+  ) {
+    display: none;
+  }
+
+  :where(body) {
+    display: block;
+    inline-size: auto;
+    max-inline-size: none;
+    margin: 0;
+    padding: 0;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  :where(body > :not(dialog, [popover])) {
+    inline-size: auto;
+    max-inline-size: none;
+    margin-inline: 0;
+  }
+
+  /* Block layout can still honor the screen grid items' self-alignment. */
+  :where(body > main:not([popover]), body > aside:not([popover])) {
+    justify-self: auto;
+  }
+
+  :where(main, header, footer) { padding-block: 0; }
+  :where(section, article, aside) { margin-block: 1em; }
+  :where(p, ul, ol, dl, address) { margin-block: 0 0.65em; }
+  :where(p, li, dd, blockquote) { orphans: 3; widows: 3; }
+  :where(li) { margin-block: 0.15em; }
+
+  :where(h1, h2, h3, h4, h5, h6) {
+    margin-block: 1em 0.35em;
+    break-after: avoid;
+    break-inside: avoid-page;
+  }
+  :where(h1) { font-size: 2em; }
+  :where(h2) { font-size: 1.5em; }
+  :where(h3) { font-size: 1.25em; }
+  :where(h4) { font-size: 1.125em; }
+  :where(h5, h6) { font-size: 1em; }
+  :where(dt, caption) { break-after: avoid; }
+  :where(figcaption) { break-before: avoid-page; }
+
+  :where(article > header, article > footer) { break-inside: avoid-page; }
+  :where(article > header) { break-after: avoid-page; }
+  :where(article > footer) { break-before: avoid-page; }
+
+  :where(summary) {
+    min-block-size: 0;
+    padding-block: 0;
+  }
+  :where(a[href]) { text-decoration: underline; }
+  :where(mark) { font-weight: 700; }
+
+  :where(blockquote) {
+    margin: 1em 0;
+    padding: 0.35em 0.75em;
+  }
+  :where(figure) { margin: 1em 0; }
+  :where(figcaption, caption) { font-size: 0.9em; }
+  :where(hr) { margin-block: 1em; }
+
+  :where(code, kbd, samp) { padding: 0; }
+  :where(pre) {
+    margin-block: 1em;
+    padding: 0.5em;
+    max-block-size: none;
+    overflow: visible;
+    border-radius: 0;
+    line-height: 1.4;
+    break-inside: auto;
+  }
+  :where(pre, pre code, pre samp) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  :where(table) {
+    max-inline-size: 100%;
+    margin-block: 1em;
+    break-inside: auto;
+  }
+  :where(thead) { display: table-header-group; }
+  :where(tfoot) { display: table-footer-group; }
+  :where(tbody) { break-inside: auto; }
+  :where(tr) { break-inside: avoid-page; }
+  :where(th, td) {
+    padding: 0.35em 0.5em;
+    overflow-wrap: anywhere;
+  }
+
+  /* Cap intrinsic visual media; document embeds keep their authored viewport height. */
+  :where(img, svg, video, canvas) {
+    max-inline-size: 100%;
+    max-block-size: 90vh;
+    block-size: auto;
+    object-fit: contain;
+    break-inside: avoid-page;
+  }
+
+  :where(form, fieldset, details) { margin-block: 0 0.75em; }
+  :where(fieldset, details) { padding: 0.5em; }
+  :where(label) {
+    min-block-size: 0;
+    margin-block: 0.5em 0.25em;
+    padding-block: 0;
+  }
+  :where(input, select, textarea, button) {
+    min-block-size: 0;
+    padding: 0.2em 0.35em;
+    border-radius: 0;
+  }
+  :where(textarea) { resize: none; }
+  :where(input:disabled, select:disabled, textarea:disabled, button:disabled) {
+    opacity: 1;
+    border-style: dotted;
+  }
+  :where(input, textarea)::placeholder { color: #555; opacity: 1; }
+  :where(details[open] > summary) { break-after: avoid; }
+
+  /* Preserve native visibility: closed disclosures/overlays are not forced open. */
+  :where(dialog[open], [popover]:popover-open) {
+    position: static;
+    max-inline-size: 100%;
+    max-block-size: none;
+    margin: 1em 0;
+    overflow: visible;
+  }
+  :where(dialog, [popover])::backdrop { background: transparent; }
+}

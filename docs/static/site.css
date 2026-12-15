@@ -1,0 +1,6 @@
+/* Documentation examples wrap at narrow widths. These author rules are separate
+   from framework defaults, which preserve scrollable preformatted blocks. */
+pre, pre code, pre samp {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

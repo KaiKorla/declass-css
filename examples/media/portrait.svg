@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640">
+  <!-- Original geometric fixture created for declass-css in R08.1; see the licensing inventory. -->
+  <title>Portrait geometry sample</title>
+  <desc>A violet diamond above a teal ring and three orange squares on a pale background.</desc>
+  <rect width="480" height="640" fill="#f2edf7"/>
+  <polygon points="240,44 356,160 240,276 124,160" fill="#71499b"/>
+  <circle cx="176" cy="380" r="76" fill="none" stroke="#256b68" stroke-width="28"/>
+  <g fill="#a95822">
+    <rect x="80" y="532" width="48" height="48"/>
+    <rect x="216" y="532" width="48" height="48"/>
+    <rect x="352" y="532" width="48" height="48"/>
+  </g>
+</svg>

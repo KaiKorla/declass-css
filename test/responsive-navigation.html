@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Responsive navigation</title>
+  <link rel="stylesheet" href="../src/semantic.css">
+</head>
+<body>
+  <header>
+    <a href="#main-content">Skip to main content</a>
+    <a href="responsive-navigation.html"><img src="../examples/media/landscape.svg" width="56" height="28" alt="Example home"></a>
+    <nav aria-label="Primary">
+      <ul><li><a href="#guides" aria-current="page">Guides</a></li><li><a href="#about">About</a></li><li><a href="#news">News</a></li><li><a href="#contact">Contact</a></li><li><a href="#help">Help</a></li></ul>
+    </nav>
+    <nav aria-label="Social">
+      <ul>
+        <li><a href="#profile" aria-label="Profile 1"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg></a></li>
+        <li><a href="#profile" aria-label="Profile 2"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg></a></li>
+        <li><a href="#profile" aria-label="Profile 3"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg></a></li>
+        <li><a href="#profile" aria-label="Profile 4"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg></a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Primary">
+      <details>
+        <summary aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" fill="none"/></svg></summary>
+        <ul><li><a href="#guides" aria-current="page">Guides</a></li><li><a href="#about">About</a></li><li><a href="#news">News</a></li><li><a href="#contact">Contact</a></li><li><a href="#help">Help</a></li></ul>
+      </details>
+    </nav>
+  </header>
+  <main id="main-content" tabindex="-1">
+    <h1>Responsive navigation</h1>
+    <p><a href="#help">Read the help guide</a></p>
+    <h2 id="guides">Guides</h2>
+    <h2 id="about">About</h2>
+    <h2 id="profile">Profile</h2>
+    <h2 id="news">News</h2>
+    <h2 id="contact">Contact</h2>
+    <h2 id="help">Help</h2>
+  </main>
+</body>
+</html>

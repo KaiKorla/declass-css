@@ -1,0 +1,326 @@
++++
+title = "Release preparation and acceptance"
+description = "Automated evidence, manual review and human publication decisions."
+template = "page.html"
+weight = 40
++++
+
+Git tags are the sole authority for release versions; no version file or private
+development-package version establishes a release. No release is published here.
+The maintainer has authorized the MIT License in LICENSE. Human maintainers own acceptance and must
+authorize publication separately. Agents must not independently publish releases.
+
+## Workflow responsibilities
+
+The repository has three principal workflows:
+
+| Workflow | Responsibility |
+| --- | --- |
+| `.github/workflows/ci.yml` | Pull requests and pushes to `main` run functional validation. Newer runs on the same ref cancel superseded checks. Release calls always add the strict visual matrix. |
+| `.github/workflows/release.yml` | A new signed SemVer tag starts extended CI. Only a successful run can prepare a verified GitHub draft. |
+| `.github/workflows/docs.yml` | Human publication starts Pages delivery automatically. A maintainer can recover delivery by selecting an already published tag. |
+
+**Only a human maintainer publishes the draft in GitHub Releases.** Publication
+also authorizes delivery of that tag's documentation, including for prereleases.
+The first supported tag must already contain these workflows and helpers.
+
+The 60 Linux visual references are [approved for redistribution](@/development/visual-reference-approval.md).
+The first release remains subject to exact-candidate extended validation,
+contribution and fixture rights confirmation, native-browser and accessibility
+qualification, and explicit human authorization. See the
+[integration matrix](@/development/integration-qualification.md) and
+[licensing inventory](@/development/licensing.md).
+
+## Recorded engineering evidence
+
+The qualified source passed the hosted extended aggregate on 11 December 2026,
+including cross-platform distribution equality, Zola and documentation smoke,
+all five functional browser projects, and 20 visual comparisons per Linux
+engine. The Firefox dark audio comparison used its documented
+[scoped exception](@/development/visual-baselines.md#managed-firefox-audio-track-exception).
+The functional results include one guarded Firefox iframe failure, two guarded
+managed WebKit reverse-modal failures and four Chromium-only PDF skips. These
+are failed capabilities or unverified cases. Native manual checks and a fresh
+extended run on the destination's exact commit are separate release gates.
+
+## Required automated acceptance
+
+The release workflow calls **Continuous integration** with the exact tag commit.
+A manual extended run can help qualify a candidate before tagging. The tag run
+must independently pass.
+
+Require every build/static/native OS job, readable and minified
+outputs from all three platforms and cross-platform byte equality, the functional
+matrix, the independent Linux approved-visual matrix and the aggregate validation
+gate. A mandatory skipped, missing, failed or cancelled
+job cannot satisfy acceptance. Never add `continue-on-error` to bypass these controls.
+
+Build and check the documentation from that same revision with `npm run docs:check`.
+Require the dedicated documentation smoke checks in the intended browser projects,
+including project-prefix asset/link resolution, scriptless operation, theme behavior,
+narrow navigation, visible keyboard focus and print styling. These checks complement
+the framework's native/manual gates; they do not close them.
+
+Functional CI leaves approved visuals **NOT EVALUATED**. `test:extended` remains
+the full local selection. Preserve parity positive controls, narrowly guarded
+expected failures and separate report classifications. Investigate unexpected passes.
+
+Baseline capture is a proposal. Follow [visual baseline qualification](@/development/visual-baselines.md)
+before accepting screenshots; rerun comparison with updating disabled. CI never
+approves/commits baselines, and candidate capture cannot erase a prior failed comparison.
+
+## Prepare and authorize a release
+
+1. Review the exact commit on protected `main` and configure the
+   [repository controls](#maintainer-github-setup). A maintainer creates a signed
+   annotated tag with `git tag -s` and pushes that single tag. Use
+   `vMAJOR.MINOR.PATCH` or a SemVer prerelease such as `v1.0.0-rc.1`. Numeric
+   identifiers cannot have leading zeroes. Build metadata is forbidden.
+2. **Release** checks creation, the event SHA, full tag ref and object, direct
+   commit target, ancestry on `origin/main`, and GitHub's verified, valid tag
+   signature. The signed name must match the ref. Tagged workflows, aggregate gate script
+   and license must match the trusted main checkout. The push and rerun actors must be
+   human repository admins or maintainers. The workflow never creates or moves tags.
+3. Review the [extended CI evidence](#required-automated-acceptance). Each OS
+   builds twice. CI compares the three distributions, sizes and checksum manifests
+   byte for byte and checks every hash. The aggregate returns the commit,
+   workflow attempt URL and SHA-256 of the verified manifest. The draft job takes
+   the Ubuntu distribution from that attempt, checks all three values, verifies
+   both embedded MIT notices and compares the license with trusted main.
+4. Only the draft job has `contents: write`. It runs the pinned main controls
+   without installing dependencies or executing the downloaded artifact. It
+   refuses existing drafts and releases for the tag. After rechecking the tag it
+   marks both the draft title and notes **INCOMPLETE — DO NOT PUBLISH**,
+   uploads the [four attachments](@/development/licensing.md),
+   checks GitHub's sizes and digests, downloads each by ID and compares the bytes.
+   Only after checking the complete inventory and tag again does it add the final
+   title, notes, checksums and workflow provenance. It leaves the release in draft.
+5. Require a completed successful **Release** run. Close and record every
+   [manual gate](#manual-publication-gates). Review the signed source, exact
+   attachments, draft notes and prerelease flag. Download the four attachments
+   into a clean directory and run `shasum -a 256 -c SHA256SUMS`. Compare
+   `shasum -a 256 SHA256SUMS` to the digest in the successful draft job name.
+   Add the [consumer notes](#draft-release-notes) as appropriate and preserve
+   the generated provenance comment. A human maintainer can then select
+   **Publish release** in GitHub. Never publish from a failed or incomplete run.
+
+A failed validation produces no draft. GitHub requires a draft before accepting
+uploads, so an upload or finalization failure can leave an incomplete draft.
+GitHub write access still allows manual edits or publication. Treat any draft
+from an unsuccessful attempt as blocked, even after an ambiguous API timeout.
+Inspect it and resolve it manually before rerunning **all jobs** for the same
+push. Automation never deletes or replaces a draft. Partial reruns can lack
+the full set of checks and artifacts for one attempt.
+
+## Manual publication gates
+
+Record revision, OS/browser/reader builds, actual settings, actions, outcomes and
+reviewed evidence. Keep unsupported/unexecuted combinations open with an owner and
+follow-up. An acceptance-policy exception requires a human decision; it cannot be
+silently introduced by an agent. Full protocols live in the linked sections.
+
+| Gate | Required review |
+| --- | --- |
+| [Native keyboard and controls](@/accessibility.md#keyboard-and-native-controls) | Skip/navigation, radio/choice/popup controls, validation, dialog inertness and both traversal directions, focus return, nonmodal popover dismissal and native code/table scrolling. |
+| [Real zoom and text spacing](@/accessibility.md#zoom-reflow-and-text-spacing) | Actual 400% browser page zoom/reflow, 200% text-only zoom where supported and text-spacing stress; inspect content, focus and lost functions. |
+| [Real preferences and painting](@/accessibility.md#platform-preferences-and-painted-contrast) | Actual Windows Contrast themes, reduced motion and painted controls/focus/status contrast. Emulation and sampled token ratios are partial evidence. |
+| [Assistive technology](@/accessibility.md#assistive-technology) | Actual VoiceOver/Safari and NVDA/Firefox plus Chromium/Edge sessions; speech, reading order, states/errors, overlays and international content. |
+| [Media and international content](@/accessibility.md#media-layout-and-international-content) | Native playback/controls, iframe focus, alternatives, RTL/shaping/ruby/font and dictionary behavior in target environments. |
+| [Native print](@/print.md#native-print-pagination) | A4/Letter previews and saved output, all content/end markers, headings, table rows/headers, native states, code/media/RTL and page geometry. |
+| License and redistribution | MIT is authorized. Review the full embedded license in both CSS files and the checksum-covered LICENSE attachment/site copy. Confirm contribution and fixture rights and applicable notices using the [licensing inventory](@/development/licensing.md). |
+
+Managed WebKit is not native Safari UI. DOM snapshots do not establish real speech;
+print-media styles/PDF signatures do not establish pagination; viewport/DPR changes
+do not establish actual zoom. Green automation does not close any manual gate.
+
+## Versioning and eventual artifacts
+
+Use the human-authorized Git tag as the sole release version and associate artifacts
+and release notes with its exact revision. Keep the tooling package private; its
+metadata is not release identity. Do not add a generated timestamp/version banner
+or another manually synchronized version source. Use semantic versioning: below
+1.0, document breaking API changes in a minor version and reserve
+patches for compatible fixes. Public API/token changes require prior human authorization.
+
+Before accepting v1.0.0, maintainers must explicitly settle the stable public API
+and versioning commitment, including token names/defaults, theme attributes and
+inheritance, loading/layer behavior and documented HTML/browser compatibility.
+The existing below-1.0 policy does not by itself establish that commitment.
+An initial `v1.0.0-rc.1` is the target once the existing release gates
+are satisfied; prerelease naming does not waive licensing, strict automated checks,
+human-approved references or manual acceptance requirements.
+
+An eventual minimal release contains the reviewed `declass.css` and
+`declass.min.css` built from the intended tag, the exact `LICENSE` and `SHA256SUMS`
+attachments, the intact nine-file `src/`
+alternative, README, usage/architecture/token documentation and the
+authorized license/notices. A source release retains tools, tests, fixtures, examples,
+configuration/lockfile and development guides for reproduction. Generated CSS lives
+only in ignored `build/` and reviewed build/release artifacts; it is never committed.
+No compressed `.gz` or `.br` sidecar policy is introduced.
+
+Exclude dependency directories, ignored reports/traces/screenshots/PDFs, candidates,
+caches and temporary runtimes. Use newly generated, human-approved baselines as
+versioned development assets in the clean repository.
+Retain material release evidence before Actions artifacts expire. Close each gate
+against the final revision, review actual artifact contents and obtain separate human
+publication authorization.
+
+## Clean publication path
+
+Publish a reviewed snapshot of the current source in a separate, empty repository.
+Keep the original repository and its history private. Use a file manifest to
+assemble the snapshot in an empty staging directory. Review tracked current
+files and explicitly include accepted new source, documentation and fixtures.
+Record per-file SHA-256 values, permissions and the internal source revision.
+Verify the staged inventory against the manifest and verify the eventual public
+root tree against the same manifest.
+
+| Include after review | Exclude from the snapshot and publication attachments |
+| --- | --- |
+| All nine `src/` CSS files, root `LICENSE`, README and contributor guidance, Zola source, and current examples | Retired example media. Verify the four current `examples/media/` paths against the reviewed synthetic replacements. |
+| Test code and capture tooling, the 60 newly approved Linux PNGs and their [approval record](@/development/visual-reference-approval.md), current fixtures, build and release helpers, package lock, configuration and the three principal workflows | Superseded or unapproved reference images and the original `.git` metadata, Git objects, branches, tags, mirrors and history bundles. Start the new repository from the staged files alone. |
+| As separately built release attachments, the two standalone sheets, exact `LICENSE` and `SHA256SUMS` | Historical CI logs and artifacts, Playwright reports, traces, PDFs, diagnostic captures and visual candidates. Keep generated output, tool binaries, dependency caches and local settings out of the source tree. |
+
+Retain internal provenance and evidence privately. A public source snapshot still
+requires [rights confirmation for the retained files](@/development/licensing.md#asset-inventory-and-rights-decisions).
+Review repository and Pages URLs, examples and links for the selected destination.
+Keep historical references that are needed to explain prior findings and review
+any that point to private records before making them public.
+
+### Clean publication checklist
+
+- [ ] Approve the snapshot manifest, retained-asset rights, notices and contribution
+  review. Confirm that the snapshot contains only the approved references and
+  excludes retired assets, prior Git history, reports and traces. Keep the canonical MIT license
+  with the accepted tree.
+- [ ] Configure the destination with the existing
+  [repository settings and approval controls](#maintainer-github-setup).
+  Keep initial qualification private. Review retained Actions logs and artifacts
+  before any visibility change. Commit and review the private-only evidence
+  upload guards before enabling public CI.
+- [ ] Keep all 60 visual cases. Verify the PNGs against the
+  [maintainer approval record](@/development/visual-reference-approval.md).
+  Use the [controlled capture and review procedure](@/development/visual-baselines.md#generate-candidates)
+  for any future change to the references. Keep capture reports and traces private.
+- [ ] Run the [required extended CI gate](#required-automated-acceptance) on the new
+  repository's exact candidate commit. Require cross-platform bundle equality,
+  functional and documentation tests and strict comparisons against
+  human-approved references. Close the [manual gates](#manual-publication-gates).
+- [ ] Approve the stable 53-token, theme and loading contracts and choose the
+  release tag under the [versioning policy](#versioning-and-eventual-artifacts).
+  Bind it to the reviewed commit on protected `main`. Keep the tooling package private.
+- [ ] Review the four attachments, source archive, and release notes. Verify the
+  canonical MIT notice in both bundles and the neighboring and documentation
+  copies of `LICENSE`. Match their bytes to `SHA256SUMS` and retain the generated
+  tag, commit and workflow-attempt provenance with the notes.
+- [ ] Obtain explicit human authorization for publication and documentation
+  delivery. Follow the [release controls](#prepare-and-authorize-a-release).
+
+## Draft release notes
+
+Use this consumer-facing text with the workflow-generated tag, commit,
+validation and checksum details after maintainer review.
+
+**Upgrade from the 49-token source.** Rename every `--sf-<suffix>` declaration
+and `var()` reference to `--declass-<suffix>` when switching stylesheets. The
+migration supplies no aliases for the old names.
+
+**Page widths.** `--declass-content-width` now caps the shared main and sidebar
+region at `75rem` by default. It previously capped the body and overlays at
+`70ch`. Four new tokens bring the public total to 53. Navigation, main and footer
+widths each default to `100%` through `--declass-nav-width`,
+`--declass-main-width` and `--declass-footer-width`. The outer sidebar defaults
+to `15rem` through `--declass-aside-width`. Dialogs and popovers retain an
+independent `70ch` cap. To keep a narrower reading measure, set
+`--declass-main-width` in your author stylesheet.
+[Token migration](@/tokens.md#breaking-namespace-migration)
+
+**Framework capabilities.** Native, classless CSS styles typography, forms,
+tables, disclosures and overlays, with scoped light/dark modes and four accent
+palettes. The responsive page Grid supports an optional sidebar and semantic
+article cards. Narrow headers use a native menu with a compact panel that scrolls
+below the masthead. Document-first print preserves article content and metadata
+and omits global chrome and semantic navigation.
+[Architecture](@/development/architecture.md) · [Print behavior](@/print.md)
+
+Load either standalone stylesheet or the complete nine-file modular tree with
+its MIT `LICENSE`. Browser support for native interactions and pagination
+varies. Consult the [compatibility guide](@/compatibility.md) for documented limits.
+
+## Documentation delivery and redeployment
+
+**Documentation delivery** starts on the `release.published` event. For recovery,
+dispatch it from `main` with only the published tag. Both paths use the same
+read-only verifier from protected `main`. They require human maintainer actors,
+a signed tag in main history, an immutable published release, matching prerelease
+state, publication time and full target SHA. Automatic delivery additionally
+matches the event's release ID, tag ref and commit. Recovery can intentionally
+restore an older published site.
+
+Release text is editable. The verifier checks its unique provenance marker
+against the release ID, tag object and commit and queries the named native
+Actions run and attempt. It requires the successful tag push workflow, exact
+title and SHA, tag verification, extended aggregate and draft job identifying
+the same tag object and manifest digest. Missing run evidence, older releases
+without this proof and incomplete or mutable releases block delivery.
+
+The verifier fetches the four assets by ID and checks their sizes, the manifest
+digest, CSS checksums, embedded notices and exact tagged license. A separate
+read-only job rebuilds the published commit with [verified Zola](@/development/build-testing.md#documentation-website),
+checks links and assets under the configured Pages URL and compares the rebuilt
+files with the published checksums before uploading the site. Only the dependent
+`github-pages` deployment job receives `pages: write` and `id-token: write`.
+Pages configuration uses `enablement: false`. On recovery the native deployment
+SHA identifies the main workflow run. Use the job summary for the site source.
+
+The native Zola project consumes the same revision's generated CSS. Local
+`npm run docs:build` produces ignored `docs/public/`; publication uploads the prepared
+site without committing HTML or CSS. The configured project URL is
+`https://kaikorla.github.io/declass-css/`. Verify `/declass-css/` links/assets before
+publication; a future custom domain can override Zola's base URL. No separate docs
+version source is introduced.
+
+## Maintainer GitHub setup
+
+Apply these settings with explicit maintainer authorization.
+
+1. Start the empty destination with the approved snapshot as its root commit on
+   `main` and select that branch under **Settings → Branches**. Under **Settings → Rules → Rulesets**
+   (or branch protection), protect `main` with reviewed pull requests and the
+   **Required automated validation** aggregate check. Enable **Require linear
+   history** and **Require signed commits**, block force pushes, and enforce the
+   rules for maintainers too. Require reviews for workflows and release helpers.
+   Disable merge commits and use signed squash merges with a reviewed
+   [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+   message. Verify the root and resulting squash commit signatures on GitHub.
+   Verify the exact aggregate check name in a reviewed CI run before making it
+   required.
+2. Restrict creation of release tags to trusted maintainers. Prevent updates
+   and deletion and enable immutable releases **before** publication. Require
+   signing keys whose tag signatures GitHub can verify. Review the signer and
+   source before pushing. GitHub verification checks the signature, while tag
+   rules control who can trigger the workflow. Tag events can select workflow
+   code from the tag itself, so in-workflow checks cannot replace repository
+   protections.
+3. Allow the reviewed, commit-pinned official Actions. Default repository token access
+   should be read-only; retain write permissions only in the specific release/Pages
+   jobs. Require full commit SHA pins and allow the precise `uses` references
+   from the three workflows. Include the [pinned uploader used by the Pages action](https://github.com/actions/upload-pages-artifact/blob/fc324d3547104276b827a68afc52ff2a11cc49c9/action.yml#L83).
+   Keep private fork pull-request execution and token or secret forwarding
+   disabled. Require approval for all external contributors' workflow runs
+   when public.
+4. Under **Settings → Pages → Build and deployment**, select **GitHub Actions**.
+   Allow protected release tags and the recovery branch `main` in the
+   `github-pages` environment. Review the configured URL and applicable
+   environment approval rules. Restrict release publication to trusted humans.
+   Retain Actions run evidence for as long as recovery is required.
+
+Confirm the destination plan and visibility support the required protections.
+Keep publication blocked if those controls are unavailable.
+
+Before the first publication, verify the complete hosted matrix and workflow outputs,
+the human publication boundary, immutable tag binding, exact artifact names, published checksums
+and Pages delivery on GitHub. Local lint, temporary tag fixtures and simulated API
+responses cover local behavior. Hosted deployment requires a separately
+authorized release.

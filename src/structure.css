@@ -1,0 +1,419 @@
+/* The page spans the viewport; the middle track is the shared content region. */
+:where(body) {
+  display: grid;
+  grid-template-columns:
+    [page-start] minmax(0, 1fr)
+    [content-start] minmax(0, min(100%, var(--declass-content-width)))
+    [content-end] minmax(0, 1fr)
+    [page-end];
+  inline-size: 100%;
+  max-inline-size: none;
+  padding-inline: var(--declass-gutter);
+}
+
+/* Extra body elements, including skip links, get a full row. Native overlays
+   retain their own positioning and do not receive page-region placement. */
+:where(body > :not(dialog, [popover])) {
+  grid-column: page-start / page-end;
+  min-inline-size: 0;
+}
+
+:where(body > main:not([popover]), body > aside:not([popover])) {
+  grid-column: content-start / content-end;
+  justify-self: center;
+}
+
+:where(body > header:not([popover])) {
+  padding-inline: calc(var(--declass-gutter) + max(0px, (100% - var(--declass-nav-width)) / 2));
+}
+
+:where(body > main:not([popover])) {
+  inline-size: min(100%, var(--declass-main-width));
+}
+
+:where(body > aside:not([popover])) {
+  inline-size: min(100%, var(--declass-aside-width));
+}
+
+:where(body > footer:not([popover])) {
+  padding-inline: calc(var(--declass-gutter) + max(0px, (100% - var(--declass-footer-width)) / 2));
+  text-align: center;
+}
+
+/* Extend chrome across the body gutters, then inset its contents. Percentage
+   padding still resolves against the grid area inside the body gutters. */
+:where(body > header:not([popover]), body > footer:not([popover])) {
+  margin-inline: calc(-1 * var(--declass-gutter));
+}
+
+:where(main) {
+  display: block;
+  min-inline-size: 0;
+  padding-block: var(--declass-space-8);
+}
+
+@media screen and (min-width: 60rem) {
+  /* Match the adjacent landmark pair so an absent or hidden aside leaves the
+     single-region layout intact. The flexible outer tracks center the pair. */
+  :where(body:has(> main:not([hidden], [popover]) + aside:not([hidden], [popover]))) {
+    --_layout-content: min(100%, var(--declass-content-width));
+    --_layout-gap: min(var(--declass-space-8), var(--_layout-content));
+    --_layout-aside: clamp(0px, var(--declass-aside-width), var(--_layout-content) - var(--_layout-gap));
+    --_layout-main: clamp(0px, var(--declass-main-width), var(--_layout-content) - var(--_layout-gap) - var(--_layout-aside));
+    grid-template-columns:
+      [page-start] minmax(0, 1fr)
+      [main-start] var(--_layout-main) [main-end] var(--_layout-gap)
+      [aside-start] var(--_layout-aside) [aside-end]
+      minmax(0, 1fr) [page-end];
+    /* Backfill the second column in RTL while full-span rows retain order. */
+    grid-auto-flow: row dense;
+  }
+
+  :where(body:dir(rtl):has(> main:not([hidden], [popover]) + aside:not([hidden], [popover]))) {
+    grid-template-columns:
+      [page-start] minmax(0, 1fr)
+      [aside-end] var(--_layout-aside) [aside-start] var(--_layout-gap)
+      [main-end] var(--_layout-main) [main-start]
+      minmax(0, 1fr) [page-end];
+  }
+
+  :where(body > main:not([hidden], [popover]):has(+ aside:not([hidden], [popover]))) {
+    grid-column: main-start / main-end;
+    inline-size: 100%;
+    /* Match the aside's outer spacing at both edges of the shared row. */
+    margin-block: var(--declass-space-8);
+    padding-block: 0;
+  }
+
+  :where(body > main:not([hidden], [popover]) + aside:not([hidden], [popover])) {
+    grid-column: aside-start / aside-end;
+    inline-size: 100%;
+    align-self: start;
+  }
+}
+
+:where(header, footer) {
+  padding-block: var(--declass-space-4);
+}
+
+:where(body > header, body > footer) {
+  padding-block: var(--declass-space-8);
+}
+
+:where(body > header) {
+  border-block-end: var(--declass-border-width) solid var(--declass-color-border);
+}
+
+:where(body > footer) {
+  border-block-start: var(--declass-border-width) solid var(--declass-color-border);
+  color: var(--declass-color-muted);
+}
+
+/* Inner content keeps normal flow. */
+:where(section, article, aside) {
+  margin-block: var(--declass-space-8);
+}
+
+:where(nav) {
+  margin-block: var(--declass-space-4);
+}
+
+/* A separate mobile landmark follows the ordinary inline landmarks in DOM order. */
+:where(body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul)) {
+  display: none;
+}
+
+/* Document-header navigation gets a wrapping row. Retain list markers and
+   native list semantics; nested lists remain in ordinary flow.
+   Screen scope keeps flex fragmentation out of print pagination. */
+@media screen {
+  :where(body > header > nav > ul, body > header > nav > ol) {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--declass-space-8);
+    row-gap: var(--declass-space-1);
+  }
+
+  :where(body > header > nav > ul > li, body > header > nav > ol > li) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul)) {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--declass-space-4);
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav + nav:has(> ul)) {
+    margin-inline-start: auto;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > a:has(> img, > svg)) {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: var(--declass-control-size);
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > a:has(> img, > svg) > :is(img, svg)) {
+    max-inline-size: min(100%, var(--declass-space-16));
+    max-block-size: var(--declass-space-16);
+    object-fit: contain;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav > ul) {
+    gap: var(--declass-space-2);
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav ul) {
+    margin: 0;
+    padding: 0;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav li) {
+    margin: 0;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav li)::marker {
+    color: transparent;
+  }
+
+  :where(
+    body > header > nav a[href],
+    body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul) > details > summary
+  ) {
+    min-inline-size: var(--declass-control-size);
+    padding-inline: var(--declass-space-2);
+    border-radius: var(--declass-radius-sm);
+  }
+
+  :where(body > header > nav a[href]) {
+    color: var(--declass-color-fg);
+    text-decoration: none;
+  }
+
+  :where(
+    body > header > nav a[href]:hover,
+    body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul) :is(summary:hover, details[open] > summary)
+  ) {
+    background-color: var(--declass-color-surface-alt);
+  }
+
+  :where(body > header > nav a[href][aria-current="page"]) {
+    background-color: var(--declass-color-accent);
+    color: var(--declass-color-on-accent);
+    font-weight: 700;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav svg) {
+    inline-size: var(--declass-space-6);
+    block-size: var(--declass-space-6);
+  }
+
+  /* Match the functional fragment and its actual main landmark target. */
+  :where(body:has(> main#main-content) > header:has(> a[href="#main-content"]:first-child)) {
+    position: relative;
+  }
+
+  :where(body:has(> main#main-content) > header > a[href="#main-content"]:first-child) {
+    position: absolute;
+    inset-inline-start: var(--declass-gutter);
+    inset-block-start: var(--declass-space-2);
+    z-index: 1;
+    padding: var(--declass-space-2) var(--declass-space-4);
+    border-radius: var(--declass-radius-sm);
+    background: var(--declass-color-surface);
+    clip-path: inset(50%);
+  }
+
+  :where(body:has(> main#main-content) > header > a[href="#main-content"]:first-child:focus) {
+    clip-path: none;
+  }
+
+  /* Scope cards to direct-main lists with article-only element content.
+     CSS selectors cannot test for a nonempty text-only list item, so let
+     those items retain their marker and occupy a whole row. */
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child)))) {
+    display: grid;
+    /* Fit as many capped tracks as the list allows, shrinking only below one track. */
+    grid-template-columns: repeat(auto-fill, min(100%, calc(18 * var(--declass-font-size-base))));
+    justify-content: start;
+    gap: var(--declass-space-6);
+    padding-inline: 0;
+  }
+
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child))) > li:has(> article)) {
+    min-inline-size: 0;
+    margin-block: 0;
+  }
+
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child))) > li:not(:has(> article))) {
+    grid-column: 1 / -1;
+    margin-inline-start: var(--declass-space-6);
+  }
+
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child))) > li:has(> article))::marker {
+    /* Safari supports marker color. Keep the native list marker type. */
+    color: transparent;
+  }
+
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child))) > li > article) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--declass-space-4);
+    min-block-size: 100%;
+    margin: 0;
+    padding: var(--declass-space-4);
+    border: var(--declass-border-width) solid var(--declass-color-border);
+    border-radius: var(--declass-radius-md);
+    background: var(--declass-color-surface);
+  }
+
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child))) > li > article > :is(h2, h3, h4, h5, h6, p)) {
+    margin-block: 0;
+  }
+
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child))) > li > article > img) {
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--declass-radius-sm);
+  }
+
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child))) > li > article > footer) {
+    margin-block-start: auto;
+    padding-block: 0;
+  }
+
+  :where(main > ul:has(> li > article:only-child):not(:has(> li:empty, > li > :not(article:only-child))) > li > article > footer a[href]) {
+    display: inline-block;
+    min-block-size: var(--declass-control-size);
+    max-inline-size: 100%;
+    padding-block: var(--declass-space-2);
+  }
+}
+
+@media screen and (max-width: 68rem) {
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul)) {
+    justify-content: flex-end;
+    gap: var(--declass-space-1);
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > a:has(> img, > svg)) {
+    margin-inline-end: auto;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav:first-of-type:has(> ul)) {
+    display: none;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav + nav:has(> ul)) {
+    margin-inline-start: 0;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav + nav > ul) {
+    gap: 0;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul):has(> nav > details > summary + ul) > nav + nav > ul > li > a:has(svg)) {
+    display: grid;
+    place-items: center;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul)) {
+    display: block;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul) > details > summary) {
+    display: grid;
+    place-items: center;
+    list-style: none;
+  }
+
+  :where(body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul) > details > summary)::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Both block percentages resolve against the header's padding box. Include
+     its end border so the panel starts below the header and fits below it. */
+  :where(body > header:has(> nav:first-of-type > ul) > nav:has(> details > summary + ul) > details[open] > ul) {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: var(--declass-gutter);
+    inset-block-start: calc(100% + var(--declass-border-width));
+    inline-size: max-content;
+    max-inline-size: min(24rem, calc(100% - 2 * var(--declass-gutter)));
+    max-block-size: calc(100dvb - 100% - var(--declass-border-width));
+    overflow: auto;
+    scroll-padding-block: var(--declass-space-2);
+    padding: var(--declass-space-2);
+    border: var(--declass-border-width) solid var(--declass-color-border);
+    border-radius: var(--declass-radius-md);
+    background: var(--declass-color-surface);
+  }
+}
+
+/* Lists retain their structure, including nested tables of contents. */
+:where(nav a[href]) {
+  display: inline-block;
+  max-inline-size: 100%;
+  min-block-size: var(--declass-control-size);
+  padding-block: var(--declass-space-2);
+}
+
+/* A navigation-only sidebar with counted links is a compact directory. */
+@media screen {
+  :where(body > aside:not([popover]) > nav:only-child:has(> ul > li > a[href] > data[value])) {
+    margin: 0;
+    padding: var(--declass-space-4);
+    border: var(--declass-border-width) solid var(--declass-color-border);
+    border-radius: var(--declass-radius-md);
+    background: var(--declass-color-surface);
+  }
+
+  :where(body > aside:not([popover]) > nav:only-child > ul:has(> li > a[href] > data[value])) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--declass-space-2);
+    margin: 0;
+    padding: 0;
+  }
+
+  :where(body > aside:not([popover]) > nav:only-child > ul:has(> li > a[href] > data[value]) > li) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+  }
+
+  :where(body > aside:not([popover]) > nav:only-child > ul:has(> li > a[href] > data[value]) > li)::marker {
+    /* Preserve the native list marker type and its list semantics. */
+    color: transparent;
+  }
+
+  :where(body > aside:not([popover]) > nav:only-child > ul > li > a[href]:has(> data[value])) {
+    padding: var(--declass-space-1) var(--declass-space-2);
+    border-radius: var(--declass-radius-sm);
+    background: var(--declass-color-surface-alt);
+    font-size: var(--declass-font-size-sm);
+  }
+}
+
+:where(figure) {
+  margin-block: var(--declass-space-6);
+  margin-inline: 0;
+}
+
+:where(figcaption) {
+  margin-block-start: var(--declass-space-2);
+  color: var(--declass-color-muted);
+  font-size: var(--declass-font-size-sm);
+}

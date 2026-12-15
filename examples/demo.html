@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A native CSS foundation for ordinary, semantic HTML.">
+    <title>Semantic CSS — foundation preview</title>
+    <link rel="stylesheet" href="../src/semantic.css">
+    <link rel="stylesheet" href="demo.css">
+  </head>
+  <body>
+    <header>
+      <a href="#main">Skip to content</a>
+      <p><strong>Semantic CSS</strong> · Foundation preview</p>
+      <h1>Let the document do the talking.</h1>
+      <p>Ordinary HTML, considered defaults. A small CSS foundation for readable pages,
+        useful forms, and the browser’s own interactions.</p>
+      <nav aria-label="Main navigation">
+        <ul>
+          <li><a href="#themes">Themes</a></li>
+          <li><a href="#scoped-themes">Scoped themes</a></li>
+          <li><a href="#writing">Writing</a></li>
+          <li><a href="#international">International typography</a></li>
+          <li><a href="#forms">Forms</a></li>
+          <li><a href="#media">Media</a></li>
+          <li><a href="#data">Data</a></li>
+          <li><a href="#native-interactions">Native dialogs, popovers, and accessible browser interactions</a></li>
+          <li><a href="#disclosure">Disclosure</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section id="themes" aria-labelledby="themes-heading">
+        <h2 id="themes-heading">One foundation, your palette.</h2>
+        <p>Color mode and accent palette are independent. Try any combination;
+          the page uses native radio buttons and CSS alone.</p>
+        <form aria-label="Theme preview">
+          <fieldset>
+            <legend>Color mode</legend>
+            <label for="mode-auto"><input id="mode-auto" name="mode" type="radio" value="auto" checked> Follow system</label>
+            <label for="mode-light"><input id="mode-light" name="mode" type="radio" value="light"> Light</label>
+            <label for="mode-dark"><input id="mode-dark" name="mode" type="radio" value="dark"> Dark</label>
+          </fieldset>
+          <fieldset>
+            <legend>Accent palette</legend>
+            <label for="palette-blue"><input id="palette-blue" name="palette" type="radio" value="blue" checked> Blue</label>
+            <label for="palette-green"><input id="palette-green" name="palette" type="radio" value="green"> Green</label>
+            <label for="palette-violet"><input id="palette-violet" name="palette" type="radio" value="violet"> Violet</label>
+            <label for="palette-orange"><input id="palette-orange" name="palette" type="radio" value="orange"> Orange</label>
+          </fieldset>
+        </form>
+        <p><small>These preview choices are not automatically persisted between page loads.
+          Without preview controls, the framework follows your system and uses blue.</small></p>
+      </section>
+
+      <section id="scoped-themes" aria-labelledby="scoped-themes-heading">
+        <h2 id="scoped-themes-heading">Themes follow the document.</h2>
+        <p>Change the preview controls above to compare inherited and independent settings.</p>
+        <section id="scope-inherit" aria-labelledby="scope-inherit-heading">
+          <h3 id="scope-inherit-heading">An inherited theme</h3>
+          <p>This topic and its <a href="../README.md">links</a> inherit the document theme.</p>
+        </section>
+        <section id="scope-palette" data-palette="green" aria-labelledby="scope-palette-heading">
+          <h3 id="scope-palette-heading">A local palette</h3>
+          <p>Green accents keep the parent mode. This <a href="../README.md">link</a> uses that palette.</p>
+          <section id="scope-both" data-mode="dark" data-palette="violet" aria-labelledby="scope-both-heading">
+            <h4 id="scope-both-heading">A complete nested override</h4>
+            <nav aria-label="Related theme documentation">
+              <ul>
+                <li><a href="#themes">Document theme controls</a></li>
+                <li><a href="#scope-mode">Independent sibling color modes and inherited palettes</a></li>
+              </ul>
+            </nav>
+            <p>This deeper topic independently chooses violet and dark mode.
+              <a id="scope-nested-link" href="../README.md">Read about local configuration</a>.</p>
+            <form aria-label="Nested theme control example">
+              <label for="scope-nested-input">A native control in this topic</label>
+              <input id="scope-nested-input" value="A violet-dark control">
+            </form>
+          </section>
+        </section>
+        <section id="scope-mode" data-mode="dark" aria-labelledby="scope-mode-heading">
+          <h3 id="scope-mode-heading">A local color mode</h3>
+          <p>This sibling keeps the document palette. Its <a id="scope-mode-link" href="../README.md">link</a>
+            changes when the root palette changes.</p>
+        </section>
+      </section>
+
+      <section id="writing" aria-labelledby="writing-heading">
+        <h2 id="writing-heading">A good place to read.</h2>
+        <nav aria-label="Writing contents">
+          <ul>
+            <li><a href="#outline-heading">Document outline</a>
+              <ul>
+                <li><a href="#layout-flow">Reading and responsive flow</a></li>
+              </ul>
+            </li>
+            <li><a href="#implementation">Implementation notes and customization</a></li>
+          </ul>
+        </nav>
+        <p>The framework begins with a document: headings establish its outline, paragraphs
+          carry the story, and <a href="#implementation">links remain recognizably links</a>.
+          Text can be <strong>important</strong>, <em>emphasized</em>, or <mark>highlighted</mark>
+          without a presentation attribute.</p>
+        <p>Use <abbr title="HyperText Markup Language">HTML</abbr> to describe meaning.
+          An edit can show <del>an earlier thought</del> and <ins>a clearer sentence</ins>.
+          A measurement might read H<sub>2</sub>O or 24 m<sup>2</sup>.
+          <small>Supporting information stays readable at a smaller size.</small></p>
+        <p>Here, <dfn>classless</dfn> means that ordinary HTML elements receive defaults
+          without presentation classes. The guiding phrase is <q>Semantic HTML first.</q>
+          Bidirectional text keeps its own reading order, as in <bdi lang="ar">مثال</bdi>.</p>
+
+        <blockquote cite="../README.md">
+          <p>Semantic HTML first. Native CSS only.</p>
+          <footer>From <cite><a href="../README.md">the foundation’s goals</a></cite>.</footer>
+        </blockquote>
+
+        <h3>A few useful ingredients</h3>
+        <ul>
+          <li>System fonts and a comfortable reading measure.</li>
+          <li>Spacing that follows the document’s natural flow.
+            <ul>
+              <li>Nested lists retain their hierarchy and markers.</li>
+              <li>Content can wrap on small screens.</li>
+            </ul>
+          </li>
+          <li>Native interactions, available from the keyboard.</li>
+        </ul>
+        <ol>
+          <li>Write a meaningful document.</li>
+          <li>Link the public stylesheet.</li>
+          <li>Adjust design tokens when your project needs it.</li>
+        </ol>
+        <dl>
+          <dt>Color mode</dt>
+          <dd>Whether the browser uses a light or dark color scheme.</dd>
+          <dt>Palette</dt>
+          <dd>The accent used for links, actions, focus, and native controls.</dd>
+        </dl>
+
+        <article aria-labelledby="outline-heading">
+          <header>
+            <h3 id="outline-heading">A document inside the document</h3>
+            <p><small>Published <time datetime="2026-10-31">31 October 2026</time></small></p>
+          </header>
+          <p>This is an article because it is a self-contained piece of content.
+            Its element does not turn it into a card.</p>
+          <section aria-labelledby="outline-topic">
+            <h4 id="outline-topic">A topic within the article</h4>
+            <p>Heading depth follows the content’s hierarchy.</p>
+            <section aria-labelledby="outline-subtopic">
+              <h5 id="outline-subtopic">A more specific subtopic</h5>
+              <p>Sections remain in normal document flow.</p>
+              <section aria-labelledby="outline-note">
+                <h6 id="outline-note">A note within that subtopic</h6>
+                <p>Even the sixth heading level is readable and meaningful.</p>
+              </section>
+            </section>
+          </section>
+          <section id="layout-flow" aria-labelledby="layout-flow-heading">
+            <h4 id="layout-flow-heading">Reading and responsive flow</h4>
+            <p>A long document needs a comfortable measure even on a wide display.
+              Paragraphs follow the available reading width, while headings introduce
+              topics without assigning columns or positions to their contents. Nested
+              sections preserve the same flow and inherit the surrounding theme.</p>
+            <p>On a narrow screen, navigation labels wrap and the document continues
+              vertically. Every destination stays available without opening a menu.
+              Specialized arrangements, such as a persistent sidebar alongside an article,
+              belong in the consuming website’s stylesheet because the document outline
+              alone cannot express that design intent.</p>
+          </section>
+          <footer><small>The same header and footer elements also work inside articles.</small></footer>
+        </article>
+
+        <aside aria-labelledby="aside-heading">
+          <h3 id="aside-heading">A related thought</h3>
+          <p>An aside is related content. It stays in the reading flow;
+            its semantic role does not prescribe a sidebar layout.</p>
+        </aside>
+
+        <hr>
+
+        <h3 id="implementation">Small pieces of code</h3>
+        <p>Link <code>semantic.css</code> once. Use <kbd>Tab</kbd> to move between
+          interactive elements and look for the visible focus outline.
+          Use <kbd><kbd>Shift</kbd> + <kbd>Tab</kbd></kbd> to move backward.</p>
+        <figure>
+          <pre role="region" aria-labelledby="code-caption" tabindex="0"><code>&lt;link rel="stylesheet" href="styles/semantic.css"&gt;
+
+&lt;main&gt;
+  &lt;h1&gt;Hello, document.&lt;/h1&gt;
+  &lt;p&gt;A useful starting point.&lt;/p&gt;
+&lt;/main&gt;</code></pre>
+          <figcaption id="code-caption">Minimal HTML example. No compilation or runtime is required.</figcaption>
+        </figure>
+        <p>A command’s output can be marked up as <samp>Stylesheet ready.</samp></p>
+        <figure>
+          <pre role="region" aria-labelledby="terminal-caption" tabindex="0"><samp>$ </samp><kbd>echo "Semantic HTML"</kbd>
+<samp>Semantic HTML</samp></pre>
+          <figcaption id="terminal-caption">A transcript distinguishes typed input from output.</figcaption>
+        </figure>
+      </section>
+
+      <section id="international" aria-labelledby="intl-heading">
+        <h2 id="intl-heading">Many languages, one document.</h2>
+        <p id="intl-de" lang="de">Ein lesbarer Text beginnt mit einer klaren Sprache.
+          Auch lange Wörter wie Informationsverarbeitung und Benutzerfreundlichkeit
+          gehören zum normalen Lesefluss. Die passende Sprachangabe hilft dem Browser,
+          Wörter und Satzzeichen zu verarbeiten, während der Text auf kleinen Bildschirmen
+          in neue Zeilen umbricht.</p>
+        <p id="intl-en" lang="en">A readable document can move between languages without
+          changing its structure. Paragraphs follow the available space, familiar
+          punctuation keeps its meaning, and long words such as internationalization
+          remain part of the sentence. Language metadata helps the browser and assistive
+          technology interpret each passage.</p>
+        <p id="intl-mixed">An imaginary fixture reviewer says <q lang="fr">Le triangle bleu
+          reste au milieu de cette image.</q> A German note, <em lang="de">Der Kreis steht
+          links</em>, places the circle on the left. These invented remarks demonstrate
+          language changes within a paragraph.</p>
+        <p id="intl-ja" lang="ja"><ruby id="intl-ruby">日本語<rp>（</rp><rt>にほんご</rt><rp>）</rp></ruby>の文章には、
+          読み方を示すルビを添えることができます。HTML と CSS を使った文書でも、句読点や文字の配置はブラウザーに任せます。</p>
+        <p id="intl-zh" lang="zh-Hans">阅读让我们认识不同的语言与文化。使用 HTML 和 CSS 编写文档时，
+          中文与 Latin 字母可以出现在同一句话中，标点和换行由浏览器处理。</p>
+
+        <section id="intl-rtl" lang="ar" dir="rtl" aria-labelledby="intl-ar-heading">
+          <h3 id="intl-ar-heading">القراءة بلغات متعددة</h3>
+          <p id="intl-ar">تساعدنا القراءة على فهم لغات وثقافات مختلفة. يبقى النص واضحًا
+            عندما نحدد لغته واتجاهه، ويختار المتصفح مواضع التفاف السطور وفق المساحة المتاحة.
+            اسم الملف <code id="intl-code" dir="ltr">document-2026.html</code> مكتوب من اليسار إلى اليمين.</p>
+          <p>اسم القارئ: <bdi id="intl-bdi" lang="en">Alex Morgan</bdi>.
+            في مثال تعليمي لترتيب الحروف، يظهر <bdi dir="ltr">ABC</bdi>
+            مع تجاوز الاتجاه هكذا: <bdo id="intl-bdo" lang="en" dir="rtl">ABC</bdo>.</p>
+          <nav id="intl-nav" aria-label="محتويات القسم الدولي">
+            <ul id="intl-nav-list">
+              <li><a href="#intl-de">النص الألماني</a></li>
+              <li><a href="#intl-ja">النص الياباني وطريقة قراءة الكلمات</a></li>
+              <li><a href="#intl-form">نموذج الملاحظات</a></li>
+            </ul>
+          </nav>
+          <form id="intl-form" action="#international" method="get">
+            <p>هذا نموذج محلي للتجربة. يؤدي الإرسال إلى التحقق من الحقول وإعادة تحميل الصفحة فقط.</p>
+            <fieldset>
+              <legend>ملاحظات القارئ</legend>
+              <label for="intl-name">الاسم (مطلوب)</label>
+              <input id="intl-name" name="reader" autocomplete="name" dir="auto" value="ليلى" required>
+              <label for="intl-email">البريد الإلكتروني</label>
+              <input id="intl-email" name="reader-email" type="email" autocomplete="email" dir="ltr" placeholder="reader@example.com">
+              <label for="intl-message">الرسالة</label>
+              <textarea id="intl-message" name="reader-message" dir="auto" rows="3">أحب قراءة النصوص بلغات مختلفة.</textarea>
+              <label for="intl-updates"><input id="intl-updates" name="reader-updates" type="checkbox" value="yes"> أرغب في تلقي أخبار القراءة.</label>
+            </fieldset>
+            <button id="intl-submit" type="submit">التحقق من النموذج</button>
+          </form>
+        </section>
+      </section>
+
+      <section id="forms" aria-labelledby="forms-heading">
+        <h2 id="forms-heading">Forms that feel familiar.</h2>
+        <p>Labels, descriptions, and native controls do the work. This form is a local
+          demonstration; submitting only validates the fields and reloads this page.</p>
+        <form action="#forms" method="get">
+          <fieldset>
+            <legend>Sample details</legend>
+            <label for="full-name">Name (required)</label>
+            <input id="full-name" name="name" autocomplete="name" placeholder="Alex Morgan" required>
+
+            <label for="email">Email (required)</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="alex@example.com" aria-describedby="email-help" required>
+            <small id="email-help">Use sample information. There is no submission service.</small>
+
+            <label for="topic">Topic</label>
+            <select id="topic" name="topic">
+              <optgroup label="Document">
+                <option value="writing">Writing and typography</option>
+                <option value="forms">Forms and controls</option>
+              </optgroup>
+              <optgroup label="Appearance">
+                <option value="themes">Themes and tokens</option>
+              </optgroup>
+            </select>
+
+            <label for="message">Message</label>
+            <textarea id="message" name="message" rows="4" placeholder="What are you building?"></textarea>
+          </fieldset>
+
+          <fieldset>
+            <legend>Preferences</legend>
+            <label for="updates"><input id="updates" name="updates" type="checkbox" value="yes" checked> Include <strong>occasional updates</strong> after reading <a href="#disclosure">the disclosure notes</a>.</label>
+            <label for="plain"><input id="plain" name="format" type="radio" value="plain" checked> Plain text</label>
+            <label for="html"><input id="html" name="format" type="radio" value="html"> HTML</label>
+            <label for="unavailable"><input id="unavailable" type="checkbox" disabled> An unavailable option</label>
+            <input id="separate-choice" name="proofreading" type="checkbox" value="yes">
+            <label for="separate-choice">Proofreading, using a separate label</label>
+          </fieldset>
+
+          <details>
+            <summary>More native inputs and states</summary>
+            <label for="search">Search</label>
+            <input id="search" name="search" type="search" placeholder="Search the sample">
+
+            <label for="suggested-topic">Topic with optional suggestions</label>
+            <input id="suggested-topic" name="suggested-topic" list="topic-suggestions" placeholder="Choose a suggestion or write your own">
+            <datalist id="topic-suggestions">
+              <option value="Semantic HTML"></option>
+              <option value="Native CSS"></option>
+              <option value="Accessibility"></option>
+            </datalist>
+
+            <label for="interests">Areas to explore (multiple selections)</label>
+            <select id="interests" name="interests" multiple size="4">
+              <option value="typography" selected>Typography</option>
+              <option value="forms">Native forms</option>
+              <option value="themes">Color schemes</option>
+              <option value="interaction">Keyboard interaction</option>
+            </select>
+
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date">
+
+            <label for="quantity">Quantity</label>
+            <input id="quantity" name="quantity" type="number" min="1" max="10" value="3">
+            <p>Fixed calculation example: <var>n</var> = 3;
+              2 × <var>n</var> = <output id="sample-result">6</output>.</p>
+
+            <label for="range">Intensity</label>
+            <input id="range" name="intensity" type="range" min="0" max="100" value="60">
+
+            <label for="attachment">Local file selection</label>
+            <input id="attachment" type="file" aria-describedby="file-help">
+            <small id="file-help">This demonstration does not upload files.</small>
+
+            <label for="readonly">Read-only value</label>
+            <input id="readonly" value="Foundation preview" readonly>
+
+            <label for="disabled">Disabled value</label>
+            <input id="disabled" value="Not available" disabled>
+
+            <label for="invalid">Example of a reported error</label>
+            <input id="invalid" value="incomplete@" inputmode="email" aria-invalid="true" aria-describedby="invalid-help">
+            <small id="invalid-help">Example error: enter a complete email address.</small>
+          </details>
+
+          <p>
+            <button type="submit">Validate sample <kbd>Enter</kbd></button>
+            <button type="reset">Reset fields</button>
+            <button type="button" disabled>Unavailable</button>
+          </p>
+        </form>
+      </section>
+
+      <section id="media" aria-labelledby="media-heading">
+        <h2 id="media-heading">Media keeps its meaning.</h2>
+        <p>Small local assets show intrinsic sizing without changing document layout.
+          This inline image <img id="media-inline-icon" src="media/landscape.svg" width="24" height="12" alt="">
+          stays in the text flow.</p>
+        <figure id="media-figure">
+          <img id="media-image" src="media/landscape.svg" width="960" height="480" alt="An orange circle, a blue triangle and three green bars on a pale landscape background.">
+          <figcaption id="media-caption">Landscape illustration with native intrinsic dimensions.</figcaption>
+        </figure>
+        <figure>
+          <picture id="media-picture">
+            <source media="(max-width: 36em)" srcset="media/portrait.svg" width="480" height="640" type="image/svg+xml">
+            <img id="media-picture-image" src="media/landscape.svg" width="960" height="480" alt="Simple geometric shapes in a landscape or portrait arrangement, chosen for the viewport.">
+          </picture>
+          <figcaption id="media-picture-caption">The browser chooses a portrait or landscape source.</figcaption>
+        </figure>
+        <ul>
+          <li id="media-narrow">
+            <p>A list item provides a narrower content area without a special media wrapper.</p>
+            <img id="media-list-image" src="media/landscape.svg" width="960" height="480" alt="The landscape circle, triangle and bars contained within a list item.">
+          </li>
+          <li>Small images retain their authored size; larger images shrink when space is limited.</li>
+        </ul>
+        <section id="media-dark" data-mode="dark" data-palette="violet" aria-labelledby="media-dark-heading">
+          <h3 id="media-dark-heading">Media inside a local theme</h3>
+          <figure>
+            <img id="media-dark-image" src="media/portrait.svg" width="240" height="320" alt="A violet diamond, a teal ring and three orange squares on a pale portrait background.">
+            <figcaption id="media-dark-caption">The illustration keeps its own colors inside a dark region.</figcaption>
+          </figure>
+          <h4>A short native audio example</h4>
+          <p id="media-audio-description">A quiet quarter-second synthesized tone at 200 Hz, with short fades and no spoken information. Playback does not start automatically.</p>
+          <audio id="media-audio" controls preload="metadata" src="media/tone.wav" aria-label="Short local tone" aria-describedby="media-audio-description">
+            Your browser does not provide native audio controls.
+          </audio>
+          <p><a href="media/tone.wav" download>Download the short tone</a>. The description above is its text alternative.</p>
+        </section>
+        <h3>A separate embedded document</h3>
+        <p><a id="media-focus-link" href="media/document.html">Open the embedded document on its own</a>.</p>
+        <iframe id="media-iframe" src="media/document.html" width="640" height="220" title="A local embedded document"></iframe>
+        <p id="media-end">Media examples end here; the browser owns loading and playback.</p>
+      </section>
+
+      <section id="data" aria-labelledby="data-heading">
+        <h2 id="data-heading">Information, clearly presented.</h2>
+        <h3 id="table-heading">Foundation coverage</h3>
+        <p>Tables keep their native structure. If this table overflows, focus the named
+          region to scroll it with the keyboard.</p>
+        <div id="table-scroll" role="region" aria-labelledby="table-heading" tabindex="0">
+          <table>
+            <caption>Elements included in the first iteration</caption>
+            <thead>
+              <tr><th scope="col">Area</th><th scope="col">Examples</th><th scope="col">Behavior</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Writing</th><td>Headings, lists, quotations, code</td><td>Responsive document flow</td></tr>
+              <tr><th scope="row">Interaction</th><td>Controls, disclosure, links</td><td>Native keyboard behavior</td></tr>
+              <tr><th scope="row">Color</th><td>Four palettes, three modes</td><td>Independent configuration</td></tr>
+            </tbody>
+            <tfoot>
+              <tr><th scope="row">Delivery</th><td colspan="2">One entry point, native CSS modules</td></tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <h3>Progress and measurement</h3>
+        <label for="progress">Example task: 65% complete</label>
+        <progress id="progress" max="100" value="65">65%</progress>
+        <label for="progress-pending">Example task: waiting for an estimate</label>
+        <progress id="progress-pending" max="100">Progress is not yet known.</progress>
+        <label for="meter">Example storage usage: 40 of 100 units</label>
+        <meter id="meter" min="0" max="100" low="25" high="80" optimum="40" value="40">40 of 100</meter>
+        <label for="meter-warning">Example capacity warning: 90 of 100 units</label>
+        <meter id="meter-warning" min="0" max="100" low="25" high="80" optimum="40" value="90">90 of 100</meter>
+      </section>
+
+      <section id="native-interactions" aria-labelledby="native-interactions-heading">
+        <h2 id="native-interactions-heading">Native dialogs and popovers.</h2>
+        <p>A modal dialog asks for a response before continuing. A popover presents
+          related content while the rest of the document stays available.</p>
+
+        <h3>A modal dialog</h3>
+        <p>Opening this example requires browser support for native button commands.
+          Once open, use its close button or <kbd>Escape</kbd>.</p>
+        <button id="dialog-open" type="button" commandfor="example-dialog" command="show-modal">Open a native dialog</button>
+        <dialog id="example-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+          <h3 id="dialog-title">A pause in the document</h3>
+          <p id="dialog-description">The browser moves focus into this dialog and
+            keeps the background inactive until it closes.</p>
+          <form method="dialog">
+            <button id="dialog-close" type="submit" value="close" autofocus>Close dialog</button>
+          </form>
+        </dialog>
+
+        <h3>A related note</h3>
+        <p>This non-modal popover uses native HTML controls. It can also be dismissed
+          with <kbd>Escape</kbd> or by activating outside it.</p>
+        <button id="popover-open" type="button" popovertarget="example-popover">Show a native popover</button>
+        <aside id="example-popover" popover aria-labelledby="popover-title">
+          <h3 id="popover-title">A note beside the main task</h3>
+          <p>Popover behavior does not change the meaning of this related content.</p>
+          <button id="popover-close" type="button" popovertarget="example-popover" popovertargetaction="hide">Close note</button>
+        </aside>
+      </section>
+
+      <section id="disclosure" aria-labelledby="disclosure-heading">
+        <h2 id="disclosure-heading">The browser already knows how.</h2>
+        <details>
+          <summary>How does the theme preview work?</summary>
+          <p>The checked radio input is matched with <code>:has()</code> on the root
+            element. CSS updates the color scheme or accent tokens; no script is involved.</p>
+        </details>
+        <details open>
+          <summary>Can I customize the framework?</summary>
+          <p>Yes. Override the public <code>--declass-*</code> custom properties in your own
+            stylesheet. See <a href="../README.md">the README</a> for the cascade order,
+            supported elements, and configuration examples.</p>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <p><strong>Semantic CSS</strong> · Native HTML regression fixture</p>
+      <p><small>A foundation for meaningful HTML. Native CSS, no classes, no JavaScript.</small></p>
+      <a href="#main">Back to content</a>
+    </footer>
+  </body>
+</html>

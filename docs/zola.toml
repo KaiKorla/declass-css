@@ -1,0 +1,20 @@
+base_url = "https://kaikorla.github.io/declass-css/"
+title = "declass-css documentation"
+description = "Semantic HTML, completely classless, styled with native CSS."
+default_language = "en"
+compile_sass = false
+build_search_index = false
+generate_feeds = false
+minify_html = false
+
+[markdown]
+insert_anchor_links = "none"
+smart_punctuation = false
+github_alerts = false
+definition_list = true
+
+[link_checker]
+internal_level = "error"
+
+[extra]
+repository_url = "https://github.com/KaiKorla/declass-css"

@@ -1,0 +1,79 @@
+/* Public customization interface. Configure tokens on the document root. */
+:root {
+  /* Neutrals and status colors are independent of the accent palette. */
+  --declass-color-bg: light-dark(oklch(99% 0.003 255), oklch(18% 0.012 255));
+  --declass-color-fg: light-dark(oklch(25% 0.018 255), oklch(93% 0.008 255));
+  --declass-color-muted: light-dark(oklch(45% 0.018 255), oklch(75% 0.015 255));
+  --declass-color-surface: light-dark(oklch(100% 0 0), oklch(23% 0.014 255));
+  --declass-color-surface-alt: light-dark(oklch(95% 0.008 255), oklch(27% 0.016 255));
+  --declass-color-border: light-dark(oklch(82% 0.012 255), oklch(43% 0.018 255));
+  --declass-color-border-strong: light-dark(oklch(54% 0.018 255), oklch(65% 0.018 255));
+
+  --declass-accent-hue: 255;
+  --declass-accent-chroma: 0.14;
+  --declass-color-on-accent: light-dark(oklch(99% 0 0), oklch(16% 0.012 255));
+
+  --declass-color-success: light-dark(oklch(42% 0.10 155), oklch(80% 0.10 155));
+  --declass-color-warning: light-dark(oklch(43% 0.09 75), oklch(83% 0.12 75));
+  --declass-color-danger: light-dark(oklch(43% 0.15 25), oklch(80% 0.10 25));
+  --declass-color-info: light-dark(oklch(43% 0.10 235), oklch(80% 0.10 235));
+  --declass-color-mark-bg: light-dark(oklch(93% 0.09 90), oklch(35% 0.055 90));
+  --declass-color-mark-fg: light-dark(oklch(26% 0.025 90), oklch(95% 0.04 90));
+
+  --declass-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --declass-font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --declass-font-body: var(--declass-font-sans);
+  --declass-font-size-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --declass-font-size-sm: 0.875em;
+  --declass-font-size-h1: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --declass-font-size-h2: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --declass-font-size-h3: clamp(1.5rem, 1.375rem + 0.5vw, 1.75rem);
+  --declass-font-size-h4: 1.25rem;
+  --declass-font-size-h5: 1.125rem;
+  --declass-font-size-h6: 1rem;
+  --declass-line-height-body: 1.6;
+  --declass-line-height-heading: 1.2;
+  --declass-line-height-code: 1.5;
+
+  --declass-space-1: 0.25rem;
+  --declass-space-2: 0.5rem;
+  --declass-space-3: 0.75rem;
+  --declass-space-4: 1rem;
+  --declass-space-6: 1.5rem;
+  --declass-space-8: 2rem;
+  --declass-space-12: 3rem;
+  --declass-space-16: 4rem;
+
+  --declass-radius-sm: 0.25rem;
+  --declass-radius-md: 0.5rem;
+  --declass-border-width: 1px;
+  --declass-focus-width: 3px;
+  --declass-focus-offset: 3px;
+  --declass-control-size: 2.75rem;
+  --declass-nav-width: 100%;
+  --declass-content-width: 75rem;
+  --declass-main-width: 100%;
+  --declass-aside-width: 15rem;
+  --declass-footer-width: 100%;
+  --declass-gutter: clamp(1rem, 3vw, 2rem);
+}
+
+/* Rebind palette-dependent aliases where their primitives can change.
+   Other tokens inherit normally, including consumer typography/spacing overrides. */
+:where(
+  :root,
+  [data-palette="blue"],
+  [data-palette="green"],
+  [data-palette="violet"],
+  [data-palette="orange"]
+) {
+  --declass-color-accent: light-dark(
+    oklch(43% var(--declass-accent-chroma) var(--declass-accent-hue)),
+    oklch(80% var(--declass-accent-chroma) var(--declass-accent-hue))
+  );
+  --declass-color-accent-hover: light-dark(
+    oklch(36% var(--declass-accent-chroma) var(--declass-accent-hue)),
+    oklch(86% var(--declass-accent-chroma) var(--declass-accent-hue))
+  );
+  --declass-focus-color: var(--declass-color-accent);
+}

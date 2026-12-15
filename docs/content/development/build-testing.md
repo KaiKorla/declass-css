@@ -1,0 +1,286 @@
++++
+title = "Build, testing and documentation"
+description = "Reproducible CSS and documentation builds, Playwright coverage and evidence reporting."
+template = "page.html"
+weight = 20
++++
+
+Consumers use native HTML/CSS without Node.js, JavaScript or a build step. The
+development toolchain uses Lightning CSS CLI and Playwright Test with strict
+TypeScript. Install locked dependencies with a supported Node.js version (`>=24 <27`);
+CI currently selects `24.15.0`. Exact versions live in
+[package.json](https://github.com/KaiKorla/declass-css/blob/main/package.json) and [package-lock.json](https://github.com/KaiKorla/declass-css/blob/main/package-lock.json).
+
+## Start with browser-free checks
+
+From the repository root:
+
+```sh
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci
+npm run build:check
+npm run typecheck
+npm run test:list
+npm run test:static
+sh test/check-css.sh
+```
+
+`test:list` discovers tests without executing them. `test:static` needs no browser
+or listening socket; DOM integrity checks run in browser projects. Type checking
+is separate because Playwright's TypeScript transpilation does not establish it.
+
+`npm run build` uses locked `lightningcss-cli@1.33.0` to create readable
+`build/declass.css` and minified `build/declass.min.css`. Generated files are ignored;
+do not stage them or maintain a checked-in distribution. Rebuild before serving or
+testing standalone output. Never substitute an artifact from a different revision.
+Both sheets embed the complete root MIT License after compilation. `build/LICENSE`
+is an exact copy; reproducibility, size records and checksums cover all three files.
+The static suite exercises actual compiler comment preservation and notice validation.
+
+The independent native integrity gate requires `sh`, AWK and ordinary Unix file
+utilities. On Windows, use Git Bash and select its native
+shell for Node subprocesses when needed:
+
+```sh
+export DECLASS_SH="$(cygpath -m /usr/bin/sh.exe)"
+```
+
+The integrity script accepts `--root PATH` for disposable fixtures; quote paths
+containing spaces. Preserve source LF bytes and native symlinks on Windows.
+
+## Documentation website
+
+The native Zola project lives entirely under `docs/`: Markdown in `docs/content/`,
+Tera templates in `docs/templates/`, static inputs in `docs/static/` and configuration
+in `docs/zola.toml`. For local reproduction, use the Zola version logged by the
+relevant workflow run alongside the existing Node/npm development tools.
+No third-party theme, Sass or frontend JavaScript framework is required.
+
+CI and Pages each query the [latest official Zola release](https://github.com/getzola/zola/releases/latest).
+The shared setup action requires a stable version, one matching Linux x86-64
+archive and its GitHub SHA-256 digest. It verifies the download before extraction,
+logs the resolved version and digest and checks the executable's version.
+A lookup failure, missing digest or mismatch stops the job. The archive and
+digest share an upstream trust boundary. A later redeployment may resolve
+a newer Zola and produce different HTML. Local scripts use the existing
+`zola` on PATH and never fetch it.
+
+From the repository root:
+
+```sh
+npm run docs:prepare
+npm run docs:serve
+npm run docs:check
+npm run docs:build
+```
+
+`docs:prepare` runs the framework build and copies its readable/minified sheets into
+ignored `docs/static/assets/`, together with the exact `LICENSE` linked from the site
+footer; copying assets manually is unnecessary. `docs:serve`
+prepares those assets and runs `zola --root docs serve`; open the URL Zola prints.
+After framework CSS changes, rerun preparation so the documentation receives the
+current revision's stylesheets. Never copy an older release artifact into this tree.
+
+`docs:build` prepares assets and runs `zola --root docs build`, producing ignored
+`docs/public/`. `docs:check` builds, runs Zola's internal-link check with external
+requests disabled and checks emitted local links/assets. External destinations
+remain unverified by that command. The small documentation smoke suite exercises
+the generated site through the existing Playwright browser projects; it complements
+the framework's broader regression suites.
+
+Write documentation links as `@/path/to/page.md` so Zola resolves them under the
+configured base URL. Link repository source on GitHub or use plain filenames;
+`../src/` links in rendered pages would point into the website rather than the source
+checkout. Keep examples semantic, classless and scriptless, with descriptive links
+and a logical heading hierarchy. Templates supply each page's heading; body content
+starts at the next heading level. Keep any genuine documentation-layout CSS separate
+from framework source and explain its purpose.
+
+The site uses the framework's bounded content region and native `details`
+navigation. The only rules in `docs/static/site.css` wrap long preformatted examples
+at narrow widths. Token documentation uses native definition lists so identifiers,
+defaults and explanations retain the full reading width. Framework code blocks,
+tables and definition lists keep their existing defaults.
+
+Playwright builds the site before starting its fixture server. CI instead downloads
+the documentation artifact built from the same workflow revision and sets
+`DECLASS_DOCS_PREBUILT=1`; local runs normally leave that variable unset. Run the small
+site suite with `npm run test:docs -- --project=chromium` (or `firefox`/`webkit`).
+
+The configured base URL includes the GitHub Pages project prefix `/declass-css/`.
+To preview a future custom-domain build after asset preparation:
+
+```sh
+zola --root docs build --base-url https://docs.example.org/
+```
+
+This changes generated URLs without publishing anything. Published documentation
+must come from the same human-authorized Git tag as the framework; the Zola/tooling
+configuration is not a separate release-version source. See the
+[publication gates](@/development/releasing.md) before deployment.
+
+## Browser commands
+
+Use compatible Playwright-managed browsers in a provisioned runner or task-local
+runtime cache. CI provisions the matching managed revisions for its selected engines.
+Local work can reuse an existing compatible cache or explicitly provision matching
+managed runtimes without installing system browser applications. Finding Safari,
+Firefox or Electron locally does not establish compatibility with configured projects.
+A missing required browser is a failed prerequisite, never a passing check.
+If compatible managed browsers already live in another cache, set
+`PLAYWRIGHT_BROWSERS_PATH` to that cache directory; do not add machine-specific paths
+to repository configuration.
+
+```sh
+npm run test:functional -- --project=chromium
+npm run test:visual -- --project=chromium
+npm run test:extended -- --project=chromium
+npx playwright test test/browser/forms.spec.ts --project=chromium
+npm run test:platform -- --project=edge
+npm run test:platform -- --project=webkit-macos
+npm run report
+```
+
+`chromium`, `firefox` and `webkit` are comprehensive engine projects. `edge` uses
+branded Microsoft Edge; `webkit-macos` selects focused macOS platform cases.
+Bare `npm test` selects every configured project, including unavailable platform
+combinations. Select projects explicitly for local work.
+
+`test:functional` excludes `@visual` approved-reference tests but retains strict
+same-run modular/readable/minified parity. `test:visual` selects approved-reference
+comparisons. `test:extended` runs both scopes. Discovery counts describe test cases,
+not executions or individual assertions.
+
+Playwright builds the standalone sheets, starts the fixture server on
+`http://127.0.0.1:4173` and exercises
+real HTTP stylesheet loading. For manual review, use `npm run serve:test` and open
+`http://127.0.0.1:4173/examples/demo.html`. Stop that server before automated browser
+runs, which deliberately start their own instance.
+
+## Coverage and ownership
+
+| Location | Responsibility |
+| --- | --- |
+| [playwright.config.ts](https://github.com/KaiKorla/declass-css/blob/main/playwright.config.ts), [tsconfig.json](https://github.com/KaiKorla/declass-css/blob/main/tsconfig.json) | Discovery, projects, deterministic rendering, server/reports and independent strict type checking |
+| [test/static/](https://github.com/KaiKorla/declass-css/tree/main/test/static/) | Frozen imports/layers and 53 public-token defaults; dependency mutations; build outputs, determinism and generated-artifact policy |
+| [test/browser/](https://github.com/KaiKorla/declass-css/tree/main/test/browser/) | DOM integrity; themes and scoped inheritance; typography, layout, navigation, forms, media, international content, keyboard/accessibility, print and distribution/visual comparisons |
+| [test/helpers/](https://github.com/KaiKorla/declass-css/tree/main/test/helpers/), [test/server.ts](https://github.com/KaiKorla/declass-css/blob/main/test/server.ts) | Small native-shell/color/report helpers and HTTP fixture serving using Node built-ins |
+| [test/layout.html](https://github.com/KaiKorla/declass-css/blob/main/test/layout.html), [test/international.html](https://github.com/KaiKorla/declass-css/blob/main/test/international.html), [examples/](https://github.com/KaiKorla/declass-css/tree/main/examples/) | Semantic fixtures with no linked test scripts |
+| [ci.yml](https://github.com/KaiKorla/declass-css/blob/main/.github/workflows/ci.yml) | OS/browser matrices, profiles, artifact preservation and mandatory aggregate results |
+
+Assert semantic relationships, state, containment and token effects rather than
+identical native-control geometry across engines. Keep mutation tests and parity
+positive controls: equality between delivery paths alone does not prove correctness.
+Theme tests cover local boundaries, nested overrides and resolved contrast surfaces;
+root-font/text-spacing stress and narrow viewports do not establish actual page zoom.
+
+Legacy Python/Selenium, injected JavaScript, Swift adapters and redundant launchers
+were replaced by Playwright/TypeScript. Their implementations and dated migration
+evidence remain in Git history. The migration did not replace native page zoom,
+PDF text/geometry checks, native browser UI or assistive-technology sessions; these
+remain [manual release gates](@/development/releasing.md). Current failures and accepted browser
+limitations are in [browser compatibility](@/compatibility.md).
+
+## Build and source integrity
+
+[test/check-css.sh](https://github.com/KaiKorla/declass-css/blob/main/test/check-css.sh) and its AWK implementation retain the
+independent frozen-token/default/dependency audit, using
+[public-tokens.tsv](https://github.com/KaiKorla/declass-css/blob/main/test/public-tokens.tsv). Playwright separately checks the
+source entry and ordered module imports.
+Lightning CSS owns parsing, bundling and minification; there is no parallel custom
+distribution parser. See [the architecture](@/development/architecture.md#standalone-distribution).
+
+`npm run build:check` builds both sheets, checks that they are nonempty, contain
+no imports and carry the complete license, and verifies the exact `LICENSE` copy.
+It then repeats the build and requires byte-identical results for all three files. It prints
+raw sizes and SHA-256 hashes and writes ignored `build/SHA256SUMS` and
+`build/sizes.json`; each JSON record contains `file`, `bytes` and `sha256`. These
+records describe the exact generated files, not an independently maintained version.
+
+Require deterministic output for the same locked compiler/source inputs. A compiled
+sheet may serialize CSS differently; compare computed tokens, themes, geometry,
+focus, layers and print behavior to modular loading rather than demand that source
+formatting survive compilation. Keep source/bundle screenshot checks and their
+positive controls. New resources/loading syntax require human bundling review.
+During build migration, `DECLASS_LEGACY_CSS` may point to a retained, immutable
+former bundle outside the repository; parity tests then compare that fourth variant
+as well. Do not commit the historical generated artifact.
+That reference must implement the same public API and layout contract: pre-T04.9a
+bundles intentionally differ from the 53-token body Grid and are not parity baselines
+for this change. Preserve retained artifacts and historical evidence unchanged.
+
+Record raw or compressed byte measurements with the exact revision and tool version
+when needed; they do not establish runtime performance. Size records are part of
+build verification; no separate size-reporting command or checked-in gzip/Brotli
+sidecar is maintained.
+
+## CI profiles and evidence
+
+The three principal workflows are `ci.yml`, `release.yml` and `docs.yml` under
+`.github/workflows/`. **Continuous integration** handles pull requests, pushes to
+`main`, manual dispatch and reusable invocation. Pull requests and `main` use the
+full `functional` profile. A newer run cancels superseded validation on the same
+ref. Manual and reusable runs have separate concurrency groups.
+
+| Scope | Required work |
+| --- | --- |
+| Ubuntu, Windows and macOS static jobs | Type checking, Playwright static/source-integrity checks, two deterministic CSS outputs and checksum/size metadata |
+| Cross-platform distribution | Byte equality of both CSS files and metadata from all three OSes, plus checksum verification |
+| Documentation | Digest-verified stable Zola build, local links/assets and same-revision CSS; share that artifact with browser jobs |
+| Linux browser engines | Full functional Chromium, Firefox and WebKit coverage by default, including source/readable/minified parity and documentation smoke cases |
+| Windows/macOS platform cases | Branded Edge and managed macOS WebKit, selecting focused `@platform` regressions |
+| Extended visual gate | Independent strict approved-reference comparisons for all three Linux engines |
+
+Edge uses one worker and a 20-minute job limit. Other browser jobs have
+30 minutes. Browser installation has a 10-minute limit within each job.
+Installation or job timeouts block validation. Tests retain the 30-second
+timeout and zero retries.
+
+A manual run selects `functional` or `extended`. The reusable release call
+requires the event's exact commit and always runs extended validation. Each
+source checkout verifies its full SHA against the event before running checks.
+External Actions use reviewed commit pins. CI has read-only contents access
+and checkout credentials are never persisted.
+
+**Required automated validation** requires every selected matrix. A failed,
+cancelled, missing or skipped mandatory job blocks the aggregate. Functional
+runs report approved comparisons as **NOT EVALUATED**. Extended validation
+also requires successful strict comparisons for all three Linux engines.
+The aggregate emits the validated commit, attempt URL and manifest digest
+only on success. The [release workflow](@/development/releasing.md) uses that
+evidence and the verified distribution to prepare a draft. Human publication
+triggers delivery of the published documentation.
+
+CI uploads Playwright reports, traces, failure screenshots, diffs and Chromium
+PDFs only in private repositories. Public CI retains the result summary and
+uploads only the checked distribution files and Zola output needed by other
+jobs. The Zola upload uses an explicit allowlist. Keep detailed local evidence
+under ignored `test-results/` and `playwright-report/`. Record the revision,
+commands, runner and browser versions, selected scope and actual outcomes.
+Runner images can change. Use native Safari for the separate manual checks.
+
+The CI summary separates actual passes, narrowly qualified expected browser failures,
+unexpected failures/passes, skips, flakes and infrastructure errors. Expected failures
+are still failed capabilities; skipped/unsupported cases remain unverified. Case
+counts are not assertion totals. Missing reports/browsers and unclassified outcomes
+block validation. Investigate an unexpected failure before assigning a framework or
+infrastructure cause. Never infer a hosted pass from workflow syntax or a local pass.
+Consult the [release checklist](@/development/releasing.md) for evidence still required.
+
+## Visual review
+
+Normal runs use `updateSnapshots: 'none'`. Missing references and dimension changes fail.
+Pixel differences fail outside the [Chromium dark overlay limits](@/development/visual-baselines.md#managed-chromium-dark-overlays)
+and the [Firefox audio track exception](@/development/visual-baselines.md#managed-firefox-audio-track-exception).
+Baselines live under `test/baselines/`, separated by test
+file, project and OS. The [approval record](@/development/visual-reference-approval.md)
+documents the 60 approved references and their exact checksums.
+
+A manual **Continuous integration** `extended` dispatch in a private repository
+with `baseline_candidates: true` captures candidates into ignored
+`test/visual-candidates/`, with separate reports and exact-source/environment metadata.
+The existing comparison runs first and retains its result and diagnostics. Capture
+never approves references or erases a comparison failure. Follow the
+[visual baseline qualification procedure](@/development/visual-baselines.md) for the
+60-image inventory, deterministic settings, artifact review and intentional updates.
+The [release checklist](@/development/releasing.md) retains human acceptance and
+native/manual validation gates.

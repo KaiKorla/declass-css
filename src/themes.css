@@ -1,0 +1,51 @@
+/* Document defaults and local attributes use independent mode/palette inheritance. */
+:where(:root, [data-mode="auto"]) {
+  color-scheme: light dark;
+}
+
+:where([data-mode="light"]) {
+  color-scheme: only light;
+}
+
+:where([data-mode="dark"]) {
+  color-scheme: only dark;
+}
+
+:where([data-palette="blue"]) {
+  --declass-accent-hue: 255;
+  --declass-accent-chroma: 0.14;
+}
+
+:where([data-palette="green"]) {
+  --declass-accent-hue: 155;
+  --declass-accent-chroma: 0.10;
+}
+
+:where([data-palette="violet"]) {
+  --declass-accent-hue: 300;
+  --declass-accent-chroma: 0.14;
+}
+
+:where([data-palette="orange"]) {
+  --declass-accent-hue: 50;
+  --declass-accent-chroma: 0.13;
+}
+
+/* A mode boundary resolves its own surface and text against the selected scheme.
+   Palette-only boundaries preserve inherited text and underlying semantic surfaces. */
+:where([data-mode="auto"], [data-mode="light"], [data-mode="dark"]) {
+  background-color: var(--declass-color-bg);
+  color: var(--declass-color-fg);
+}
+
+:where(
+  [data-mode="auto"],
+  [data-mode="light"],
+  [data-mode="dark"],
+  [data-palette="blue"],
+  [data-palette="green"],
+  [data-palette="violet"],
+  [data-palette="orange"]
+) {
+  accent-color: var(--declass-color-accent);
+}

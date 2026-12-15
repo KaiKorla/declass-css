@@ -1,0 +1,146 @@
+name: Documentation delivery
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published release tag to redeploy
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: documentation-pages-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify published release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      commit: ${{ steps.release.outputs.commit }}
+      release_id: ${{ steps.release.outputs.release_id }}
+      release_run_id: ${{ steps.release.outputs.release_run_id }}
+      release_run_attempt: ${{ steps.release.outputs.release_run_attempt }}
+      control: ${{ steps.release.outputs.control }}
+      checksums_b64: ${{ steps.release.outputs.checksums_b64 }}
+    steps:
+      - name: Require human publication or a manual recovery from main
+        env:
+          ACTOR_TYPE: ${{ github.event.sender.type }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          test "$ACTOR_TYPE" = User
+          test "$DEFAULT_BRANCH" = main
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test "$GITHUB_REF" = refs/heads/main
+          else
+            test "$GITHUB_EVENT_NAME" = release
+          fi
+      - name: Check out trusted control code and complete tag/main history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - name: Validate tag, immutable release target and published CSS assets
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: node tools/verify-release.mts verify
+
+  build:
+    name: Build documentation from the published commit
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Check out trusted build controls
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.control }}
+          path: control
+          persist-credentials: false
+      - name: Check out only the validated published commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.commit }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - uses: ./control/.github/actions/setup-zola
+      - name: Read existing Pages configuration
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+        with:
+          enablement: false
+      - name: Build and validate the published revision
+        working-directory: source
+        env:
+          RELEASE_COMMIT: ${{ needs.verify.outputs.commit }}
+          DOCS_BASE_URL: ${{ steps.pages.outputs.base_url }}
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          test -n "$DOCS_BASE_URL"
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          npm ci
+          npm run docs:build -- --base-url "${DOCS_BASE_URL%/}/"
+          zola --root docs check --skip-external-links
+          node docs/check.mts
+      - name: Compare rebuilt CSS with the published release
+        working-directory: source
+        env:
+          PUBLISHED_CHECKSUMS_B64: ${{ needs.verify.outputs.checksums_b64 }}
+        run: node ../control/tools/verify-release.mts compare
+      - name: Prepare native Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: source/docs/public
+          retention-days: 7
+      - name: Record deployment source
+        env:
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.verify.outputs.commit }}
+          RELEASE_ID: ${{ needs.verify.outputs.release_id }}
+          CONTROL_COMMIT: ${{ needs.verify.outputs.control }}
+          RELEASE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ needs.verify.outputs.release_run_id }}/attempts/${{ needs.verify.outputs.release_run_attempt }}
+        run: |
+          printf 'Documentation prepared from published release %s, tag %s, commit %s.\n' "$RELEASE_ID" "$RELEASE_TAG" "$RELEASE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Verified draft attempt %s. Build controls from main at %s.\n' "$RELEASE_RUN_URL" "$CONTROL_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy published documentation
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the verified Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

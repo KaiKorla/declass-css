@@ -1,0 +1,34 @@
+{
+  "name": "declass-css",
+  "private": true,
+  "license": "MIT",
+  "description": "Development-only validation for the native CSS framework",
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "scripts": {
+    "build": "lightningcss --bundle --targets \"chrome 123, firefox 121, safari 17.5\" src/semantic.css -o build/declass.css && lightningcss --bundle --minify --targets \"chrome 123, firefox 121, safari 17.5\" src/semantic.css -o build/declass.min.css && node tools/license-css.mts",
+    "build:check": "npm run build && node tools/check-build.mts",
+    "docs:prepare": "npm run build && node docs/prepare.mts",
+    "docs:serve": "npm run docs:prepare && zola --root docs serve --base-url http://127.0.0.1/declass-css/",
+    "docs:build": "npm run docs:prepare && zola --root docs build",
+    "docs:check": "npm run docs:build && zola --root docs check --skip-external-links && node docs/check.mts",
+    "test:docs": "playwright test test/browser/docs.spec.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "test:static": "playwright test --project=static",
+    "test:functional": "playwright test --grep-invert @visual",
+    "test:extended": "playwright test",
+    "test:platform": "playwright test --grep @platform",
+    "test:list": "playwright test --list",
+    "test:visual": "playwright test --grep @visual",
+    "report": "playwright show-report",
+    "serve:test": "node test/server.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.19.2",
+    "lightningcss-cli": "1.33.0",
+    "typescript": "7.0.2"
+  }
+}

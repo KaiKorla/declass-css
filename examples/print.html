@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>declass-css — native print example</title>
+    <link rel="stylesheet" href="../src/semantic.css">
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Examples"><a href="demo.html">Full semantic demonstration</a> · <a href="../README.md">Framework documentation</a></nav>
+    </header>
+    <main>
+      <header>
+        <h1>A document for paper</h1>
+        <p>A compact print fixture for native pagination, readable content, and current form values.</p>
+      </header>
+      <nav aria-label="Report contents"><a href="#print-code-heading">Code and media</a></nav>
+      <section aria-labelledby="print-code-heading">
+        <h2 id="print-code-heading">Code and media</h2>
+        <p>Long code wraps while retaining indentation. The frame below has a deliberately large intrinsic width.</p>
+        <pre id="print-code"><code>function printReport() {
+  const identifier = "PRINT-LONG-LINE-abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789";
+  return identifier;
+}
+PRINT-CODE-END</code></pre>
+        <figure>
+          <img id="print-image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221800%22%20height%3D%22240%22%20viewBox%3D%220%200%201800%20240%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%221796%22%20height%3D%22236%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%20120H1796M900%204V236%22%20stroke%3D%22black%22%20stroke-width%3D%224%22%2F%3E%3Ctext%20x%3D%2228%22%20y%3D%2284%22%20font-size%3D%2248%22%3EPrint%20media%20bounds%3A%201800%20by%20240%3C%2Ftext%3E%3Ctext%20x%3D%221700%22%20y%3D%22200%22%20font-size%3D%2248%22%3EEND%3C%2Ftext%3E%3C%2Fsvg%3E" width="1800" height="240" alt="A wide rectangular frame divided into four panels, with an END label at the right edge.">
+          <figcaption>PRINT-IMAGE-CAPTION — the complete frame should fit within the printable width.</figcaption>
+        </figure>
+      </section>
+      <section aria-labelledby="print-table-heading">
+        <h2 id="print-table-heading">A table that can span pages</h2>
+        <p>Rows remain in order. Header repetition depends on the browser’s paginated table support.</p>
+        <table id="print-table">
+          <caption>Forty records; the final record is an intentional completeness marker.</caption>
+          <thead><tr><th scope="col">Record</th><th scope="col">PRINT-TABLE-HEADER</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Row01</th><td>Readable table record 01.</td></tr>
+          <tr><th scope="row">Row02</th><td>Readable table record 02.</td></tr>
+          <tr><th scope="row">Row03</th><td>Readable table record 03.</td></tr>
+          <tr><th scope="row">Row04</th><td>Readable table record 04.</td></tr>
+          <tr><th scope="row">Row05</th><td>Readable table record 05.</td></tr>
+          <tr><th scope="row">Row06</th><td>Readable table record 06.</td></tr>
+          <tr><th scope="row">Row07</th><td>Readable table record 07.</td></tr>
+          <tr><th scope="row">Row08</th><td>Readable table record 08.</td></tr>
+          <tr><th scope="row">Row09</th><td>Readable table record 09.</td></tr>
+          <tr><th scope="row">Row10</th><td>Readable table record 10.</td></tr>
+          <tr><th scope="row">Row11</th><td>Readable table record 11.</td></tr>
+          <tr><th scope="row">Row12</th><td>Readable table record 12.</td></tr>
+          <tr><th scope="row">Row13</th><td>Readable table record 13.</td></tr>
+          <tr><th scope="row">Row14</th><td>Readable table record 14.</td></tr>
+          <tr><th scope="row">Row15</th><td>Readable table record 15.</td></tr>
+          <tr><th scope="row">Row16</th><td>Readable table record 16.</td></tr>
+          <tr><th scope="row">Row17</th><td>Readable table record 17.</td></tr>
+          <tr><th scope="row">Row18</th><td>Readable table record 18.</td></tr>
+          <tr><th scope="row">Row19</th><td>Readable table record 19.</td></tr>
+          <tr><th scope="row">Row20</th><td>Readable table record 20.</td></tr>
+          <tr><th scope="row">Row21</th><td>Readable table record 21.</td></tr>
+          <tr><th scope="row">Row22</th><td>Readable table record 22.</td></tr>
+          <tr><th scope="row">Row23</th><td>Readable table record 23.</td></tr>
+          <tr><th scope="row">Row24</th><td>Readable table record 24.</td></tr>
+          <tr><th scope="row">Row25</th><td>Readable table record 25.</td></tr>
+          <tr><th scope="row">Row26</th><td>Readable table record 26.</td></tr>
+          <tr><th scope="row">Row27</th><td>Readable table record 27.</td></tr>
+          <tr><th scope="row">Row28</th><td>Readable table record 28.</td></tr>
+          <tr><th scope="row">Row29</th><td>Readable table record 29.</td></tr>
+          <tr><th scope="row">Row30</th><td>Readable table record 30.</td></tr>
+          <tr><th scope="row">Row31</th><td>Readable table record 31.</td></tr>
+          <tr><th scope="row">Row32</th><td>Readable table record 32.</td></tr>
+          <tr><th scope="row">Row33</th><td>Readable table record 33.</td></tr>
+          <tr><th scope="row">Row34</th><td>Readable table record 34.</td></tr>
+          <tr><th scope="row">Row35</th><td>Readable table record 35.</td></tr>
+          <tr><th scope="row">Row36</th><td>Readable table record 36.</td></tr>
+          <tr><th scope="row">Row37</th><td>Readable table record 37.</td></tr>
+          <tr><th scope="row">Row38</th><td>Readable table record 38.</td></tr>
+          <tr><th scope="row">Row39</th><td>Readable table record 39.</td></tr>
+          <tr><th scope="row">Row40</th><td>PRINT-TABLE-END-040</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section aria-labelledby="print-values-heading">
+        <h2 id="print-values-heading">Current values and disclosures</h2>
+        <form>
+          <fieldset>
+            <legend>Saved report values</legend>
+            <label for="print-name">Report name</label>
+            <input id="print-name" value="Quarterly observations" readonly>
+            <label for="print-notes">Notes</label>
+            <textarea id="print-notes" rows="3">First line of retained notes.
+Second line of retained notes.
+PRINT-FORM-VALUE</textarea>
+            <label for="print-choice">Review state</label>
+            <select id="print-choice"><option>Draft</option><option selected>Reviewed</option></select>
+            <label for="print-disabled">Unavailable field</label>
+            <input id="print-disabled" value="Retained disabled value" disabled>
+            <label><input type="checkbox" checked> Reviewed by the author</label>
+            <button type="button">Review record</button>
+          </fieldset>
+          <label for="print-progress">Draft completion</label>
+          <progress id="print-progress" max="100" value="75">75 percent</progress>
+          <p>75 percent complete.</p>
+          <label for="print-meter">Available capacity</label>
+          <meter id="print-meter" min="0" max="100" value="65">65 of 100</meter>
+          <p>65 of 100 available.</p>
+        </form>
+        <details id="print-open-details" open>
+          <summary>A visible report note</summary>
+          <p>PRINT-OPEN-CONTENT — open disclosures retain their visible content.</p>
+        </details>
+        <details id="print-closed-details">
+          <summary>A closed report note</summary>
+          <p>PRINT-CLOSED-CONTENT — native closed content is not forced into print.</p>
+        </details>
+      </section>
+      <article>
+        <header>
+          <h2>Report notes</h2>
+          <p>Updated <time datetime="2026-12-06">6 December 2026</time></p>
+        </header>
+        <p>Keep this note and its <a href="#print-table-heading">reference to the table</a> in the printed document.</p>
+        <footer><p>PRINT-ARTICLE-END</p></footer>
+      </article>
+    </main>
+    <aside aria-label="Supplement">
+      <nav aria-label="Report shortcuts"><a href="#print-values-heading">Current values</a></nav>
+      <p id="print-end">PRINT-DOCUMENT-END — Supplement retained after main. See the <a href="#print-code-heading">code sample</a>.</p>
+    </aside>
+    <footer><small>Print using your preferred paper, orientation, and margins. Background graphics are not required.</small></footer>
+  </body>
+</html>

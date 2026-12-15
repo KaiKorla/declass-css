@@ -1,0 +1,74 @@
+import { expect } from '@playwright/test';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { repository, runNative, shellPath, test } from '../helpers/shell.js';
+
+const workflow = (name: string) => readFileSync(join(repository, '.github/workflows', name + '.yml'), 'utf8');
+
+test('only a successful extended matrix can emit release evidence for a tag', ({ checkout }) => {
+  const output = join(checkout, 'output');
+  const env = {
+    ...process.env, PROFILE: 'extended', GITHUB_REF_TYPE: 'tag',
+    STATIC: 'success', DOCS: 'success', DISTRIBUTION: 'success', BROWSER: 'success', VISUAL: 'success',
+    GITHUB_OUTPUT: shellPath(output), GITHUB_STEP_SUMMARY: shellPath(join(checkout, 'summary')),
+    EXPECTED_SHA: 'a'.repeat(40), MANIFEST: 'c'.repeat(64), VALIDATION_URL: 'https://example.test/attempts/1',
+  };
+  const gate = (changes: NodeJS.ProcessEnv) => {
+    writeFileSync(output, '');
+    const { status } = runNative('tools/validation-gates.sh', [], { env: { ...env, ...changes } });
+    return { status, outputs: readFileSync(output, 'utf8') };
+  };
+  expect(gate({})).toEqual({ status: 0, outputs:
+    `manifest_sha256=${env.MANIFEST}\nvalidated_sha=${env.EXPECTED_SHA}\nvalidation_url=${env.VALIDATION_URL}\n` });
+  for (const job of ['STATIC', 'DOCS', 'DISTRIBUTION', 'BROWSER', 'VISUAL']) {
+    for (const outcome of ['failure', 'skipped', 'cancelled', '']) {
+      expect(gate({ [job]: outcome })).toEqual({ status: 1, outputs: '' });
+    }
+  }
+  for (const change of [{ PROFILE: 'functional' }, { PROFILE: 'unknown' }, { MANIFEST: '' }, { MANIFEST: 'z'.repeat(64) }]) {
+    expect(gate(change)).toEqual({ status: 1, outputs: '' });
+  }
+  expect(gate({ GITHUB_REF_TYPE: 'branch', PROFILE: 'functional', VISUAL: 'skipped' }).status).toBe(0);
+});
+
+test('release writes and Pages deployment depend on their respective verification jobs', () => {
+  const ci = workflow('ci');
+  const release = workflow('release');
+  const docs = workflow('docs');
+  for (const source of [ci, release, docs]) {
+    expect(source).not.toContain('continue-on-error');
+    for (const [, action] of source.matchAll(/uses: (\S+)/g)) {
+      if (!action!.startsWith('./')) expect(action).toMatch(/^actions\/[\w-]+@[0-9a-f]{40}$/);
+    }
+  }
+  expect(ci).toContain('run: sh tools/validation-gates.sh');
+  expect(ci).toContain("inputs.source_sha && 'extended'");
+  expect(release).not.toMatch(/workflow_dispatch|pages: write|npm ci/);
+  const [readOnly, draft] = release.split('\n  draft:');
+  expect(readOnly).not.toContain('contents: write');
+  expect(draft).toContain('needs: [validate, checks]');
+  expect(draft).not.toContain('always()');
+  expect(draft).toContain('run: node tools/draft-release.mts');
+  expect(docs).toContain('types: [published]');
+  expect(docs).not.toMatch(/workflow_call|contents: write/);
+  const [build, deploy] = docs.split('\n  deploy:');
+  expect(build).not.toContain(': write');
+  expect(build).toContain('needs: verify');
+  expect(build).toMatch(/verify-release\.mts verify[\s\S]*verify-release\.mts compare[\s\S]*upload-pages-artifact@/);
+  expect(deploy).toContain('needs: [verify, build]');
+  expect(deploy).not.toContain('always()');
+});
+
+test('public CI can share only the distribution and allowlisted documentation', () => {
+  const uploads = workflow('ci').split(/^      - /m).filter(step => step.includes('uses: actions/upload-artifact@'));
+  const visible = uploads.filter(step => !step.includes('github.event.repository.private == true'));
+  expect(visible).toHaveLength(2);
+  const files = visible.map(step => step.match(/path: \|\n((?: {12}[^\n]+\n)+)/)?.[1]?.trim().split(/\s+/));
+  expect(files[0]).toEqual(['build/declass.css', 'build/declass.min.css', 'build/LICENSE', 'build/SHA256SUMS', 'build/sizes.json']);
+  expect(files[1]).toEqual([
+    'docs/public/**/index.html', 'docs/public/404.html', 'docs/public/.nojekyll',
+    'docs/public/robots.txt', 'docs/public/sitemap.xml', 'docs/public/favicon.svg', 'docs/public/site.css',
+    'docs/public/assets/declass.css', 'docs/public/assets/declass.min.css', 'docs/public/assets/LICENSE',
+    '!docs/public/**/playwright-report/**', '!docs/public/**/test-results/**', '!docs/public/**/visual-candidates/**',
+  ]);
+});

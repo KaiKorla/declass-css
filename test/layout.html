@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Semantic spacing and navigation regression fixture</title>
+    <link rel="stylesheet" href="../src/semantic.css">
+  </head>
+  <body>
+    <header>
+      <h1>Semantic spacing and navigation</h1>
+      <nav aria-label="Unordered header navigation">
+        <ul id="layout-header-unordered">
+          <li>
+            <a id="layout-wrapped" href="#layout-mixed">A deliberately long navigation label about document structure, meaningful spacing, nested contents, and ordinary responsive reading across narrow and wide screens</a>
+            <ul>
+              <li><a id="layout-nested" href="#layout-siblings">Nested navigation with a long label that also stays within the reading width</a></li>
+            </ul>
+          </li>
+          <li><a href="#layout-figure">Figures</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Ordered header navigation">
+        <ol id="layout-header-ordered">
+          <li><a href="#layout-form-start">LAYOUT-NAV-ALPHA</a>
+            <ol><li><a href="#layout-form-end">Nested ordered destination</a></li></ol>
+          </li>
+          <li><a href="#layout-hidden">LAYOUT-NAV-BETA</a></li>
+        </ol>
+      </nav>
+    </header>
+    <main>
+      <article id="layout-mixed">
+        Opening text before the first element child.
+        <h2 id="layout-mixed-heading">A heading within mixed content</h2>
+        <p id="layout-mixed-paragraph">A paragraph before the final text node.</p>
+        Additional text after the last element child.
+      </article>
+      <article id="layout-siblings">
+        <h2>Nested and sibling sections</h2>
+        <section id="layout-section-a">
+          <h3>First sibling</h3>
+          <section>
+            <h4>A nested topic</h4>
+            <p id="layout-sibling-before">The nested topic ends here.</p>
+          </section>
+        </section>
+        <section id="layout-section-b">
+          <h3 id="layout-sibling-after">Second sibling</h3>
+          <p>Ordinary collapsed margins separate these topics.</p>
+        </section>
+      </article>
+      <section aria-labelledby="layout-media-heading">
+        <h2 id="layout-media-heading">Figures and captions</h2>
+        <figure id="layout-figure">
+          <img src="../examples/media/landscape.svg" width="960" height="480" alt="Geometric shapes in a wide image used to check figure flow">
+          <figcaption>LAYOUT-FIGURE-CAPTION — a description below the image.</figcaption>
+        </figure>
+        <p id="layout-after-figure">Text following the complete figure.</p>
+      </section>
+      <section id="layout-form-start" aria-label="Form at the start of a section">
+        <form>
+          <label for="layout-start-input">First child form</label>
+          <input id="layout-start-input" value="A native control at a structural boundary">
+        </form>
+        <p id="layout-after-form">Content after the first child form.</p>
+      </section>
+      <section id="layout-form-end" aria-labelledby="layout-form-heading">
+        <h2 id="layout-form-heading">Form at the end of a section</h2>
+        <p id="layout-before-form">Content before the last child form.</p>
+        <form>
+          <label for="layout-end-input">Last child form</label>
+          <input id="layout-end-input" value="A second native control">
+        </form>
+      </section>
+      <article>
+        <header id="layout-hidden">
+          <span hidden>Hidden opening content</span>
+          <h2>Visible content between hidden elements</h2>
+          <p>The hidden boundaries must not change the visible spacing.</p>
+          <span hidden>Hidden closing content</span>
+        </header>
+        <p id="layout-after-hidden">Visible article content after its header.</p>
+      </article>
+      <nav aria-label="Standalone contents" data-mode="dark" data-palette="violet">
+        <ul id="layout-standalone">
+          <li><a href="#layout-mixed">Mixed content</a></li>
+          <li><a href="#layout-siblings">Nested sections</a></li>
+        </ul>
+      </nav>
+    </main>
+    <footer><p>LAYOUT-DOCUMENT-END</p></footer>
+  </body>
+</html>

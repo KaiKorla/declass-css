@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480">
+  <!-- Original geometric fixture created for declass-css in R08.1; see the licensing inventory. -->
+  <title>Landscape geometry sample</title>
+  <desc>An orange circle, a blue triangle and three green bars on a pale background.</desc>
+  <rect width="960" height="480" fill="#eef4f2"/>
+  <circle cx="170" cy="180" r="104" fill="#cc7429"/>
+  <polygon points="350,368 492,84 634,368" fill="#3565a5"/>
+  <g fill="#244640">
+    <rect x="720" y="100" width="156" height="48"/>
+    <rect x="720" y="204" width="112" height="48"/>
+    <rect x="720" y="308" width="68" height="48"/>
+  </g>
+</svg>

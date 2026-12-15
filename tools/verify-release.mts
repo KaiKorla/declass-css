@@ -1,0 +1,151 @@
+// Read-only release validation for documentation delivery. Imports perform no API calls.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { appendFile, readFile } from 'node:fs/promises';
+import { basename, resolve } from 'node:path';
+import { githubAPI } from './github-api.mts';
+import { assertMaintainer, assertSignedTag } from './release-control.mts';
+import { git, gitOutput, assertAssetChecksums, assertLicensedRelease, assertPublishedRelease, releaseContentNames, resolveReleaseTag, type ReleaseAssetName, type ReleaseTarget } from './release-policy.mts';
+
+function required(environment: NodeJS.ProcessEnv, name: string): string {
+  const value = environment[name];
+  assert(value, `${name} is required`);
+  return value;
+}
+
+export interface ReleaseProvenance {
+  tag: string;
+  commit: string;
+  tagObject: string;
+  runId: number;
+  runAttempt: number;
+  manifest: string;
+}
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const positiveInteger = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+
+export function parseReleaseProvenance(release: unknown, target: ReleaseTarget): ReleaseProvenance {
+  assert(record(release) && typeof release.body === 'string', 'Published release must contain native workflow provenance');
+  const starts = release.body.match(/<!--\s*declass-css-release\b/g) ?? [];
+  const markers = [...release.body.matchAll(/<!-- declass-css-release (\{[^\r\n]*\}) -->/g)];
+  assert(starts.length === 1 && markers.length === 1, 'Published release must contain exactly one release provenance marker');
+  const proof: unknown = JSON.parse(markers[0]![1]!);
+  assert(record(proof), 'Release provenance must be an object');
+  assert.equal(proof.tag, target.tag, 'Release provenance tag mismatch');
+  assert.equal(proof.commit, target.commit, 'Release provenance commit mismatch');
+  assert.equal(proof.tagObject, target.tagObject, 'Release provenance tag object mismatch');
+  assert(positiveInteger(proof.runId) && positiveInteger(proof.runAttempt), 'Release provenance requires a native run ID and attempt');
+  assert.equal(proof.releaseId, release.id, 'Release provenance ID mismatch');
+  assert(typeof proof.manifest === 'string' && /^[a-f0-9]{64}$/.test(proof.manifest), 'Missing verified manifest digest');
+  return { tag: target.tag, commit: target.commit, tagObject: target.tagObject,
+    runId: proof.runId, runAttempt: proof.runAttempt, manifest: proof.manifest };
+}
+
+async function verifyNativeReleaseRun(api: ReturnType<typeof githubAPI>, proof: ReleaseProvenance) {
+  const attempt = `/actions/runs/${proof.runId}/attempts/${proof.runAttempt}`;
+  const run = await api.json<unknown>(attempt);
+  assert(record(run), 'Native release workflow attempt is missing');
+  assert.equal(run.id, proof.runId, 'Native release run ID mismatch');
+  assert.equal(run.status, 'completed', 'Release workflow must be complete');
+  assert.equal(run.conclusion, 'success', 'Release workflow must have succeeded');
+  assert.equal(run.event, 'push');
+  assert.equal(run.head_branch, proof.tag, 'Wrong release tag');
+  assert.equal(run.head_sha, proof.commit, 'Release commit mismatch');
+  assert.equal(run.run_attempt, proof.runAttempt, 'Release workflow attempt mismatch');
+  const workflow = '.github/workflows/release.yml';
+  assert([workflow, `${workflow}@${proof.tag}`, `${workflow}@refs/tags/${proof.tag}`, `${workflow}@${proof.commit}`].includes(run.path as string),
+    'Release provenance must identify the tag release workflow');
+  assert.equal(run.display_title, `Release ${proof.tag} at ${proof.commit}`, 'Release workflow title must bind the tag and source commit');
+  const jobs: Record<string, unknown>[] = [];
+  const seen = new Set<number>();
+  let total = 0;
+  for (let page = 1; page === 1 || jobs.length < total; page++) {
+    const result = await api.json<unknown>(`${attempt}/jobs?per_page=100&page=${page}`);
+    assert(record(result) && typeof result.total_count === 'number' && Number.isSafeInteger(result.total_count)
+      && result.total_count >= 0 && Array.isArray(result.jobs), 'Native workflow jobs response is invalid');
+    total = Math.max(total, result.total_count);
+    assert(result.jobs.length > 0, 'Native release workflow job evidence is incomplete');
+    for (const job of result.jobs) {
+      assert(record(job) && positiveInteger(job.id) && typeof job.name === 'string', 'Native release workflow job is invalid');
+      assert(!seen.has(job.id), 'Native workflow job pagination repeated a job');
+      seen.add(job.id);
+      jobs.push(job);
+    }
+  }
+  assert.equal(jobs.length, total, 'Native release workflow job evidence is incomplete');
+  for (const name of ['Verify signed release tag', 'Extended CI / Required automated validation',
+    `Draft ${proof.tagObject} / ${proof.manifest}`]) {
+    const matches = jobs.filter(job => job.name === name);
+    assert.equal(matches.length, 1, `Missing or ambiguous release job: ${name}`);
+    assert(matches[0]!.status === 'completed' && matches[0]!.conclusion === 'success', `Unsuccessful release job: ${name}`);
+  }
+}
+
+export async function verifyPublishedRelease(environment: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch, cwd = process.cwd()) {
+  const tag = required(environment, 'RELEASE_TAG');
+  const published = environment.GITHUB_EVENT_NAME === 'release';
+  if (published) {
+    assert.equal(environment.GITHUB_REF, `refs/tags/${tag}`);
+    required(environment, 'RELEASE_ID');
+  } else {
+    assert.equal(environment.GITHUB_EVENT_NAME, 'workflow_dispatch');
+    assert.equal(environment.GITHUB_REF, 'refs/heads/main');
+  }
+  const target = resolveReleaseTag(tag, { cwd, expectedCommit: published ? required(environment, 'GITHUB_SHA') : undefined });
+  const api = githubAPI(environment, fetcher);
+  const metadata = await api.json<unknown>(`/releases/tags/${encodeURIComponent(tag)}`);
+  const release = assertPublishedRelease(metadata, target, environment.RELEASE_ID || undefined);
+  const provenance = parseReleaseProvenance(metadata, target);
+  await assertMaintainer(api, environment);
+  await assertSignedTag(api, target);
+  await verifyNativeReleaseRun(api, provenance);
+  const download = async (name: ReleaseAssetName) => {
+    const asset = release.assets[name];
+    const bytes = await api.bytes(`/releases/assets/${asset.id}`);
+    assert.equal(bytes.length, asset.size, `${name}: published asset size mismatch`);
+    return bytes;
+  };
+  const files = new Map(await Promise.all(releaseContentNames.map(async name => [name, await download(name)] as const)));
+  const manifest = await download('SHA256SUMS');
+  const checksums = new TextDecoder('utf-8', { fatal: true }).decode(manifest);
+  assertAssetChecksums(checksums, files);
+  assert.equal(createHash('sha256').update(manifest).digest('hex'), provenance.manifest, 'Published manifest differs from extended CI');
+  const taggedLicense = gitOutput(['show', `${target.commit}:LICENSE`], cwd);
+  assertLicensedRelease(files, taggedLicense);
+  return { ...target, releaseId: String(release.id), provenance, checksums, checksumsBase64: Buffer.from(checksums).toString('base64') };
+}
+
+export async function comparePublishedBuild(environment: NodeJS.ProcessEnv = process.env) {
+  const encoded = required(environment, 'PUBLISHED_CHECKSUMS_B64');
+  const manifest = Buffer.from(encoded, 'base64');
+  assert.equal(manifest.toString('base64'), encoded, 'Published checksums must be canonical base64');
+  const directory = resolve(environment.RELEASE_BUILD_DIR || 'build');
+  const files = new Map(await Promise.all(releaseContentNames.map(async name =>
+    [name, await readFile(resolve(directory, name))] as const)));
+  assertAssetChecksums(new TextDecoder('utf-8', { fatal: true }).decode(manifest), files);
+}
+
+async function main() {
+  const command = process.argv[2] || 'verify';
+  if (command === 'compare') {
+    await comparePublishedBuild();
+    console.log('Both rebuilt CSS files and LICENSE match the published release checksums.');
+    return;
+  }
+  assert.equal(command, 'verify', 'Usage: node tools/verify-release.mts [verify|compare]');
+  const verified = await verifyPublishedRelease();
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, [
+    `tag=${verified.tag}`, `commit=${verified.commit}`, `release_id=${verified.releaseId}`,
+    `release_run_id=${verified.provenance.runId}`, `release_run_attempt=${verified.provenance.runAttempt}`,
+    `control=${git(['rev-parse', 'HEAD'])}`,
+    `checksums_b64=${verified.checksumsBase64}`, '',
+  ].join('\n'));
+  console.log(`Verified published release ${verified.releaseId}: ${verified.tag} at ${verified.commit}, with both licensed CSS assets, LICENSE and SHA256SUMS.`);
+}
+
+if (basename(process.argv[1] ?? '') === 'verify-release.mts') {
+  main().catch(error => { console.error(error instanceof Error ? error.message : 'Release validation failed'); process.exitCode = 1; });
+}

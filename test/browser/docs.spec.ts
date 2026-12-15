@@ -1,0 +1,168 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { colors, setTheme } from '../helpers/colors';
+
+// Inspection through Playwright remains available; the actual document context
+// cannot execute page scripts, including while using links and native details.
+test.use({ javaScriptEnabled: false });
+
+const base = '/declass-css/';
+
+async function expectTokenReference(page: Page) {
+  const lists = page.locator('article dl');
+  await expect(lists).toHaveCount(5);
+  const entries = await lists.locator(':scope > dt').evaluateAll(terms => terms.map(term => {
+    const definition = term.nextElementSibling;
+    const text = definition?.textContent?.trim() ?? '';
+    const value = definition?.querySelector('code')?.textContent?.trim() ?? '';
+    const flow = (element: Element | null) => {
+      if (!element) return false;
+      const style = getComputedStyle(element), rect = element.getBoundingClientRect();
+      return style.display === 'block' && style.position === 'static'
+        && style.visibility === 'visible' && rect.width > 0 && rect.height > 0;
+    };
+    return { name: term.textContent?.trim(), definition: definition?.tagName, value,
+      labeled: /^Default:/.test(text), purpose: text.replace(/^Default:\s*/, '').replace(value, '').replace(/^[.\s]+/, ''),
+      normalFlow: flow(term) && flow(definition) };
+  }));
+  const names = (await readFile('test/public-tokens.tsv', 'utf8')).trim().split('\n').slice(1).map(line => line.split('\t')[0]!).sort();
+  expect(entries).toHaveLength(53);
+  expect(entries.map(entry => entry.name).sort()).toEqual(names);
+  for (const entry of entries) {
+    expect(entry.definition, `${entry.name}: native definition`).toBe('DD');
+    expect(entry.labeled, `${entry.name}: labeled default`).toBe(true);
+    expect(entry.value, `${entry.name}: code-formatted default`).not.toBe('');
+    expect(entry.purpose, `${entry.name}: explanation`).not.toBe('');
+    expect(entry.normalFlow, `${entry.name}: visible ordinary document flow`).toBe(true);
+  }
+  const paletteTable = page.locator('article table');
+  await expect(paletteTable).toHaveCount(1);
+  await expect(paletteTable).toHaveCSS('display', 'table');
+  await expect(paletteTable.locator('tbody tr')).toHaveCount(4);
+}
+
+test('documentation loads this revision’s standalone CSS under its project path without JavaScript @platform', async ({ page }) => {
+  const response = await page.goto(base);
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.locator('script, style, [style]')).toHaveCount(0);
+  const presentationHooks = await page.locator('*').evaluateAll(elements => elements.flatMap(element => {
+    const problems = [...element.attributes].filter(attribute => attribute.name.startsWith('on') || /^\s*javascript:/i.test(attribute.value))
+      .map(attribute => `${element.tagName}[${attribute.name}]`);
+    if (element.hasAttribute('class') && !(element.tagName === 'CODE' && element.parentElement?.tagName === 'PRE'
+      && [...element.classList].every(name => /^language-[\w+-]+$/.test(name)))) problems.push(`${element.tagName}[class]`);
+    return problems;
+  }));
+  expect(presentationHooks).toEqual([]);
+
+  const stylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
+  expect(stylesheets).toEqual([`${base}assets/declass.min.css`, `${base}site.css`]);
+  for (const stylesheet of stylesheets) {
+    const asset = await page.request.get(stylesheet!);
+    expect(asset.ok(), stylesheet!).toBe(true);
+    expect(asset.headers()['content-type']).toContain('text/css');
+    if (stylesheet === `${base}assets/declass.min.css`) expect(await asset.body()).toEqual(await readFile('build/declass.min.css'));
+  }
+  const loading = await page.evaluate(() => ({
+    imports: [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).filter(rule => rule instanceof CSSImportRule).length,
+    tokenNames: [...getComputedStyle(document.documentElement)].filter(name => name.startsWith('--declass-')).sort(),
+  }));
+  expect(loading.imports).toBe(0);
+  const names = (await readFile('test/public-tokens.tsv', 'utf8')).trim().split('\n').slice(1).map(line => line.split('\t')[0]!).sort();
+  expect(names).toHaveLength(53);
+  expect(loading.tokenNames).toEqual(names);
+  const resources = await page.evaluate(() => performance.getEntriesByType('resource').map(resource => {
+    const url = new URL(resource.name);
+    return { origin: url.origin, path: url.pathname };
+  }));
+  expect(resources.length).toBeGreaterThanOrEqual(2);
+  for (const resource of resources) {
+    expect(resource.origin).toBe(new URL(page.url()).origin);
+    expect(resource.path).toMatch(/^\/declass-css\//);
+  }
+});
+
+for (const width of [320, 768]) {
+  test(`documentation skip link, native navigation and code remain usable at ${width}px @platform`, async ({ page, browserName }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base);
+    const skip = page.getByRole('link', { name: 'Skip to main content', exact: true });
+    const linkKey = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(linkKey);
+    await expect(skip).toBeFocused();
+    await expect(skip).toHaveCSS('outline-style', 'solid');
+    await expect(skip).toHaveCSS('outline-width', '3px');
+    expect(await skip.evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main#main-content')).toBeFocused();
+
+    const navigation = page.getByRole('navigation', { name: 'Documentation', exact: true });
+    const gettingStarted = navigation.locator(`a[href="${base}getting-started/"]`);
+    await expect(gettingStarted).toBeHidden();
+    await navigation.getByText('Browse documentation', { exact: true }).click();
+    await expect(gettingStarted).toBeVisible();
+    await gettingStarted.click();
+    await expect(page).toHaveURL(new RegExp(`${base}getting-started/$`));
+    await expect(page.locator('h1')).toHaveText(/getting started/i);
+    const contents = page.getByRole('navigation', { name: 'On this page', exact: true });
+    await contents.getByText('On this page', { exact: true }).click();
+    const sectionLink = contents.getByRole('link').first();
+    const fragment = await sectionLink.getAttribute('href');
+    expect(fragment).toMatch(/^#.+/);
+    await sectionLink.click();
+    await expect(page).toHaveURL(new RegExp(`${fragment}$`));
+    await expect(page.locator(fragment!)).toBeVisible();
+    await expect(page.locator('pre').first()).toHaveCSS('white-space', 'pre-wrap');
+    const viewport = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth }));
+    expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
+    await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeVisible();
+
+    await page.goto(`${base}tokens/`);
+    await expectTokenReference(page);
+    const tokensViewport = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth }));
+    expect(tokensViewport.scrollWidth).toBeLessThanOrEqual(tokensViewport.width);
+  });
+}
+
+test('documentation supports light and dark roots with independently nested scoped themes @platform', async ({ page }) => {
+  await page.goto(`${base}themes/`);
+  for (const mode of ['light', 'dark'] as const) {
+    await setTheme(page, mode, 'blue');
+    const root = await colors(page.locator('html'));
+    const forced = await colors(page.locator('#theme-example'));
+    const nested = await colors(page.locator('#theme-palette-example'));
+    expect(root.dark).toBe(mode === 'dark');
+    expect(root.hue).toBe('255');
+    expect(forced.dark).toBe(true);
+    expect(forced.hue).toBe('300');
+    expect(nested.dark).toBe(true);
+    expect(nested.hue).toBe('155');
+    expect(nested.foreground).toEqual(forced.foreground);
+    expect(nested.background).toEqual(forced.background);
+    expect((await colors(page.locator('#theme-example-input'))).contrast).toBeGreaterThanOrEqual(4.5);
+    await expect(page.locator('#theme-example-input')).toHaveCSS('color-scheme', /dark/);
+  }
+});
+
+test('documentation print media preserves readable content and light native controls @platform', async ({ page }) => {
+  await page.goto(`${base}themes/`);
+  await setTheme(page, 'dark', 'violet');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(page.locator('html')).toHaveCSS('color-scheme', /light/);
+  await expect(page.locator('#theme-example-input')).toHaveCSS('color-scheme', /light/);
+  await expect(page.locator('#theme-example-input')).toHaveValue('Scoped Green Dark');
+  await expect(page.locator('body > header')).toBeHidden();
+  await expect(page.locator('body > footer')).toBeHidden();
+  await expect(page.locator('body > p > a[href="#main-content"]')).toBeHidden();
+  const navigation = page.locator('main nav');
+  await expect(navigation).toHaveCount(2);
+  for (const landmark of await navigation.all()) await expect(landmark).toBeHidden();
+  await expect(page.locator('pre').first()).toHaveCSS('white-space', 'pre-wrap');
+  await expect(page.locator('script')).toHaveCount(0);
+
+  await page.goto(`${base}tokens/`);
+  await expectTokenReference(page);
+});

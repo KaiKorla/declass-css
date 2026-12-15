@@ -1,0 +1,14 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+/node_modules/
+/build/
+/dist/
+/docs/public/
+/docs/static/assets/
+/test-results/
+/playwright-report/
+/blob-report/
+/test/visual-candidates/
+**/parity-generated-*.png

@@ -1,0 +1,139 @@
+/* Native form controls keep their platform appearance and keyboard behavior. */
+:where(form) {
+  margin-block: 0 var(--declass-space-6);
+}
+
+:where(label) {
+  display: block;
+  margin-block: var(--declass-space-3) var(--declass-space-2);
+  font-weight: 600;
+}
+
+:where(input, select, textarea, button) {
+  max-inline-size: 100%;
+}
+
+:where(
+  input:not(
+    [type="hidden"],
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="file"],
+    [type="image"],
+    [type="button"],
+    [type="submit"],
+    [type="reset"]
+  ),
+  select,
+  textarea
+) {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--declass-control-size);
+  padding: var(--declass-space-2) var(--declass-space-3);
+  border: var(--declass-border-width) solid var(--declass-color-border-strong);
+  border-radius: var(--declass-radius-sm);
+  background-color: var(--declass-color-surface);
+  color: var(--declass-color-fg);
+}
+
+:where(textarea) {
+  min-block-size: 8rem;
+  resize: vertical;
+}
+
+:where(select[multiple]) {
+  min-block-size: 8rem;
+}
+
+:where(input[type="color"]) {
+  inline-size: 5rem;
+  padding: var(--declass-space-1);
+}
+
+:where(input[type="range"], input[type="file"]) {
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--declass-control-size);
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  margin-inline-end: var(--declass-space-2);
+  vertical-align: middle;
+}
+
+/* Wrapping labels provide a generous clickable target without replacing inputs. */
+:where(label:has(input[type="checkbox"], input[type="radio"])) {
+  min-block-size: var(--declass-control-size);
+  margin-block: var(--declass-space-1);
+  padding-block: var(--declass-space-2);
+  font-weight: 400;
+}
+
+:where(fieldset) {
+  min-inline-size: 0;
+  margin: 0 0 var(--declass-space-6);
+  padding: var(--declass-space-4);
+  border: var(--declass-border-width) solid var(--declass-color-border);
+  border-radius: var(--declass-radius-md);
+}
+
+:where(legend) {
+  max-inline-size: 100%;
+  padding-inline: var(--declass-space-2);
+  font-weight: 600;
+}
+
+:where(button, input[type="button"], input[type="submit"], input[type="reset"]) {
+  display: inline-block;
+  min-block-size: var(--declass-control-size);
+  padding: var(--declass-space-2) var(--declass-space-4);
+  border: var(--declass-border-width) solid var(--declass-color-accent);
+  border-radius: var(--declass-radius-sm);
+  background-color: var(--declass-color-accent);
+  color: var(--declass-color-on-accent);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  :where(button, input[type="button"], input[type="submit"], input[type="reset"]):where(:hover:not(:disabled)) {
+    border-color: var(--declass-color-accent-hover);
+    background-color: var(--declass-color-accent-hover);
+  }
+}
+
+:where(button, input[type="button"], input[type="submit"], input[type="reset"]):where(:active:not(:disabled)) {
+  border-color: var(--declass-color-accent-hover);
+  background-color: var(--declass-color-accent-hover);
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--declass-color-muted);
+  opacity: 1;
+}
+
+:where(input[readonly], textarea[readonly]) {
+  border-style: dashed;
+  background-color: var(--declass-color-surface-alt);
+}
+
+/* :user-invalid avoids flagging untouched required fields as errors. */
+:where(input, select, textarea):where([aria-invalid]:not([aria-invalid="false"], [aria-invalid=""]), :user-invalid) {
+  border-color: var(--declass-color-danger);
+}
+
+:where(button, input, select, textarea):disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+:where(output) {
+  font-variant-numeric: tabular-nums;
+}

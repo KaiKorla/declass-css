@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title lang="en">International typography regression fixture</title>
+    <link rel="stylesheet" href="../src/semantic.css">
+  </head>
+  <body>
+    <header>
+      <nav aria-label="محتويات الصفحة">
+        <ul id="intl-header-nav">
+          <li><a id="intl-nav-first" href="#intl-writing">الكتابة والقراءة بلغات متعددة على الشاشات الصغيرة والكبيرة</a></li>
+          <li><a id="intl-nav-second" href="#intl-form">نموذج التواصل</a></li>
+          <li><a href="#intl-native">عناصر المتصفح</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main>
+      <h1 id="intl-heading">القراءة بلغات متعددة</h1>
+      <section id="intl-writing" aria-labelledby="intl-writing-heading">
+        <h2 id="intl-writing-heading">نصوص واتجاهات</h2>
+        <p id="intl-ar">تساعد اللغة الواضحة على قراءة النص وفهم معناه. تبقى الكلمات العربية متصلة، وتحافظ علامات الترقيم على مواضعها في سياق الجملة. يمكن قراءة هذه الفقرة على شاشة صغيرة أو كبيرة دون تغيير ترتيب المحتوى.</p>
+        <p id="intl-auto" dir="auto">(2026) مرحبًا بقراء هذه الصفحة من جميع أنحاء العالم.</p>
+        <p id="intl-bidi">رقم الإصدار <code id="intl-ltr-code" dir="ltr">release-2026.11</code>، واسم المساهم <bdi id="intl-bdi" lang="en">Alex Morgan</bdi>. يمكن عزل الاسم العربي <bdi id="intl-bdi-auto">ليلى</bdi> عن النص المحيط.</p>
+        <p>مثال تعليمي لعكس ترتيب الأحرف: <bdo id="intl-bdo" dir="rtl" lang="en">ABC</bdo>.</p>
+        <p id="intl-de" lang="de" dir="ltr">Eine gut lesbare Seite berücksichtigt unterschiedliche Sprachen. Zusammengesetzte Wörter wie Donaudampfschifffahrtsgesellschaft und Silbentrennung bleiben auch auf kleinen Bildschirmen erreichbar. Die natürliche Worttrennung hängt von der Sprache und vom Wörterbuch des Browsers ab.</p>
+        <p id="intl-en" lang="en" dir="ltr">A readable document respects the language of each passage. Internationalization includes clear punctuation, natural line breaks, and technical identifiers such as <code id="intl-identifier">configuration.internationalization.defaultLanguage</code>. The browser handles words and writing systems without changing the document order.</p>
+        <p id="intl-fr" lang="fr" dir="ltr">Une page lisible respecte sa langue : « Bonjour à toutes et à tous ! » Les accents, l’apostrophe et la ponctuation gardent leur sens lorsque le texte passe à la ligne.</p>
+        <p id="intl-mixed" lang="en" dir="ltr">The German word <em lang="de">Mehrsprachigkeit</em> means multilingualism; a French greeting is <q lang="fr">bonjour</q>, and <strong lang="zh">你好</strong> is a Chinese greeting. Language metadata alone does not change the surrounding base direction: <span id="intl-lang-only" lang="ar">مرحبا</span>. An Arabic name stays isolated: <bdi lang="ar">ليلى</bdi>.</p>
+        <p id="intl-ja" lang="ja" dir="ltr">日本語の文章では、句読点と自然な改行を大切にします。<ruby id="intl-ruby">東京<rp>（</rp><rt id="intl-rt">とうきょう</rt><rp>）</rp></ruby>の図書館で、HTMLとCSSについて学びます。短い画面でも、文章を続けて読むことができます。</p>
+        <p id="intl-zh" lang="zh" dir="ltr">这是一段中文示例，说明浏览器如何处理标点符号和自然换行。阅读 HTML 和 CSS 文档时，中文与 Latin 文字可以出现在同一段落中。正确的语言信息有助于浏览器处理文字。</p>
+        <ul id="intl-list">
+          <li>عنصر أول<ul id="intl-nested-list"><li>عنصر متداخل يحافظ على موضع العلامة</li></ul></li>
+          <li>عنصر ثان</li>
+        </ul>
+        <dl id="intl-definitions"><dt>اللغة</dt><dd id="intl-definition">تحدد طريقة قراءة النص ونطقه.</dd></dl>
+        <!-- Original R08.1 sample remark by an imaginary fixture reviewer, not an external quotation. -->
+        <blockquote id="intl-quote"><p>تظهر الدائرة والمثلث في هذا المثال، ويأتي وصف الرسم تحتهما.</p></blockquote>
+        <figure id="intl-figure">
+          <img id="intl-image" src="../examples/media/landscape.svg" width="240" height="120" alt="دائرة برتقالية ومثلث أزرق وثلاثة مستطيلات خضراء">
+          <figcaption id="intl-caption">رسم مع تعليق باللغة العربية.</figcaption>
+        </figure>
+        <table id="intl-table">
+          <caption id="intl-table-caption">لغات الصفحة</caption>
+          <thead><tr><th id="intl-first-cell" scope="col">اللغة <bdi dir="ltr">INTL-RIGHT-COLUMN</bdi></th><th id="intl-second-cell" scope="col">الاتجاه <bdi dir="ltr">INTL-LEFT-COLUMN</bdi></th></tr></thead>
+          <tbody><tr><th scope="row">العربية</th><td>من اليمين</td></tr><tr><th scope="row" lang="en" dir="ltr">English</th><td>من اليسار</td></tr></tbody>
+        </table>
+        <figure>
+          <pre id="intl-pre" dir="ltr" tabindex="0" aria-labelledby="intl-code-caption"><code id="intl-pre-code">const internationalIdentifier = "configuration.internationalization.defaultLanguage";
+// العربية: مثال داخل نص برمجي من اليسار إلى اليمين</code></pre>
+          <figcaption id="intl-code-caption">نص برمجي باتجاه صريح من اليسار إلى اليمين.</figcaption>
+        </figure>
+      </section>
+      <section id="intl-form" data-mode="dark" data-palette="violet" aria-labelledby="intl-form-heading">
+        <h2 id="intl-form-heading">نموذج تواصل محلي</h2>
+        <form action="#intl-form" method="get">
+          <fieldset id="intl-fieldset">
+            <legend>بيانات تجريبية</legend>
+            <label id="intl-name-label" for="intl-name">الاسم الكامل</label>
+            <input id="intl-name" name="name" autocomplete="name" value="ليلى أحمد">
+            <label for="intl-auto-input">رسالة قصيرة بأي لغة</label>
+            <input id="intl-auto-input" name="greeting" dir="auto" value="Hello, world!">
+            <label for="intl-email">البريد الإلكتروني</label>
+            <input id="intl-email" name="email" type="email" dir="ltr" autocomplete="email" value="layla@example.com">
+            <label for="intl-topic">الموضوع</label>
+            <select id="intl-topic" name="topic"><option>القراءة</option><option>الكتابة</option></select>
+            <label for="intl-message">الرسالة</label>
+            <textarea id="intl-message" name="message" dir="auto">مرحبًا، أود معرفة المزيد.</textarea>
+            <label id="intl-check-label" for="intl-check"><input id="intl-check" type="checkbox" name="reply" value="yes" checked> أريد الرد على رسالتي</label>
+            <button id="intl-submit" type="submit">تحقق من المثال</button>
+          </fieldset>
+        </form>
+        <nav aria-label="روابط إضافية"><ul id="intl-scoped-nav"><li><a href="#intl-writing">العودة إلى النص</a></li><li><a href="#intl-native">العناصر الأصلية</a></li></ul></nav>
+      </section>
+      <section id="intl-native" aria-labelledby="intl-native-heading">
+        <h2 id="intl-native-heading">عناصر أصلية</h2>
+        <details id="intl-details" open>
+          <summary id="intl-summary">كيف أقرأ هذه الصفحة؟</summary>
+          <p>استخدم الروابط وعناصر التحكم المعتادة في المتصفح.</p>
+        </details>
+        <button id="intl-dialog-open" type="button" commandfor="intl-dialog" command="show-modal">افتح الحوار</button>
+        <dialog id="intl-dialog" aria-labelledby="intl-dialog-title">
+          <h3 id="intl-dialog-title">حوار قصير</h3>
+          <p>يبقى اتجاه القراءة من اليمين إلى اليسار.</p>
+          <form method="dialog"><button id="intl-dialog-close" type="submit">إغلاق</button></form>
+        </dialog>
+        <button id="intl-popover-open" type="button" popovertarget="intl-popover">اعرض الملاحظة</button>
+        <aside id="intl-popover" popover aria-labelledby="intl-popover-title">
+          <h3 id="intl-popover-title">ملاحظة قصيرة</h3>
+          <p>تبقى هذه الملاحظة ضمن عرض الشاشة.</p>
+          <button id="intl-popover-close" type="button" popovertarget="intl-popover" popovertargetaction="hide">إغلاق الملاحظة</button>
+        </aside>
+      </section>
+      <p lang="en" dir="ltr">INTL-DOCUMENT-END</p>
+    </main>
+  </body>
+</html>

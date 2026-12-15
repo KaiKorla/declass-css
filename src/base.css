@@ -1,0 +1,59 @@
+:where(*, *::before, *::after) {
+  box-sizing: border-box;
+}
+
+:where(html) {
+  background-color: var(--declass-color-bg);
+  color: var(--declass-color-fg);
+  font-family: var(--declass-font-body);
+  font-size: 100%;
+  line-height: var(--declass-line-height-body);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  accent-color: var(--declass-color-accent);
+}
+
+:where(body) {
+  margin: 0;
+  font-size: var(--declass-font-size-base);
+  overflow-wrap: anywhere;
+}
+
+:where(button, input, select, textarea) {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* Intrinsic visual media can shrink without changing inline text participation. */
+:where(img, video, canvas, svg) {
+  max-inline-size: 100%;
+  block-size: auto;
+  vertical-align: middle;
+}
+
+/* Players and document embeds retain their native or explicitly authored heights. */
+:where(audio, iframe, embed, object) {
+  max-inline-size: 100%;
+}
+
+/* Native radio arrows may move :focus without matching :focus-visible. */
+:where(:focus-visible, input[type="radio"]:focus) {
+  outline: var(--declass-focus-width) solid var(--declass-focus-color);
+  outline-offset: var(--declass-focus-offset);
+  /* Keep the outline against its local canvas when it crosses a theme boundary. */
+  box-shadow: 0 0 0 calc(var(--declass-focus-offset) + var(--declass-focus-width) + var(--declass-border-width)) var(--declass-color-bg);
+}
+
+:where([hidden]:not([hidden="until-found"])) {
+  display: none !important;
+}
+
+/* Also protect users if application CSS later introduces motion. */
+@media (prefers-reduced-motion: reduce) {
+  :where(*, *::before, *::after) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

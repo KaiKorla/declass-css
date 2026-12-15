@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+# Git runs commit-msg from the worktree root and includes editor comments.
+message=$(git stripspace --strip-comments < "$1")
+printf '%s\n' "$message" | sh tools/check-commit-message.sh

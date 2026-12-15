@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{% if section.path == '/' %}declass-css documentation{% else %}{{ section.title }} · declass-css{% endif %}{% endblock title %}
+{% block description %}{{ section.description | default(value=config.description) }}{% endblock description %}
+{% block canonical %}<link rel="canonical" href="{{ section.permalink }}">{% endblock canonical %}
+{% block content %}
+<article>
+  <header><h1>{{ section.title }}</h1>{% if section.description %}<p>{{ section.description }}</p>{% endif %}</header>
+  {{ section.content | replace(from='href="' ~ site_origin ~ '/', to='href="/') | replace(from='src="' ~ site_origin ~ '/', to='src="/') | safe }}
+  <nav aria-label="Section pages">
+    <h2 id="guides">In this section</h2>
+    <ul>{% for child in section.pages %}<li><a href="{{ child.permalink | replace(from=site_origin, to='') }}">{{ child.title }}</a>{% if child.description %}<p>{{ child.description }}</p>{% endif %}</li>{% endfor %}</ul>
+  </nav>
+</article>
+{% endblock content %}

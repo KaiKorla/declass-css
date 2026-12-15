@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="{{ lang }}" data-mode="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ config.title }}{% endblock title %}</title>
+  <meta name="description" content="{% block description %}{{ config.description }}{% endblock description %}">
+  {% set site_origin = config.base_url | regex_replace(pattern="^(https?://[^/]+).*$", rep="$1") %}
+  <link rel="icon" type="image/svg+xml" href="{{ get_url(path='favicon.svg') | replace(from=site_origin, to='') }}">
+  <link rel="stylesheet" href="{{ get_url(path='assets/declass.min.css') | replace(from=site_origin, to='') }}">
+  <link rel="stylesheet" href="{{ get_url(path='site.css') | replace(from=site_origin, to='') }}">
+  {% block canonical %}{% endblock canonical %}
+</head>
+<body>
+  <p><a href="#main-content">Skip to main content</a></p>
+  <header>
+    <p><strong><a href="{{ get_url(path='@/_index.md') | replace(from=site_origin, to='') }}">declass-css</a></strong> · Documentation</p>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="{{ get_url(path='@/getting-started.md') | replace(from=site_origin, to='') }}">Get started</a></li>
+        <li><a href="{{ get_url(path='@/_index.md') | replace(from=site_origin, to='') }}#guides">Guides</a></li>
+        <li><a href="{{ get_url(path='@/development/_index.md') | replace(from=site_origin, to='') }}">Develop &amp; contribute</a></li>
+        <li><a href="{{ config.extra.repository_url }}">Source repository</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main-content" tabindex="-1">
+    <nav aria-label="Documentation">
+      <details>
+        <summary>Browse documentation</summary>
+        {% set home = get_section(path='_index.md') %}
+        <ul>
+          <li><a href="{{ home.permalink | replace(from=site_origin, to='') }}">Introduction</a></li>
+          {% for guide in home.pages %}
+          <li><a href="{{ guide.permalink | replace(from=site_origin, to='') }}"{% if current_url is defined and current_url == guide.permalink %} aria-current="page"{% endif %}>{{ guide.title }}</a></li>
+          {% endfor %}
+          <li><a href="{{ get_url(path='@/development/_index.md') | replace(from=site_origin, to='') }}">Developer and contributor guidance</a></li>
+        </ul>
+      </details>
+    </nav>
+    {% block content %}{% endblock content %}
+  </main>
+  <footer>
+    <p>A human-directed, AI-assisted open-source project. Built with Zola and declass-css.</p>
+    <p><a href="{{ get_url(path='assets/LICENSE') | replace(from=site_origin, to='') }}">MIT License</a> · <a href="{{ get_url(path='@/development/licensing.md') | replace(from=site_origin, to='') }}">Licensing and asset provenance</a></p>
+    <p><a href="{{ get_url(path='@/accessibility.md') | replace(from=site_origin, to='') }}">Accessibility and validation</a> · <a href="{{ get_url(path='@/development/releasing.md') | replace(from=site_origin, to='') }}">Release and license status</a></p>
+  </footer>
+</body>
+</html>
