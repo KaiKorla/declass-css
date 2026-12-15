@@ -95,6 +95,8 @@ approves/commits baselines, and candidate capture cannot erase a prior failed co
    checks GitHub's sizes and digests, downloads each by ID and compares the bytes.
    Only after checking the complete inventory and tag again does it add the final
    title, notes, checksums and workflow provenance. It leaves the release in draft.
+   GitHub can display an `untagged-…` identifier after this update. Review the
+   draft by numeric release ID and select the existing signed tag before publication.
 5. Require a completed successful **Release** run. Close and record every
    [manual gate](#manual-publication-gates). Review the signed source, exact
    attachments, draft notes and prerelease flag. Download the four attachments

@@ -177,7 +177,7 @@ test('complete release drafts use the same strict target and uploaded-asset cont
 test('draft, wrong identity, moved tags and incomplete publication metadata fail closed', () => {
   for (const mutation of [
     { draft: true }, { draft: undefined }, { immutable: false }, { immutable: undefined }, { published_at: null }, { published_at: 'not a date' },
-    { tag_name: 'v2.0.0' }, { target_commitish: 'main' },
+    { tag_name: 'v2.0.0' }, { tag_name: 'untagged-d9364f9be0e8093857d6' }, { target_commitish: 'main' },
     { target_commitish: 'c'.repeat(40) }, { target_commitish: target.commit.slice(0, 12) },
     { prerelease: true }, { prerelease: undefined }, { id: 0 }, { id: '42' }, { assets: undefined },
   ]) {

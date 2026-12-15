@@ -8,6 +8,7 @@ import { licenseBanner } from '../../tools/license-css.mts';
 import { repository } from '../helpers/shell.js';
 
 const tag = 'v1.2.3';
+const placeholderTag = 'untagged-d9364f9be0e8093857d6';
 const commit = 'a'.repeat(40);
 const tagObject = 'b'.repeat(40);
 const names = ['declass.css', 'declass.min.css', 'LICENSE', 'SHA256SUMS'] as const;
@@ -51,7 +52,7 @@ function candidate() {
   const uploads = new Map<AssetName, { metadata: UploadedAsset; bytes: Uint8Array }>();
   const state = {
     remoteTagObject: tagObject, moveTagAfterUploads: false,
-    existingRelease: false,
+    existingRelease: undefined as Record<string, unknown> | undefined,
     permissions: new Map([
       ['maintainer', { permission: 'admin', role_name: 'admin', user: { type: 'User' } }],
       ['rerun-maintainer', { permission: 'write', role_name: 'maintain', user: { type: 'User' } }],
@@ -65,9 +66,10 @@ function candidate() {
     uploadURL: 'https://uploads.github.com/repos/example/declass-css/releases/42/assets{?name,label}',
     postedBody: undefined as string | undefined,
     draftOverride: {} as Record<string, unknown>,
+    finalizedOverride: {} as Record<string, unknown>,
   };
   const release = (draft: boolean) => ({
-    id: 42, tag_name: tag, target_commitish: commit, draft, prerelease: false,
+    id: 42, name: `INCOMPLETE — DO NOT PUBLISH ${tag}`, tag_name: tag, target_commitish: commit, draft, prerelease: false,
     published_at: draft ? null : '2026-11-05T12:00:00Z',
     upload_url: state.uploadURL,
     body: state.postedBody,
@@ -107,7 +109,9 @@ function candidate() {
     if (method === 'GET' && path === `/git/ref/tags/${tag}`) {
       return Response.json({ object: { type: 'tag', sha: state.moveTagAfterUploads && uploads.size === names.length ? 'c'.repeat(40) : state.remoteTagObject } });
     }
-    if (method === 'GET' && path === '/releases') return Response.json(state.existingRelease ? [release(true)] : []);
+    if (method === 'GET' && path === '/releases') {
+      return Response.json(state.existingRelease ? [{ ...release(true), ...state.existingRelease }] : []);
+    }
     if (method === 'POST' && path === '/releases') {
       expect(body).toMatchObject({ tag_name: tag, target_commitish: commit, draft: true, prerelease: false,
         name: `INCOMPLETE — DO NOT PUBLISH ${tag}` });
@@ -131,9 +135,9 @@ function candidate() {
       return Response.json({ ...draft, ...state.draftOverride });
     }
     if (method === 'PATCH' && path === '/releases/42') {
-      expect(body).toEqual({ draft: true, name: tag, body: expect.any(String) });
+      expect(body).toEqual({ draft: true, tag_name: tag, name: tag, body: expect.any(String) });
       state.postedBody = (body as { body: string }).body;
-      return Response.json(release(true));
+      return Response.json({ ...release(true), name: tag, ...state.finalizedOverride });
     }
     throw new Error(`Unexpected fixture request: ${method} ${url.href}`);
   };
@@ -227,10 +231,10 @@ test('candidate tampering, an existing release and an already-moved tag fail bef
   await expect(createDraft(publication.environment, publication.fetcher)).rejects.toThrow(/checksum does not match/);
   assertNoWrites(publication.calls);
   writeFileSync(css, reviewed);
-  publication.state.existingRelease = true;
+  publication.state.existingRelease = {};
   await expect(createDraft(publication.environment, publication.fetcher)).rejects.toThrow(/already exists/);
   assertNoWrites(publication.calls);
-  publication.state.existingRelease = false;
+  publication.state.existingRelease = undefined;
   publication.state.remoteTagObject = 'c'.repeat(40);
   await expect(createDraft(publication.environment, publication.fetcher)).rejects.toThrow(/tag changed/);
   assertNoWrites(publication.calls);
@@ -271,7 +275,7 @@ for (const name of ['LICENSE', 'declass.css', 'declass.min.css']) {
 }
 
 for (const mutation of [
-  { id: 43 }, { tag_name: 'v2.0.0' }, { target_commitish: 'c'.repeat(40) },
+  { id: 43 }, { tag_name: 'v2.0.0' }, { tag_name: placeholderTag }, { target_commitish: 'c'.repeat(40) },
   { prerelease: true }, { draft: false }, { published_at: '2026-11-05T12:00:00Z' },
   { body: 'Changed notes after review' },
 ]) {
@@ -279,6 +283,34 @@ for (const mutation of [
     publication.state.draftOverride = mutation;
     await expect(createDraft(publication.environment, publication.fetcher)).rejects.toThrow();
     expect(draftUpdates(publication.calls)).toEqual([]);
+  });
+}
+
+test('GitHub can return a placeholder for the same verified draft after finalization', async ({ publication }) => {
+  publication.state.finalizedOverride = { tag_name: placeholderTag };
+  const draft = await createDraft(publication.environment, publication.fetcher);
+  expect(draft).toMatchObject({ id: 42, tag, commit });
+  expect(Object.keys(draft.assets)).toEqual([...names]);
+  expect(draftUpdates(publication.calls)).toHaveLength(1);
+});
+
+for (const mutation of [
+  { id: 43 }, { name: 'v2.0.0' }, { target_commitish: 'c'.repeat(40) }, { prerelease: true },
+  { draft: false }, { published_at: '2026-11-05T12:00:00Z' }, { assets: [] }, { body: 'Changed release notes' },
+  { tag_name: 'untagged-invalid' }, { tag_name: 'v2.0.0' },
+]) {
+  test(`finalization rejects a response changed to ${JSON.stringify(mutation)}`, async ({ publication }) => {
+    publication.state.finalizedOverride = { tag_name: placeholderTag, ...mutation };
+    await expect(createDraft(publication.environment, publication.fetcher)).rejects.toThrow();
+    expect(draftUpdates(publication.calls)).toHaveLength(1);
+  });
+}
+
+for (const name of [tag, `INCOMPLETE — DO NOT PUBLISH ${tag}`]) {
+  test(`an existing placeholder draft titled "${name}" blocks another draft`, async ({ publication }) => {
+    publication.state.existingRelease = { tag_name: placeholderTag, name };
+    await expect(createDraft(publication.environment, publication.fetcher)).rejects.toThrow(/already exists/);
+    assertNoWrites(publication.calls);
   });
 }
 
