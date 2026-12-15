@@ -263,8 +263,8 @@ restore an older published site.
 Release text is editable. The verifier checks its unique provenance marker
 against the release ID, tag object and commit and queries the named native
 Actions run and attempt. It requires the successful tag push workflow, exact
-title and SHA, tag verification, extended aggregate and draft job identifying
-the same tag object and manifest digest. Missing run evidence, older releases
+title and SHA, tag verification, extended aggregate, static and WebKit jobs on
+`macos-26` and the draft job identifying the same tag object and manifest digest. Missing run evidence, older releases
 without this proof and incomplete or mutable releases block delivery.
 
 The verifier fetches the four assets by ID and checks their sizes, the manifest

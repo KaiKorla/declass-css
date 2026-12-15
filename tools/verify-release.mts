@@ -77,6 +77,7 @@ async function verifyNativeReleaseRun(api: ReturnType<typeof githubAPI>, proof: 
   }
   assert.equal(jobs.length, total, 'Native release workflow job evidence is incomplete');
   for (const name of ['Verify signed release tag', 'Extended CI / Required automated validation',
+    'Extended CI / Static and distribution / macos-26', 'Extended CI / Functional Playwright WebKit platform / macos-26',
     `Draft ${proof.tagObject} / ${proof.manifest}`]) {
     const matches = jobs.filter(job => job.name === name);
     assert.equal(matches.length, 1, `Missing or ambiguous release job: ${name}`);

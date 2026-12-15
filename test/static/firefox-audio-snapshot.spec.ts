@@ -19,7 +19,7 @@ function changePixel(target: ReturnType<typeof image>, x: number, y: number) {
   target.data[(y * target.width + x) * 4] = 1;
 }
 
-test('the exact Firefox track rectangle is excluded from copies of both images', () => {
+test('the Firefox track permits and reports differences across the exact rectangle', () => {
   const expected = image();
   const actual = image();
   changePixel(expected, 64, 729);
@@ -29,7 +29,9 @@ test('the exact Firefox track rectangle is excluded from copies of both images',
   actual.data[(729 * actual.width + 64) * 4] = 2;
   const expectedBefore = Buffer.from(expected.data);
   const actualBefore = Buffer.from(actual.data);
-  expect(() => compareFirefoxAudioPixels(expected, actual, geometry)).not.toThrow();
+  const differences = compareFirefoxAudioPixels(expected, actual, geometry);
+  expect(differences).toHaveLength(265);
+  expect(differences[0]).toEqual({ x: 64, y: 729, red: 1, green: 0, blue: 0, alpha: 0 });
   expect(expected.data.equals(expectedBefore)).toBe(true);
   expect(actual.data.equals(actualBefore)).toBe(true);
 });
@@ -109,7 +111,7 @@ test('the archived Firefox light capture passes only with the exact track exclud
   }
   expect(createHash('sha256').update(actual.data).digest('hex'))
     .toBe('783ec04557d376bf08feaea15e71ac805bb232ade5e11cde4a7e39a7e4283d9d');
-  expect(() => compareFirefoxAudioPixels(expected, actual, geometry)).not.toThrow();
+  expect(compareFirefoxAudioPixels(expected, actual, geometry)).toHaveLength(206);
   actual.data[(731 * actual.width + 117) * 4 + 3] ^= 1;
   expect(() => compareFirefoxAudioPixels(expected, actual, geometry))
     .toThrow('outside the excluded track at (117, 731)');

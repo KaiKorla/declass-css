@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        os: [ubuntu-24.04, windows-2025, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -179,9 +179,9 @@ jobs:
         run: |
           for file in declass.css declass.min.css LICENSE SHA256SUMS sizes.json; do
             cmp "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/$file" "distributions/distribution-$GITHUB_RUN_ATTEMPT-windows-2025/$file"
-            cmp "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/$file" "distributions/distribution-$GITHUB_RUN_ATTEMPT-macos-15/$file"
+            cmp "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/$file" "distributions/distribution-$GITHUB_RUN_ATTEMPT-macos-26/$file"
           done
-          for platform in ubuntu-24.04 windows-2025 macos-15; do
+          for platform in ubuntu-24.04 windows-2025 macos-26; do
             (cd "distributions/distribution-$GITHUB_RUN_ATTEMPT-$platform" && sha256sum -c SHA256SUMS)
           done
           digest=$(sha256sum "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/SHA256SUMS")
@@ -216,7 +216,7 @@ jobs:
             install: msedge
             scope: platform
             label: Microsoft Edge (branded Blink)
-          - os: macos-15
+          - os: macos-26
             project: webkit-macos
             install: webkit
             scope: platform

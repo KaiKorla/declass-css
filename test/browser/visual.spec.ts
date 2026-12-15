@@ -1,11 +1,65 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
 import { decodeSnapshot } from '../helpers/snapshot.js';
-import { compareChromiumOverlayPixels, usesChromiumOverlayException } from '../helpers/chromium-overlay-snapshot.js';
+import { compareManagedLinuxPixels, usesManagedLinuxVisualPolicy } from '../helpers/visual-pixels.js';
 import {
   assertFirefoxAudioGeometry, compareFirefoxAudioPixels, usesFirefoxAudioException,
 } from '../helpers/firefox-audio-snapshot.js';
+
+const test = base.extend<{ compareApprovedScreenshot: (snapshot: string) => Promise<void> }>({
+  compareApprovedScreenshot: async ({ page, browser, browserName, channel, connectOptions, launchOptions }, use, testInfo) => {
+    await use(async snapshot => {
+      const options = { fullPage: false, animations: 'disabled', caret: 'hide', scale: 'css' } as const;
+      const runtime = {
+        snapshot, project: testInfo.project.name, browser: browserName, platform: process.platform,
+        version: browser.version(),
+        revisionDirectory: basename(dirname(dirname(browser.browserType().executablePath()))),
+        managed: !channel && !connectOptions && !launchOptions.executablePath,
+        capturingCandidates: process.env.DECLASS_VISUAL_CANDIDATES === '1',
+      };
+      if (!usesManagedLinuxVisualPolicy(runtime)) {
+        await expect(page).toHaveScreenshot(snapshot, options);
+        return;
+      }
+
+      const geometry = usesFirefoxAudioException(runtime) ? await page.locator('#media-audio').evaluate(audio => {
+        const { x, y, width, height } = audio.getBoundingClientRect();
+        return { viewport: { width: innerWidth, height: innerHeight }, audio: { x, y, width, height } };
+      }) : undefined;
+      if (geometry) assertFirefoxAudioGeometry(geometry);
+
+      const reference = await readFile(testInfo.snapshotPath(snapshot, { kind: 'screenshot' }));
+      const screenshot = await page.screenshot(options);
+      let confirmation: Buffer | undefined;
+      try {
+        const expected = decodeSnapshot(reference);
+        const actual = decodeSnapshot(screenshot);
+        const differences = geometry
+          ? compareFirefoxAudioPixels(expected, actual, geometry)
+          : compareManagedLinuxPixels(expected, actual);
+        if (!differences.length) return;
+        if (!geometry) {
+          // Confirm tolerated pixels are stable. A failed comparison is never retried.
+          confirmation = await page.screenshot(options);
+          const confirmed = decodeSnapshot(confirmation);
+          expect(confirmed.width, 'Confirmation screenshot width').toBe(actual.width);
+          expect(confirmed.height, 'Confirmation screenshot height').toBe(actual.height);
+          expect(confirmed.data.equals(actual.data), 'Confirmation screenshot RGBA must match exactly').toBe(true);
+        }
+        const type = geometry ? 'firefox-audio-track' : 'managed-linux-visual';
+        const description = `${snapshot}: ${differences.length} differing pixel(s)`;
+        testInfo.annotations.push({ type, description });
+        console.log(type, testInfo.project.name, description, JSON.stringify(differences));
+      } catch (error) {
+        await testInfo.attach('approved screenshot', { body: reference, contentType: 'image/png' });
+        await testInfo.attach('actual screenshot', { body: screenshot, contentType: 'image/png' });
+        if (confirmation) await testInfo.attach('confirmation screenshot', { body: confirmation, contentType: 'image/png' });
+        throw error;
+      }
+    });
+  },
+});
 
 async function readyForCapture(page: Page) {
   await expect(page.frameLocator('#media-iframe').locator('body')).toBeVisible();
@@ -44,7 +98,7 @@ async function scrollToScene(page: Page, selector: string, focusSelector?: strin
 
 for (const scheme of ['light', 'dark'] as const) {
   for (const palette of ['blue', 'green', 'violet', 'orange']) {
-    test(`approved overview ${palette} ${scheme} @visual`, async ({ page }) => {
+    test(`approved overview ${palette} ${scheme} @visual`, async ({ page, compareApprovedScreenshot }) => {
       await page.setViewportSize({ width: 1024, height: 900 });
       await page.emulateMedia({ media: 'screen', colorScheme: scheme, reducedMotion: 'reduce' });
       await page.goto('/examples/demo.html');
@@ -56,13 +110,11 @@ for (const scheme of ['light', 'dark'] as const) {
         scrollTo({ left: 0, top: 0, behavior: 'instant' });
       });
       await page.mouse.move(0, 0);
-      await expect(page).toHaveScreenshot(`overview-${palette}-${scheme}.png`, { fullPage: false, animations: 'disabled', caret: 'hide', scale: 'css' });
+      await compareApprovedScreenshot(`overview-${palette}-${scheme}.png`);
     });
   }
   for (const scene of ['forms-focus', 'scoped-themes', 'dialog', 'popover', 'media', 'media-controls']) {
-    test(`approved narrow ${scene} ${scheme} @visual`, async ({
-      page, browser, browserName, channel, connectOptions, launchOptions,
-    }, testInfo) => {
+    test(`approved narrow ${scene} ${scheme} @visual`, async ({ page, compareApprovedScreenshot }) => {
       await page.setViewportSize({ width: 320, height: 900 });
       await page.emulateMedia({ media: 'screen', colorScheme: scheme, reducedMotion: 'reduce' });
       await page.goto('/examples/demo.html');
@@ -91,56 +143,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await scrollToScene(page, scene === 'media' ? '#media' : '#media-dark');
       }
       await page.mouse.move(0, 0);
-      const snapshot = `${scene}-${scheme}.png`;
-      const options = { fullPage: false, animations: 'disabled', caret: 'hide', scale: 'css' } as const;
-      const runtime = {
-        snapshot, project: testInfo.project.name, browser: browserName, platform: process.platform,
-        version: browser.version(),
-        revisionDirectory: basename(dirname(dirname(browser.browserType().executablePath()))),
-        managed: !channel && !connectOptions && !launchOptions.executablePath,
-        capturingCandidates: process.env.DECLASS_VISUAL_CANDIDATES === '1',
-      };
-      if (usesChromiumOverlayException(runtime)) {
-        const reference = await readFile(testInfo.snapshotPath(snapshot, { kind: 'screenshot' }));
-        const screenshot = await page.screenshot(options);
-        let confirmation: Buffer | undefined;
-        try {
-          const actual = decodeSnapshot(screenshot);
-          const changed = compareChromiumOverlayPixels(decodeSnapshot(reference), actual);
-          if (changed) {
-            // Only a stable, bounded difference can pass. Never retry a failed comparison.
-            confirmation = await page.screenshot(options);
-            expect(compareChromiumOverlayPixels(actual, decodeSnapshot(confirmation)),
-              'Chromium overlay pixels must be stable').toBe(0);
-            testInfo.annotations.push({ type: 'chromium-overlay', description: `${snapshot}: ${changed} changed pixel(s)` });
-          }
-        } catch (error) {
-          await testInfo.attach('approved overlay screenshot', { body: reference, contentType: 'image/png' });
-          await testInfo.attach('actual overlay screenshot', { body: screenshot, contentType: 'image/png' });
-          if (confirmation) await testInfo.attach('overlay confirmation', { body: confirmation, contentType: 'image/png' });
-          throw error;
-        }
-        return;
-      }
-      if (!usesFirefoxAudioException(runtime)) {
-        await expect(page).toHaveScreenshot(snapshot, options);
-        return;
-      }
-
-      const geometry = await page.locator('#media-audio').evaluate(audio => {
-        const { x, y, width, height } = audio.getBoundingClientRect();
-        return { viewport: { width: innerWidth, height: innerHeight }, audio: { x, y, width, height } };
-      });
-      assertFirefoxAudioGeometry(geometry);
-      const reference = await readFile(testInfo.snapshotPath(snapshot, { kind: 'screenshot' }));
-      const screenshot = await page.screenshot(options);
-      try {
-        compareFirefoxAudioPixels(decodeSnapshot(reference), decodeSnapshot(screenshot), geometry);
-      } catch (error) {
-        await testInfo.attach('approved audio screenshot', { body: reference, contentType: 'image/png' });
-        await testInfo.attach('actual audio screenshot', { body: screenshot, contentType: 'image/png' });
-        throw error;
-      }
+      await compareApprovedScreenshot(`${scene}-${scheme}.png`);
     });
   }
 }

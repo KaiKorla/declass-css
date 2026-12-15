@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { PngImage, SnapshotRuntime } from './snapshot.js';
+import { pixelDifference, type PngImage, type SnapshotRuntime } from './snapshot.js';
 
 interface Geometry {
   viewport: { width: number; height: number };
@@ -24,23 +24,20 @@ export function assertFirefoxAudioGeometry(geometry: Geometry) {
 export function compareFirefoxAudioPixels(expected: PngImage, actual: PngImage, geometry: Geometry) {
   assertFirefoxAudioGeometry(geometry);
   const { width, height } = geometry.viewport;
-  const [reference, screenshot] = [expected, actual].map(image => {
+  for (const image of [expected, actual]) {
     assert.equal(image.width, width, 'Firefox audio screenshot width');
     assert.equal(image.height, height, 'Firefox audio screenshot height');
     assert.equal(image.data.length, width * height * 4, 'Firefox audio screenshot RGBA length');
-
-    // The documented bounds are inclusive. Fill the same RGBA bytes in copies only.
-    const pixels = Buffer.from(image.data);
-    for (let y = 729; y <= 733; y++) {
-      pixels.fill(0, (y * width + 64) * 4, (y * width + 117) * 4);
-    }
-    return pixels;
-  });
-
-  if (screenshot.equals(reference)) return;
-  for (let index = 0; index < width * height; index++) {
-    if (screenshot.readUInt32BE(index * 4) !== reference.readUInt32BE(index * 4)) {
-      throw new Error(`Firefox audio screenshot differs outside the excluded track at (${index % width}, ${Math.floor(index / width)})`);
-    }
   }
+
+  const differences = [];
+  for (let offset = 0; offset < expected.data.length; offset += 4) {
+    if (expected.data.readUInt32BE(offset) === actual.data.readUInt32BE(offset)) continue;
+    const difference = pixelDifference(expected, actual, offset);
+    const { x, y } = difference;
+    assert.ok(x >= 64 && x <= 116 && y >= 729 && y <= 733,
+      `Firefox audio screenshot differs outside the excluded track at (${x}, ${y})`);
+    differences.push(difference);
+  }
+  return differences;
 }
