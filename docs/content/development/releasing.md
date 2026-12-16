@@ -46,8 +46,9 @@ extended run on the destination's exact commit are separate release gates.
 ## Required automated acceptance
 
 The release workflow calls **Continuous integration** with the exact tag commit.
-A manual extended run can help qualify a candidate before tagging. The tag run
-must independently pass.
+For the screenshot comparison change, complete the
+[pre-tag hosted qualification](@/development/visual-baselines.md#pre-tag-hosted-qualification)
+on the reviewed candidate commit. The tag run must independently pass.
 
 Require every build/static/native OS job, readable and minified
 outputs from all three platforms and cross-platform byte equality, the functional

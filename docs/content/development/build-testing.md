@@ -272,8 +272,8 @@ Consult the [release checklist](@/development/releasing.md) for evidence still r
 ## Visual review
 
 Normal runs use `updateSnapshots: 'none'`. Missing references and dimension changes fail.
-Pixel differences fail outside the [managed Linux comparison limits](@/development/visual-baselines.md#managed-linux-comparison-policy)
-and the [Firefox audio track exception](@/development/visual-baselines.md#managed-firefox-audio-track-exception).
+The [approved screenshot comparison](@/development/visual-baselines.md#approved-screenshot-comparison)
+uses native Playwright matching, with a scoped [Firefox audio track exception](@/development/visual-baselines.md#managed-firefox-audio-track-exception).
 Baselines live under `test/baselines/`, separated by test
 file, project and OS. The [approval record](@/development/visual-reference-approval.md)
 documents the 60 approved references and their exact checksums.
