@@ -287,6 +287,8 @@ function publishedFixture(gitRepo: GitFixture) {
     { id: 1, name: 'Extended CI / Required automated validation', status: 'completed', conclusion: 'success' },
     { id: 2, name: `Draft ${tagObject} / ${proof.manifest}`, status: 'completed', conclusion: 'success' },
     { id: 3, name: 'Verify signed release tag', status: 'completed', conclusion: 'success' },
+    { id: 4, name: 'Extended CI / Static and distribution / macos-26', status: 'completed', conclusion: 'success' },
+    { id: 5, name: 'Extended CI / Functional Playwright WebKit platform / macos-26', status: 'completed', conclusion: 'success' },
   ] };
   const signed = { tag: proof.tag, sha: tagObject, object: { type: 'commit', sha: proof.commit },
     verification: { verified: true, reason: 'valid', signature: 'fixture' } };
@@ -407,12 +409,13 @@ for (const [label, path] of [
   });
 }
 
-test('documentation requires successful signature, aggregate and exact draft jobs', async ({ gitRepo }) => {
+test('documentation requires successful signature, aggregate, macOS 26 and exact draft jobs', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);
   const required = fixture.jobState.jobs;
   for (const job of required) {
     const others = required.filter(item => item !== job);
-    for (const jobs of [others, [...required, { ...job, id: 4 }], [...others, { ...job, name: 'Draft other' }],
+    for (const jobs of [others, [...required, { ...job, id: 6 }],
+      [...others, { ...job, name: job.name.endsWith('macos-26') ? job.name.replace('macos-26', 'macos-15') : 'Draft other' }],
       ...['failure', 'skipped', 'cancelled'].map(conclusion => [...others, { ...job, conclusion }])]) {
       fixture.jobState.jobs = jobs;
       fixture.calls.length = 0;

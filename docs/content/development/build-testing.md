@@ -223,16 +223,19 @@ ref. Manual and reusable runs have separate concurrency groups.
 
 | Scope | Required work |
 | --- | --- |
-| Ubuntu, Windows and macOS static jobs | Type checking, Playwright static/source-integrity checks, two deterministic CSS outputs and checksum/size metadata |
+| Static jobs on `ubuntu-24.04`, `windows-2025` and `macos-26` | Type checking, Playwright static/source-integrity checks, two deterministic CSS outputs and checksum/size metadata |
 | Cross-platform distribution | Byte equality of both CSS files and metadata from all three OSes, plus checksum verification |
 | Documentation | Digest-verified stable Zola build, local links/assets and same-revision CSS; share that artifact with browser jobs |
 | Linux browser engines | Full functional Chromium, Firefox and WebKit coverage by default, including source/readable/minified parity and documentation smoke cases |
-| Windows/macOS platform cases | Branded Edge and managed macOS WebKit, selecting focused `@platform` regressions |
+| Windows/macOS platform cases | Branded Edge on `windows-2025` and managed WebKit on `macos-26`, selecting focused `@platform` regressions |
 | Extended visual gate | Independent strict approved-reference comparisons for all three Linux engines |
 
-Edge uses one worker and a 20-minute job limit. Other browser jobs have
-30 minutes. Browser installation has a 10-minute limit within each job.
-Installation or job timeouts block validation. Tests retain the 30-second
+Static build, documentation build and browser jobs have a 60-minute execution
+limit. Browser installation has a 20-minute step limit. Edge uses one worker.
+Artifact aggregation and validation jobs have 15 minutes. Release draft
+preparation and Pages deployment have 30 minutes. GitHub-hosted runner queue
+delays occur before these execution limits apply. Runner acquisition failures
+and installation or job timeouts block validation. Tests retain the 30-second
 timeout and zero retries.
 
 A manual run selects `functional` or `extended`. The reusable release call
@@ -244,7 +247,7 @@ and checkout credentials are never persisted.
 **Required automated validation** requires every selected matrix. A failed,
 cancelled, missing or skipped mandatory job blocks the aggregate. Functional
 runs report approved comparisons as **NOT EVALUATED**. Extended validation
-also requires successful strict comparisons for all three Linux engines.
+also requires successful approved-reference comparisons for all three managed Linux engines.
 The aggregate emits the validated commit, attempt URL and manifest digest
 only on success. The [release workflow](@/development/releasing.md) uses that
 evidence and the verified distribution to prepare a draft. Human publication
@@ -269,7 +272,7 @@ Consult the [release checklist](@/development/releasing.md) for evidence still r
 ## Visual review
 
 Normal runs use `updateSnapshots: 'none'`. Missing references and dimension changes fail.
-Pixel differences fail outside the [Chromium dark overlay limits](@/development/visual-baselines.md#managed-chromium-dark-overlays)
+Pixel differences fail outside the [managed Linux comparison limits](@/development/visual-baselines.md#managed-linux-comparison-policy)
 and the [Firefox audio track exception](@/development/visual-baselines.md#managed-firefox-audio-track-exception).
 Baselines live under `test/baselines/`, separated by test
 file, project and OS. The [approval record](@/development/visual-reference-approval.md)

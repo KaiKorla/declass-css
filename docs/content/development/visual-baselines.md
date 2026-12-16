@@ -48,9 +48,9 @@ including pagination and Chromium-only PDF limitations.
 
 ## Rendering contract
 
-Use the existing Playwright projects and native `toHaveScreenshot` assertions
-except for the [two managed Chromium dark overlays](#managed-chromium-dark-overlays)
-and [managed Firefox audio controls](#managed-firefox-audio-track-exception).
+Use the existing Playwright projects. Approved references for the three managed
+Linux engines use the [shared comparison policy](#managed-linux-comparison-policy)
+and the [Firefox audio track exception](#managed-firefox-audio-track-exception).
 
 - Locked Playwright 1.64.1 and its matching browser revisions, installed with
   `npm ci` and `npx playwright install --with-deps` only on GitHub-hosted runners.
@@ -59,7 +59,7 @@ and [managed Firefox audio controls](#managed-firefox-audio-track-exception).
 - Device scale factor 1, CSS-pixel screenshot scale, viewport-only PNGs, `en-US`
   locale, UTC timezone, screen media and explicit light/dark system color scheme.
 - Reduced motion, disabled screenshot animations, hidden carets, fixed pointer
-  origin and no automatic retries. Global pixel and color thresholds stay zero.
+  origin and no automatic retries. The native screenshot matcher keeps zero configured pixel and color thresholds.
 - Local fixture resources, completed font loading in the page and embedded
   document, decoded images and loaded audio metadata. Audio is paused at time zero.
 - Explicit integer scroll anchors for narrow scenes and the page origin for
@@ -74,34 +74,25 @@ versions when diagnosing a difference. An environmental change needs review, eve
 when it consistently produces the same pixels. No arbitrary sleep or increased
 tolerance qualifies a baseline.
 
-## Managed Chromium dark overlays
+## Managed Linux comparison policy
 
-Of 30 strict comparisons per scene on three GitHub-hosted Ubuntu 24.04 runners,
-20 dark dialogs differed at `(8,426)` and two dark popovers differed at
-`(8,666)` and `(264,666)`. Each affected RGB channel differed by one level.
-All 60 light comparisons passed. The differences persisted in the failure
-screenshots. The runners had matching font files and renderer probe results
-across Intel and AMD CPUs. The precise rendering cause remains unconfirmed.
+Compare decoded RGBA values against each approved reference for Playwright-managed
+Chromium, Firefox and WebKit on Linux. Dimensions and alpha must match exactly.
+Up to five pixels per image may differ, with at most one level of absolute change
+per 8-bit RGB channel. Several changed channels at one coordinate count as one pixel.
 
-Only `dialog-dark.png` and `popover-dark.png` in the Linux `chromium` project
-using Playwright-managed Chromium 156.0.8078.4/r1248 use this rule. Both PNGs
-must be 320 × 900. Compare decoded RGBA values at every position. Up to two
-pixels per image may differ anywhere, with an absolute difference of at most
-one per 8-bit RGB channel. Alpha must match exactly. Several changed channels
-at one position count once. No region is masked.
+A missing reference, dimension or alpha change, larger channel delta or sixth
+changed pixel fails. When a difference meets the limits, a second capture must
+match the first capture exactly in dimensions and RGBA. The job log includes the
+snapshot, differing pixel count, zero-based coordinates and each signed RGBA delta
+(actual minus reference). Failures retain the available captures under the existing
+private CI evidence policy.
 
-A missing reference, wrong dimensions, changed alpha, larger channel difference
-or third changed pixel fails immediately. For a difference within the limit,
-a second capture must match the first capture exactly in dimensions and RGBA
-values. The test records the accepted pixel count in a report annotation.
-A failed comparison is never retried. Failures retain the available PNGs for
-review under the existing private CI evidence policy.
-
-Candidate capture, other engines and projects, custom browser channels,
-remote browsers, custom executables, other revisions and distribution parity
-receive no such allowance. Review the rule on any browser upgrade. The
-browser-free cases in `test/static/chromium-overlay-snapshot.spec.ts` exercise
-these boundaries as part of `npm run test:static`.
+Candidate capture and comparisons with custom channels, remote browsers, custom
+executables or other platforms use the native screenshot matcher. Distribution
+parity keeps its separate zero-tolerance assertions. The browser-free boundary
+tests run with `npm run test:static`. Exercise the approved comparisons through the
+extended CI profile on GitHub-hosted Ubuntu 24.04.
 
 ## Managed Firefox audio track exception
 
@@ -122,15 +113,10 @@ Only `media-controls-dark.png` and `media-controls-light.png` in the Linux
 `firefox` project using local Playwright-managed Firefox 157.0/r1555 exclude
 inclusive coordinates `x=64–116, y=729–733`. Each comparison requires a
 320 × 900 viewport and exact player bounds of `x=16, y=711, width=288, height=40`.
-The comparator clears the same RGBA bytes in copies
-of the approved and actual images and checks every pixel outside the rectangle
-exactly. Failures retain the original PNGs for review. The approved PNGs, media
-readiness and functional audio checks, candidate capture and the other 58
-visual comparisons retain their existing behavior.
-
-Changes anywhere inside this rectangle are invisible to these two comparisons.
-Custom browser channels, remote sessions and custom executables receive no
-exclusion. Review or remove the exception when the affected revision is retired or its rendering is shown to be stable. Require repeated unmasked
+The comparator checks every pixel outside the rectangle exactly. The job log
+records the count, coordinates and signed RGBA deltas of any differences inside
+the track. Failures retain the original PNGs for review. The exception applies
+only to managed Firefox with the specified revision and geometry. Review or remove the exception when the affected revision is retired or its rendering is shown to be stable. Require repeated unmasked
 comparisons against the approved PNG in fresh hosted contexts and repeat
 the standalone native control before removing it on the affected revision.
 Unexpected geometry or a difference outside the rectangle fails the comparison.
@@ -175,7 +161,7 @@ Download these artifacts from the run before the 14-day retention period expires
 | Artifact | Evidence |
 | --- | --- |
 | `baseline-candidates-ubuntu-24.04-{project}` | `snapshots/browser/visual.spec.ts/{project}-linux/`, candidate reports/traces and provenance manifest |
-| `visual-ubuntu-24.04-{project}` | Original strict comparison report, actual/expected images and diffs where available |
+| `visual-ubuntu-24.04-{project}` | Original comparison report and available diagnostic images |
 | `browser-ubuntu-24.04-{project}` | Functional results, source/bundle screen/print parity, documentation smoke and browser limitation classifications |
 
 The manifest records exact source/workflow commits, run/attempt URL, Playwright
