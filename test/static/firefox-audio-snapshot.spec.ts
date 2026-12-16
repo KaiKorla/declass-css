@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { decodeSnapshot } from '../helpers/snapshot.js';
-import { compareFirefoxAudioPixels, usesFirefoxAudioException } from '../helpers/firefox-audio-snapshot.js';
+import { compareFirefoxAudioPixels, decodeSnapshot, usesFirefoxAudioException } from '../helpers/firefox-audio-snapshot.js';
 
 const geometry = {
   viewport: { width: 320, height: 900 },

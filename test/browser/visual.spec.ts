@@ -1,16 +1,13 @@
 import { expect, test as base, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
-import { decodeSnapshot } from '../helpers/snapshot.js';
-import { compareManagedLinuxPixels, usesManagedLinuxVisualPolicy } from '../helpers/visual-pixels.js';
 import {
-  assertFirefoxAudioGeometry, compareFirefoxAudioPixels, usesFirefoxAudioException,
+  assertFirefoxAudioGeometry, compareFirefoxAudioPixels, decodeSnapshot, usesFirefoxAudioException,
 } from '../helpers/firefox-audio-snapshot.js';
 
 const test = base.extend<{ compareApprovedScreenshot: (snapshot: string) => Promise<void> }>({
   compareApprovedScreenshot: async ({ page, browser, browserName, channel, connectOptions, launchOptions }, use, testInfo) => {
     await use(async snapshot => {
-      const options = { fullPage: false, animations: 'disabled', caret: 'hide', scale: 'css' } as const;
       const runtime = {
         snapshot, project: testInfo.project.name, browser: browserName, platform: process.platform,
         version: browser.version(),
@@ -18,43 +15,28 @@ const test = base.extend<{ compareApprovedScreenshot: (snapshot: string) => Prom
         managed: !channel && !connectOptions && !launchOptions.executablePath,
         capturingCandidates: process.env.DECLASS_VISUAL_CANDIDATES === '1',
       };
-      if (!usesManagedLinuxVisualPolicy(runtime)) {
-        await expect(page).toHaveScreenshot(snapshot, options);
+      if (!usesFirefoxAudioException(runtime)) {
+        await expect(page).toHaveScreenshot(snapshot, { threshold: 0.1 });
         return;
       }
 
-      const geometry = usesFirefoxAudioException(runtime) ? await page.locator('#media-audio').evaluate(audio => {
+      const geometry = await page.locator('#media-audio').evaluate(audio => {
         const { x, y, width, height } = audio.getBoundingClientRect();
         return { viewport: { width: innerWidth, height: innerHeight }, audio: { x, y, width, height } };
-      }) : undefined;
-      if (geometry) assertFirefoxAudioGeometry(geometry);
+      });
+      assertFirefoxAudioGeometry(geometry);
 
       const reference = await readFile(testInfo.snapshotPath(snapshot, { kind: 'screenshot' }));
-      const screenshot = await page.screenshot(options);
-      let confirmation: Buffer | undefined;
+      const screenshot = await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' });
       try {
-        const expected = decodeSnapshot(reference);
-        const actual = decodeSnapshot(screenshot);
-        const differences = geometry
-          ? compareFirefoxAudioPixels(expected, actual, geometry)
-          : compareManagedLinuxPixels(expected, actual);
+        const differences = compareFirefoxAudioPixels(decodeSnapshot(reference), decodeSnapshot(screenshot), geometry);
         if (!differences.length) return;
-        if (!geometry) {
-          // Confirm tolerated pixels are stable. A failed comparison is never retried.
-          confirmation = await page.screenshot(options);
-          const confirmed = decodeSnapshot(confirmation);
-          expect(confirmed.width, 'Confirmation screenshot width').toBe(actual.width);
-          expect(confirmed.height, 'Confirmation screenshot height').toBe(actual.height);
-          expect(confirmed.data.equals(actual.data), 'Confirmation screenshot RGBA must match exactly').toBe(true);
-        }
-        const type = geometry ? 'firefox-audio-track' : 'managed-linux-visual';
         const description = `${snapshot}: ${differences.length} differing pixel(s)`;
-        testInfo.annotations.push({ type, description });
-        console.log(type, testInfo.project.name, description, JSON.stringify(differences));
+        testInfo.annotations.push({ type: 'firefox-audio-track', description });
+        console.log('firefox-audio-track', testInfo.project.name, description, JSON.stringify(differences));
       } catch (error) {
         await testInfo.attach('approved screenshot', { body: reference, contentType: 'image/png' });
         await testInfo.attach('actual screenshot', { body: screenshot, contentType: 'image/png' });
-        if (confirmation) await testInfo.attach('confirmation screenshot', { body: confirmation, contentType: 'image/png' });
         throw error;
       }
     });

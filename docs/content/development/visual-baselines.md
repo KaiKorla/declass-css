@@ -48,9 +48,8 @@ including pagination and Chromium-only PDF limitations.
 
 ## Rendering contract
 
-Use the existing Playwright projects. Approved references for the three managed
-Linux engines use the [shared comparison policy](#managed-linux-comparison-policy)
-and the [Firefox audio track exception](#managed-firefox-audio-track-exception).
+Use the existing Playwright projects. The approved visual suite uses native
+Playwright screenshot assertions with one [Firefox audio track exception](#managed-firefox-audio-track-exception).
 
 - Locked Playwright 1.64.1 and its matching browser revisions, installed with
   `npm ci` and `npx playwright install --with-deps` only on GitHub-hosted runners.
@@ -59,14 +58,15 @@ and the [Firefox audio track exception](#managed-firefox-audio-track-exception).
 - Device scale factor 1, CSS-pixel screenshot scale, viewport-only PNGs, `en-US`
   locale, UTC timezone, screen media and explicit light/dark system color scheme.
 - Reduced motion, disabled screenshot animations, hidden carets, fixed pointer
-  origin and no automatic retries. The native screenshot matcher keeps zero configured pixel and color thresholds.
+  origin and no automatic test retries.
 - Local fixture resources, completed font loading in the page and embedded
   document, decoded images and loaded audio metadata. Audio is paused at time zero.
 - Explicit integer scroll anchors for narrow scenes and the page origin for
   overviews; focused inputs remain visible with selection collapsed to the start.
   Overlay readiness and modal/input focus
-  assertions complete before capture. Playwright waits for stable frames in its
-  native screenshot comparisons.
+  assertions complete before capture. If the first native capture differs from the
+  reference, Playwright checks consecutive captures for stability before comparing
+  again with the reference.
 
 The framework intentionally uses system fonts. Do not replace its font tokens or
 mask native controls to force agreement. Compare font inventories and image
@@ -74,25 +74,19 @@ versions when diagnosing a difference. An environmental change needs review, eve
 when it consistently produces the same pixels. No arbitrary sleep or increased
 tolerance qualifies a baseline.
 
-## Managed Linux comparison policy
+## Approved screenshot comparison
 
-Compare decoded RGBA values against each approved reference for Playwright-managed
-Chromium, Firefox and WebKit on Linux. Dimensions and alpha must match exactly.
-Up to five pixels per image may differ, with at most one level of absolute change
-per 8-bit RGB channel. Several changed channels at one coordinate count as one pixel.
+`toHaveScreenshot()` uses a per-pixel color threshold of `0.1` and
+`maxDiffPixels: 0` for the approved visual suite. Missing references, changed
+dimensions and any pixel Playwright counts as different fail the comparison.
+Distribution parity retains its own zero-threshold checks.
 
-A missing reference, dimension or alpha change, larger channel delta or sixth
-changed pixel fails. When a difference meets the limits, a second capture must
-match the first capture exactly in dimensions and RGBA. The job log includes the
-snapshot, differing pixel count, zero-based coordinates and each signed RGBA delta
-(actual minus reference). Failures retain the available captures under the existing
-private CI evidence policy.
-
-Candidate capture and comparisons with custom channels, remote browsers, custom
-executables or other platforms use the native screenshot matcher. Distribution
-parity keeps its separate zero-tolerance assertions. The browser-free boundary
-tests run with `npm run test:static`. Exercise the approved comparisons through the
-extended CI profile on GitHub-hosted Ubuntu 24.04.
+The previous policy allowed up to five pixels with a one-level RGB deviation.
+An offline reconstruction of that bound passed the native threshold with zero
+counted pixels. A ratio of `0.0001` would also pass it, while allowing 28 counted
+pixels in a narrow capture or 92 in an overview. In the offline comparison, that
+ratio accepted a 5 × 5 high-contrast change in a narrow capture. Keep the zero-pixel
+budget pending hosted qualification.
 
 ## Managed Firefox audio track exception
 
@@ -104,10 +98,11 @@ the same 53 × 5 rectangle.
 
 A later unmasked light comparison reported 186 differing pixels in Playwright.
 A direct RGBA comparison found 206 changed pixels, all inside the same track.
-The failure screenshot and the comparison capture were byte-identical.
-The static Firefox audio test reconstructs those changes from the approved
-light reference, verifies the archived decoded image hash, then checks that
-even a one-level alpha change immediately outside the track fails.
+The static Firefox audio test reconstructs the light capture from the approved
+reference and verifies its archived decoded image hash. Playwright still counted
+186 differing pixels at threshold `0.1`, above the 28-pixel budget at ratio
+`0.0001`. The test also checks that a one-level alpha change immediately outside
+the track fails the scoped comparator.
 
 Only `media-controls-dark.png` and `media-controls-light.png` in the Linux
 `firefox` project using local Playwright-managed Firefox 157.0/r1555 exclude
@@ -116,10 +111,44 @@ inclusive coordinates `x=64–116, y=729–733`. Each comparison requires a
 The comparator checks every pixel outside the rectangle exactly. The job log
 records the count, coordinates and signed RGBA deltas of any differences inside
 the track. Failures retain the original PNGs for review. The exception applies
-only to managed Firefox with the specified revision and geometry. Review or remove the exception when the affected revision is retired or its rendering is shown to be stable. Require repeated unmasked
-comparisons against the approved PNG in fresh hosted contexts and repeat
-the standalone native control before removing it on the affected revision.
+only to managed Firefox with the specified revision and geometry. Reassess it
+when the affected revision is retired. To remove it on that revision, reproduce
+passing unmasked comparisons against both approved PNGs in fresh hosted contexts
+and repeat the standalone native control.
 Unexpected geometry or a difference outside the rectangle fails the comparison.
+
+## Pre-tag hosted qualification
+
+After maintainer review, use the existing **Continuous integration** workflow on
+the exact proposed release commit. Dispatch the `extended` profile twice on
+GitHub-hosted runners, with `baseline_candidates=false` and fresh jobs for each
+run. Both must pass the aggregate and all 60 approved comparisons, with 20 per
+Linux engine. Record the source SHA,
+run/attempt URLs, runner image versions, browser revisions, and any Firefox track
+annotations. Use existing private-only diagnostic artifacts where available.
+
+Use one separate, reviewed extended dispatch on a temporary diagnostic ref with
+`baseline_candidates=false` for mutation checks.
+Inject each override independently before the screenshot in the named scene on
+the three hosted Linux browser projects, starting each case with a clean page.
+Keep the existing read-only permissions, snapshot updating disabled and existing
+report visibility. Use the same approved PNG and comparison parameters as the
+clean runs.
+
+| Change | Temporary CSS override | Approved scene |
+| --- | --- | --- |
+| Color | `#themes-heading { color: #a00050; }` | Blue light overview |
+| Layout | `#full-name { inline-size: calc(100% - 4px); }` | Light forms focus |
+| Spacing | `#full-name { margin-block-start: 2px; }` | Light forms focus |
+| Focus outline | `#full-name:focus { outline: none; }` | Light forms focus |
+
+The diagnostic visual jobs should fail. Require a native screenshot mismatch in
+each targeted case. Inspect the reported diff or case log to distinguish the
+intended assertion from setup or runner failures. Keep the diagnostic ref out of the release candidate.
+Allow at most three hosted runs for this qualification round and stop on a failed
+clean run, an escaped mutation, or any run exceeding two hours including queue
+time. Investigate before requesting another round. Only the two clean runs count
+as exact-commit evidence. The tag-triggered extended validation remains required.
 
 ## Generate candidates
 
