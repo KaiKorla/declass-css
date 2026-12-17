@@ -5,6 +5,7 @@ const selectedProjects = process.argv.flatMap((arg, i) =>
   arg.startsWith('--project=') ? [arg.slice(10)] :
     ['--project', '-p'].includes(arg) ? [process.argv[i + 1]] : []);
 const staticOnly = selectedProjects.length === 1 && selectedProjects[0] === 'static';
+const productionDocs = !!process.env.DECLASS_DOCS_OUTPUT;
 // Explicit candidate capture uses the same tests without touching approved PNGs
 // or overwriting the preceding comparison's reports.
 const candidates = process.env.DECLASS_VISUAL_CANDIDATES === '1';
@@ -48,10 +49,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: staticOnly ? undefined : {
-    command: process.env.DECLASS_DOCS_PREBUILT === '1'
-      ? 'npm run build && node test/server.ts'
-      : 'npm run docs:build && node test/server.ts',
-    url: 'http://127.0.0.1:4173/declass-css/',
+    command: productionDocs ? 'node test/server.ts'
+      : process.env.DECLASS_DOCS_PREBUILT === '1'
+        ? 'npm run build && node test/server.ts'
+        : 'npm run docs:build && node test/server.ts',
+    url: `http://127.0.0.1:4173${productionDocs ? process.env.DECLASS_DOCS_BASE_PATH : '/declass-css/'}`,
     reuseExistingServer: false,
     timeout: 30_000,
   },

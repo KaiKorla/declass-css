@@ -4,6 +4,9 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = process.cwd();
+const productionDocs = process.env.DECLASS_DOCS_OUTPUT;
+const docsPath = productionDocs ? process.env.DECLASS_DOCS_BASE_PATH! : '/declass-css/';
+const docsRoot = productionDocs ? realpath(productionDocs) : Promise.resolve(path.resolve(root, 'docs/public'));
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -19,21 +22,21 @@ const server = createServer(async (request, response) => {
       return;
     }
     const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-    if (pathname === '/declass-css') {
-      response.writeHead(308, { Location: '/declass-css/' }).end();
+    if (pathname === docsPath.slice(0, -1)) {
+      response.writeHead(308, { Location: docsPath }).end();
       return;
     }
-    const documentation = pathname.startsWith('/declass-css/');
-    if (!documentation && !/^\/(src|build|examples|test)\//.test(pathname)) {
+    const documentation = pathname.startsWith(docsPath);
+    if (!documentation && (productionDocs || !/^\/(src|build|examples|test)\//.test(pathname))) {
       response.writeHead(404).end();
       return;
     }
-    const allowedRoot = documentation ? path.resolve(root, 'docs/public') : root;
-    let requested = path.resolve(allowedRoot, documentation ? pathname.slice('/declass-css/'.length) : `.${pathname}`);
+    const allowedRoot = documentation ? await docsRoot : root;
+    let requested = path.resolve(allowedRoot, documentation ? pathname.slice(docsPath.length) : `.${pathname}`);
     if ((await stat(requested)).isDirectory()) requested = path.join(requested, 'index.html');
     const file = await realpath(requested);
     const relative = path.relative(allowedRoot, file);
-    const type = types[path.extname(file)];
+    const type = path.basename(file) === 'LICENSE' && documentation ? types['.txt'] : types[path.extname(file)];
     if (relative.startsWith('..') || path.isAbsolute(relative) || !type || !(await stat(file)).isFile()) {
       response.writeHead(404).end();
       return;

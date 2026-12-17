@@ -258,8 +258,9 @@ varies. Consult the [compatibility guide](@/compatibility.md) for documented lim
 This section describes the active workflow. The
 [T10 target](@/development/architecture.md#t10-documentation-deployment-architecture)
 keeps the existing CSS release authorization and checks. After authorized
-cutover, Pages builds from protected main with the highest verified stable
-release assets. Recovery will use a fresh main dispatch without a tag input.
+cutover, the Azure-hosted site will build from protected main with the
+highest verified stable release assets. Recovery will use a fresh main
+dispatch without a tag input.
 
 **Documentation delivery** starts on the `release.published` event. For recovery,
 dispatch it from `main` with only the published tag. Both paths use the same

@@ -117,36 +117,45 @@ This changes generated URLs without publishing anything. The current
 [Pages workflow](@/development/releasing.md#documentation-delivery-and-redeployment)
 builds the website from the published tag.
 
-## Production documentation validation target
+## Production documentation validation
 
-T10 uses these checks for the exact Zola output destined for Pages. See the
-[T10 architecture](@/development/architecture.md#t10-documentation-deployment-architecture)
-for release verification, staging and deployment. The local and framework CI
-commands above continue to use checkout CSS.
+The production build assembles a host-independent static site for the
+[planned Azure Static Web Apps migration](@/development/architecture.md#a05-host-on-azure-static-web-apps).
+Local development and framework CI continue to use checkout CSS. The current
+Pages workflow follows its [published-tag process](@/development/releasing.md#documentation-delivery-and-redeployment).
 
-1. Use digest-verified Zola and the actual Pages base URL, then run its
-   internal-link check with external requests disabled. Check emitted canonical
-   URLs, project-prefixed links, anchors and runtime resources, including local
-   LICENSE and both stylesheet files. Retain the scriptless, semantic layout
-   and heading checks in `docs/check.mts`.
-2. Make the static output check accept the verified release assets and manifest
-   as its production reference. The current check compares against `build/`
-   and the checkout LICENSE. Require identical released bytes in the emitted
-   asset directory and reject unexpected framework assets. Only the site-specific
-   stylesheet and approved site resources may accompany those files.
-3. Run the existing documentation smoke suite against that prebuilt output
-   with the locked Playwright version and managed Chromium as the dedicated
-   production profile. Require every selected case to execute and pass,
-   including paths and assets, scriptless navigation, keyboard focus, narrow
-   layouts, themes, token reference and print styles. Adapt the fixture startup
-   to serve the prebuilt tree directly and preserve the public URL prefix.
-   Today even `DECLASS_DOCS_PREBUILT=1` runs `npm run build` for framework
-   fixtures. The production path must start without rebuilding assets or Zola.
-4. Bind the tested output to the Pages upload and check output integrity after
-   smoke runs. Missing reports or browser prerequisites, failures, skips and
-   unexpected passes block publication. Framework CI retains all of its current
-   browser projects and CSS parity requirements. Native/manual qualification
-   remains governed by the [release checklist](@/development/releasing.md#manual-publication-gates).
+From a trusted checkout at the exact reviewed main commit, install locked
+dependencies and provision managed Chromium and Zola. Fetch complete main
+and tag history before running. For hosted builds use the existing
+digest-verified Zola setup. Provide the repository and a GitHub token with
+read access to release and Actions evidence through the job environment.
+
+```sh
+DOCS_COMMIT="$(git rev-parse HEAD)" DOCS_BASE_URL=https://docs.example.org/ npm run docs:build:production
+```
+
+Use the canonical absolute HTTP(S) base URL. A subpath such as
+`https://docs.example.org/manual/` mounts the emitted site under that path.
+The build normalizes a missing trailing slash. `DOCS_ARTIFACT_DIR` can select
+a fresh output directory and defaults to `build/docs-production`.
+
+The command checks main ancestry, verifies the highest released stable CSS
+through GitHub, and independently runs the reproducible distribution build
+in an isolated exact-tag checkout. It exports only committed documentation
+inputs and supplies only the verified release assets. Zola checks internal
+links with external requests disabled. The emitted-site check covers canonical
+URLs, local links, anchors, semantic structure and the exact framework asset
+inventory and checksums. The existing Chromium docs smoke tests serve the
+actual prebuilt output without rebuilding CSS or documentation. All selected
+cases must pass without skips or expected failures. Site integrity is checked
+again after smoke validation.
+
+The completed artifact contains `site/` (the deployable files),
+`provenance.json` (input identities, Zola version, site SHA-256 and smoke
+result), and the release `SHA256SUMS`. Keep both evidence files with the
+artifact. The build performs no upload. A failed build never promotes the
+temporary output to the requested artifact path. Inspect the reported error
+and run again with a fresh destination.
 
 ## Browser commands
 

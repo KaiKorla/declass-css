@@ -119,30 +119,37 @@ Reference: [release lifecycle](docs/content/development/releasing.md).
 
 ### T10 — Documentation Lifecycle Decoupling
 
-**Status:** v1.0.0 publication prerequisite met. Maintainer approved the T10.1
-architecture. T10.2 is implemented and locally validated, pending maintainer
-review. T10.3–T10.6 remain pending.
+**Status:** v1.0.0 publication prerequisite met. The maintainer approved the
+T10.1 architecture and accepted T10.2. T10.3 implements the hosting-independent
+production build and is pending maintainer review. The maintainer confirmed
+Azure Static Web Apps in A05. T10.4–T10.6 remain pending.
 This milestone requires no CSS release or version increment.
 
-**Goal:** Publish documentation from protected `main` using exclusively the
-highest verified stable release's framework CSS and license. A website-input push
-to `main`, stable publication or fresh manual recovery can request deployment.
-A CSS-only, test-only or CI/CD-only change, tag/draft creation, or prerelease
-publication cannot deploy Pages. Mixed pushes with website inputs qualify.
+**Goal:** Build documentation from protected `main` using exclusively the
+highest verified stable release's framework CSS and license. Migrate the
+production site to Azure Static Web Apps (`Microsoft.Web/staticSites`),
+preferably on the Free plan. Deploy only validated Zola output with
+`skip_app_build: true` through the existing GitHub Actions architecture.
+The production base URL remains configurable and custom domain selection is
+pending. GitHub remains the authority for source, releases,
+validation and provenance. A website-input push to `main`, stable publication
+or fresh manual recovery can request deployment. A CSS-only, test-only or
+CI/CD-only change, tag/draft creation, or prerelease publication cannot deploy
+the production site. Mixed pushes with website inputs qualify.
 
 | ID | Work package | Dependencies and exit criteria |
 | --- | --- | --- |
-| T10.1 | Technical architecture and deployment policy | Published v1.0.0. Document A01–A04, trust boundaries, platform limits, trigger behavior, verification and acceptance cases. Obtain maintainer review before T10.2. |
-| T10.2 | Stable release selection and verification | Implemented read-only `verify-stable` and in-memory asset evidence. Local release fixtures cover paginated selection, exact identity binding and fail-closed verification. Full static suite and Chromium parity/docs smoke passed. Hosted verification and deployment integration remain pending. |
-| T10.3 | Separate production documentation build and validation | T10.2. Stage verified assets only, prove tagged-source rebuild parity separately, and strictly check the prebuilt Zola site and browser smoke without framework matrix coupling. Preserve development and release CI behavior. |
-| T10.4 | Integrate triggers, serialization and recovery | T10.2–T10.3. Implement eligible push, stable release handoff and guarded manual recovery in `docs.yml`. Bind the artifact to the current run, revalidate freshness and qualify the legacy-workflow cutover design. |
-| T10.5 | Qualify deployment behavior | T10.4. Exercise positive, negative, race and platform cases with fixtures and separately authorized hosted evidence. Verify current Pages provenance, define the monotonic deployment record and verify cutover prerequisites. |
-| T10.6 | Maintainer-approved cutover and handoff | T10.5 evidence and explicit authorization for settings and Pages activity. Retire legacy deployment paths, verify the production site and its recorded inputs, and synchronize README, AGENTS.md and development/release guides with implemented policy. Record maintainer acceptance separately. |
+| T10.1 | Technical architecture and deployment policy | Approved. Documented A01–A05, trust boundaries, platform limits, trigger behavior, verification and acceptance cases. |
+| T10.2 | Stable release selection and verification | Accepted. The read-only verifier selects the numeric maximum from the complete inventory and returns verified bytes and manifest evidence. |
+| T10.3 | Separate production documentation build and validation | Implemented and locally validated at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
+| T10.4 | Integrate triggers, serialization and recovery | T10.3 review. Integrate eligible push, stable release handoff and guarded recovery in `docs.yml`. Bind the artifact to the current run, revalidate freshness and design the prebuilt Static Web Apps handoff. Evaluate the strongest supported deployment authentication for the main-only environment. Obtain separate authorization before any Azure changes. |
+| T10.5 | Qualify deployment behavior | T10.4. Exercise positive, negative, race and platform cases with fixtures and separately authorized hosted evidence. Qualify the selected Static Web Apps authentication, interrupted deployments, stale-file handling, caching, recovery, live verification and the monotonic deployment record. |
+| T10.6 | Maintainer-approved cutover and handoff | T10.5 evidence and explicit authorization for Azure and GitHub settings and production deployment. Verify the Static Web Apps site and recorded inputs, retire legacy delivery paths when authorized, and synchronize operating guides. Custom domain selection remains a separate maintainer decision. |
 
 The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
-owns deployment policy and acceptance cases. The current published-tag delivery
-contract applies until cutover. Existing CSS release gates and manual qualification
-remain in force.
+owns deployment policy and acceptance cases. Current published-tag delivery
+through GitHub Pages continues until authorized cutover. Existing CSS release
+gates and manual qualification remain in force.
 
 ## Later milestones
 

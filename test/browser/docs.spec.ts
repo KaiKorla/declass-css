@@ -6,7 +6,9 @@ import { colors, setTheme } from '../helpers/colors';
 // cannot execute page scripts, including while using links and native details.
 test.use({ javaScriptEnabled: false });
 
-const base = '/declass-css/';
+const production = !!process.env.DECLASS_DOCS_OUTPUT;
+const base = production ? process.env.DECLASS_DOCS_BASE_PATH! : '/declass-css/';
+const cssReference = production ? process.env.DECLASS_DOCS_CSS_REFERENCE! : 'build/declass.min.css';
 
 async function expectTokenReference(page: Page) {
   const lists = page.locator('article dl');
@@ -41,7 +43,7 @@ async function expectTokenReference(page: Page) {
   await expect(paletteTable.locator('tbody tr')).toHaveCount(4);
 }
 
-test('documentation loads this revision’s standalone CSS under its project path without JavaScript @platform', async ({ page }) => {
+test('documentation loads its expected standalone CSS under the configured path without JavaScript @platform', async ({ page }) => {
   const response = await page.goto(base);
   expect(response?.status()).toBe(200);
   await expect(page.getByRole('main')).toHaveCount(1);
@@ -62,7 +64,7 @@ test('documentation loads this revision’s standalone CSS under its project pat
     const asset = await page.request.get(stylesheet!);
     expect(asset.ok(), stylesheet!).toBe(true);
     expect(asset.headers()['content-type']).toContain('text/css');
-    if (stylesheet === `${base}assets/declass.min.css`) expect(await asset.body()).toEqual(await readFile('build/declass.min.css'));
+    if (stylesheet === `${base}assets/declass.min.css`) expect(await asset.body()).toEqual(await readFile(cssReference));
   }
   const loading = await page.evaluate(() => ({
     imports: [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).filter(rule => rule instanceof CSSImportRule).length,
@@ -79,7 +81,7 @@ test('documentation loads this revision’s standalone CSS under its project pat
   expect(resources.length).toBeGreaterThanOrEqual(2);
   for (const resource of resources) {
     expect(resource.origin).toBe(new URL(page.url()).origin);
-    expect(resource.path).toMatch(/^\/declass-css\//);
+    expect(resource.path.startsWith(base)).toBe(true);
   }
 });
 
@@ -103,7 +105,7 @@ for (const width of [320, 768]) {
     await navigation.getByText('Browse documentation', { exact: true }).click();
     await expect(gettingStarted).toBeVisible();
     await gettingStarted.click();
-    await expect(page).toHaveURL(new RegExp(`${base}getting-started/$`));
+    await expect(page).toHaveURL(url => url.pathname === `${base}getting-started/`);
     await expect(page.locator('h1')).toHaveText(/getting started/i);
     const contents = page.getByRole('navigation', { name: 'On this page', exact: true });
     await contents.getByText('On this page', { exact: true }).click();

@@ -12,6 +12,7 @@
     "docs:prepare": "npm run build && node docs/prepare.mts",
     "docs:serve": "npm run docs:prepare && zola --root docs serve --base-url http://127.0.0.1/declass-css/",
     "docs:build": "npm run docs:prepare && zola --root docs build",
+    "docs:build:production": "node docs/production.mts",
     "docs:check": "npm run docs:build && zola --root docs check --skip-external-links && node docs/check.mts",
     "test:docs": "playwright test test/browser/docs.spec.ts",
     "typecheck": "tsc --noEmit",
