@@ -352,8 +352,9 @@ and [token-triggered dispatch](https://docs.github.com/en/actions/how-tos/write-
 **Queue.** All eligible main production runs share one workflow-level, repository
 deployment concurrency group, including verification, validation and publication.
 Keep `cancel-in-progress: false`. Use `queue: max` to avoid newer pending requests
-displacing valid work, subject to hosted confirmation. GitHub's default retains
-only one pending run and replaces it on arrival. The extended queue is bounded
+displacing valid work. In the [hosted overlap test](@/development/releasing.md#hosted-qualification-evidence),
+two pending requests waited while the active build completed. GitHub's default
+retains only one pending run and replaces it on arrival. The extended queue is bounded
 and orders by entry into the group, independent of event chronology. No build
 or release selection before the lock can authorize deployment. A delayed or
 older notification recomputes current inputs. Queue overflow or a lost handoff

@@ -501,44 +501,101 @@ restoring normal delivery.
 
 Run the fixture tests with
 `npm exec -- playwright test test/static/docs-deployment.spec.ts test/static/workflows.spec.ts --project=static`.
+
 ### Hosted qualification evidence
 
-| Check | Read-only or local result |
+The T10.5 runs used the signed documentation commit `b825131` on protected
+`main`. Every run below skipped both the Azure and legacy Pages deployment jobs.
+
+| Run | Observed outcome |
 | --- | --- |
-| Hosted workflow startup | The docs push at `5f2595f` reached Actions but started zero jobs. The annotation rejects the SHA-pinned Azure action under the repository allowlist. The upload hold does not bypass this workflow-wide check, which also blocks legacy Pages jobs when Actions selects the new workflow revision. [Run 50098239643](https://github.com/KaiKorla/declass-css/actions/runs/50098239643) |
-| Repository controls | GitHub reported `main` as unprotected and returned no active rules for it. The authenticated API returned 404 for `documentation-production`, listed no repository Actions variables and showed no deployments in that environment. Keep the protected-main check and configure the required controls before hosted qualification. |
-| Azure resource and origins | An Azure CLI read showed the Free resource, no linked source repository or branch, and the bound custom domain. Public DNS resolved the custom hostname to the SWA endpoint. Both HTTPS roots returned 200 with certificate verification and no redirect. The guide route, released minified CSS and a nonexistent route returned 404 on both origins. The workflow's live verifier rejected the unpublished site on the guide-route HTTP failure. |
-| Exact production inputs | A local production build at `48bc294` used the canonical URL and verified published v1.0.0 (release ID `485305451`) against successful native release attempt 1 at `aceba48`. The isolated CSS rebuild matched the release manifest and the resulting artifact met the bootstrap minimum. Zola checked 24 pages and 1,082 internal links/assets, and Chromium passed all five smoke cases. The local site digest was `6315c9764dae1fc4070b601a09931a7545734228a63b5dd1236d0857c13b9ceb`. [Native release attempt](https://github.com/KaiKorla/declass-css/actions/runs/49876018715/attempts/1) |
-| Bootstrap evidence | The latest native Pages deployment record refers to v1.0.0 at `aceba48`. Use `v1.0.0/485305451` as the candidate minimum for maintainer review. Azure has no native production deployment history. |
-| Client image | Anonymous Microsoft Container Registry requests verified the recorded manifest by tag and digest and hashed its Linux amd64 configuration. All 15 layer descriptors were reachable with matching lengths on HEAD requests. The registry referrers list was empty and the standard digest-based signature tag returned 404. Publisher attestation, layer byte verification and container execution remain unverified. |
+| [50113388358](https://github.com/KaiKorla/declass-css/actions/runs/50113388358) | Empty-input dispatch passed the production build on GitHub-hosted Ubuntu. Build ran from 17:24:56 to 17:26:11 UTC. Artifact ID `17143458596`. |
+| [50113392525](https://github.com/KaiKorla/declass-css/actions/runs/50113392525) | Overlapping empty-input dispatch remained pending while the first build ran, then passed from 17:26:15 to 17:27:19 UTC. Artifact ID `17142558465`. |
+| [50113514677](https://github.com/KaiKorla/declass-css/actions/runs/50113514677) | A human dispatch with a real historical release run ID remained pending behind both builds. It started at 17:27:22 UTC and failed at authorization because the sender was not the GitHub Actions relay. No artifact was uploaded. |
 
-The maintainer selected the official action and accepted its mutable client
-dependency. The recorded digest is for token-free inspection and incident
-comparison. There is no repository-owned deployment client to maintain.
+- GitHub accepted all three runs in the production queue and did not replace
+  either pending request or interrupt the running build. This covers the tested
+  overlap. Queue capacity and overflow behavior were not exercised.
+- Both production jobs verified published v1.0.0 (release ID `485305451`),
+  its signed tag commit `aceba48` and the
+  [successful native release attempt](https://github.com/KaiKorla/declass-css/actions/runs/49876018715/attempts/1).
+  The isolated tagged rebuild matched the release manifest. Each artifact records
+  `https://declass.korla.cloud/` as canonical and Zola 0.23.6. Each run checked
+  24 pages and 1,085 internal links and assets, and passed all five Chromium
+  smoke tests without skips.
+- Both archives were downloaded by artifact ID. Their ZIP SHA-256 digests
+  matched GitHub's metadata for their exact runs. A separate local verification
+  checked both extracted trees, the stable release identity and manifest, and
+  the canonical URL. Both had the same site SHA-256
+  `444acaefac6a7aba50392014b646b8244d96d2074f351cf142942dd38ee9cdc1`.
+- The earlier [docs-input push](https://github.com/KaiKorla/declass-css/actions/runs/50110844025)
+  reached production authorization and stopped while `main` was unprotected.
+  The previous [startup failure](https://github.com/KaiKorla/declass-css/actions/runs/50098239643)
+  was an Actions allowlist rejection. Both configuration blockers were corrected
+  before the passing manual runs. Local fixtures cover qualifying and excluded
+  pushes, forged or stale inputs, and the expected native relay records.
+- GitHub returned no `documentation-production` deployment records after the
+  qualification runs. The latest Pages deployment remained `8625657082` at
+  v1.0.0 on `aceba48`. The Azure token and `DOCS_BOOTSTRAP_COMMIT` are unset.
 
-### Remaining hosted qualification
+Read-only Azure inspection had already confirmed the Free resource with no
+linked repository, and valid HTTPS on both the custom and native origins. The
+unpublished guide and CSS returned 404, and the live verifier rejected them.
 
-1. Apply the [production boundary settings](#configure-the-production-boundary)
-   with the exact allowlist entry, active signed-direct-push rules and
-   configured main-only environment. Inspect the official Linux amd64 client
-   on an approved runner without a deployment token or any upload. Verify and
-   record the runner-resolved image digest. Registry metadata inspection is
-   complete. Container execution in a Linux Docker runner is still open.
-2. With the Azure hold still present, inspect a fresh `main` dispatch with both
-   inputs empty and a documentation-input push. Require a verified build,
-   same-run artifact ID and digest, matching provenance, and both publication
-   paths skipped. Compare overlapping no-upload requests to qualify the queue.
-   Record negative coverage for forged dispatches, stale revisions, reruns and
-   missing evidence. Fixtures cover these paths locally. A real release relay
-   requires new stable-publication evidence. Do not publish or rerun a legacy
-   deployment to manufacture a qualification event.
-3. Before the authorized T10.6 cutover push, confirm the deploy client and image
-   trust, canonical URL, verified baseline and designated bootstrap commit.
-   Capture the native
-   deployment status and job linkage, verify both published origins and their
-   released CSS and LICENSE bytes, then check stale routes and caching. Keep
-   partial upload, ambiguous failure recovery and end-to-end deployment behavior
-   open until a separately authorized deployment produces that evidence.
+### Controls remaining to qualify
+
+A qualifying push after protection, and the positive stable publication-to-main
+bot handoff, still need actual event evidence. The hosted rejection test
+qualifies only the relay's human impersonation check. Do not publish a release
+or rerun a legacy deployment to manufacture evidence.
+
+The hard-disabled job could not exercise the production environment at runtime,
+the post-environment freshness gate, deployment-time archive download, token
+authentication, or live verification of published bytes. The local and hosted
+build evidence remains distinct from those checks. The first authorized Azure
+run must also confirm the bootstrap status and job linkage. A later successful
+run is needed to demonstrate the transition to the preceding successful
+deployment record. Qualify error routing, stale files, caching and recovery
+with actual endpoint evidence before closing those cases.
+
+The Microsoft Container Registry manifest and Linux amd64 configuration were
+verified previously without a deployment token. The manifest remained
+available by digest and all 15 layer descriptors were reachable. The current
+hosted runs skipped the Azure container, so its runner-resolved digest and
+runtime behavior remain unverified. Keep the maintainer's accepted
+[deployment client trust decision](#accepted-deployment-client-trust) in force
+and record the resolved image when the authorized job prepares it.
+
+### T10.6 cutover checklist
+
+1. Obtain explicit maintainer authorization for the migration. Re-read the main
+   protection, exact Actions allowlist, environment branch policy and variables.
+   Verify the latest stable release and the Pages deployment floor
+   `v1.0.0/485305451`. Confirm that Azure production history is still empty.
+2. Follow the [bootstrap procedure](#bootstrap-the-first-automated-deployment).
+   Prepare the signed cutover commit with a rendered documentation change and
+   removal of the literal Azure hold. Update the hold-specific static assertion
+   in `test/static/workflows.spec.ts` while retaining its main, fresh-attempt,
+   artifact and verification assertions. Confirm the full SHA before setting
+   `DOCS_BOOTSTRAP_COMMIT`. Supply the app token only in
+   `documentation-production` at cutover.
+3. Keep the cutover window clear of competing main updates or stable
+   publications until the first upload is verified. Push the exact signed
+   cutover commit once. Check that the run builds and revalidates its own
+   artifact, records the native in-progress deployment, uploads only `site/`
+   and verifies the live endpoints. Inspect the resolved client image and
+   confirm the success status links to that native run and job.
+4. Independently compare both HTTPS origins with the retained cutover artifact.
+   Check the canonical URL, entry and error routes, CSS MIME types, both
+   released stylesheet hashes and LICENSE bytes. Record caching and stale-file
+   behavior. If the run fails or the result is ambiguous, reconcile live and
+   native deployment state under the [recovery procedure](#token-revocation-and-deployment-recovery)
+   before authorizing a retry.
+5. After verified success, retain the native deployment record and remove
+   `DOCS_BOOTSTRAP_COMMIT`. Confirm a later qualifying run uses that previous
+   success for its floor. Observe the positive release relay on the next
+   independently authorized stable publication. Retire legacy Pages delivery
+   only with explicit maintainer authorization and update the operating guides.
 
 ## Maintainer GitHub setup
 
