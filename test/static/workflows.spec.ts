@@ -72,6 +72,7 @@ test('production documentation is serialized, separated from legacy Pages and ha
   expect(deploy).toMatch(/if: \$\{\{ false && github\.ref == 'refs\/heads\/main'/);
   expect(deploy).toContain('needs: production-build');
   expect(deploy).toContain('name: documentation-production');
+  expect(deploy).toContain('DOCS_BOOTSTRAP_COMMIT: ${{ vars.DOCS_BOOTSTRAP_COMMIT }}');
   expect(deploy).not.toMatch(/: write|id-token|repo_token|always\(\)|npm ci/);
   expect(deploy).toMatch(/artifact-ids: \$\{\{ needs\.production-build\.outputs\.artifact_id \}\}[\s\S]*digest-mismatch: error[\s\S]*node tools\/docs-deployment\.mts freshness[\s\S]*Azure\/static-web-apps-deploy@[0-9a-f]{40}[\s\S]*skip_app_build: true[\s\S]*node control\/tools\/docs-deployment\.mts live/);
   expect(deploy).toContain('app_location: candidate/site');

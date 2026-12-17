@@ -282,7 +282,7 @@ jobs:
         with:
           node-version: 24.15.0
           package-manager-cache: false
-      - name: Revalidate deployment inputs after the environment gate
+      - name: Revalidate deployment inputs before upload
         working-directory: control
         env:
           GH_TOKEN: ${{ github.token }}
@@ -290,7 +290,7 @@ jobs:
           DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL }}
           DOCS_SWA_URL: ${{ vars.DOCS_SWA_URL }}
           DOCS_DEPLOYMENT_BASELINE: ${{ vars.DOCS_DEPLOYMENT_BASELINE }}
-          DOCS_BOOTSTRAP_RUN_ID: ${{ vars.DOCS_BOOTSTRAP_RUN_ID }}
+          DOCS_BOOTSTRAP_COMMIT: ${{ vars.DOCS_BOOTSTRAP_COMMIT }}
           ARTIFACT_ID: ${{ needs.production-build.outputs.artifact_id }}
           ARTIFACT_DIGEST: ${{ needs.production-build.outputs.artifact_digest }}
           PROVENANCE_SHA256: ${{ needs.production-build.outputs.provenance_sha256 }}

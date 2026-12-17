@@ -224,7 +224,10 @@ export async function verifyDeploymentHistory(api: API, env: NodeJS.ProcessEnv, 
     assertDeploymentFloor(release, `${previous[1]}/${previous[2]}`);
     return;
   }
-  assert.equal(env.DOCS_BOOTSTRAP_RUN_ID, currentRun, 'First production deployment requires an explicitly authorized bootstrap run');
+  const cutover = env.DOCS_BOOTSTRAP_COMMIT ?? '';
+  assert(sha.test(cutover) && env.GITHUB_EVENT_NAME === 'push'
+    && env.GITHUB_SHA === cutover && env.DOCS_COMMIT === cutover,
+  'First production deployment requires the designated T10.6 cutover push and artifact');
 }
 
 export async function verifyPublishedSite(

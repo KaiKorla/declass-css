@@ -136,7 +136,9 @@ The production base URL remains configurable. The maintainer confirmed
 `https://declass.korla.cloud/` as canonical after DNS and HTTPS reachability
 checks. GitHub remains the authority for source, releases, validation
 and provenance. A website-input push to `main`, stable publication
-or fresh manual recovery can request deployment. A CSS-only, test-only or
+or fresh manual recovery can request deployment. Eligible main pushes and
+stable-release notifications proceed automatically through production
+validation and upload after cutover. A CSS-only, test-only or
 CI/CD-only change, tag/draft creation, or prerelease publication cannot deploy
 the production site. Mixed pushes with website inputs qualify.
 
@@ -146,8 +148,8 @@ the production site. Mixed pushes with website inputs qualify.
 | T10.2 | Stable release selection and verification | Accepted. The read-only verifier selects the numeric maximum from the complete inventory and returns verified bytes and manifest evidence. |
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
 | T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
-| T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. Canonical and bootstrap inputs are verified. Resolve the exact allowlist, protected direct-push rules and main-only environment blockers. Qualify native queue, relay, artifact and deployment evidence with the upload disabled and without a deployment token. |
-| T10.6 | Maintainer-approved cutover and handoff | T10.5 evidence and explicit production authorization. Designate the fresh bootstrap run, set the environment-scoped token, verify both HTTPS origins and the recorded deployment inputs, and retire legacy delivery when authorized. |
+| T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Resolve the exact allowlist, protected direct-push rules and main-only environment configuration without required reviewers. Qualify native queue, relay, artifact and deployment evidence with the upload disabled and without a deployment token. |
+| T10.6 | Maintainer-approved cutover and handoff | T10.5 evidence and explicit production authorization. Designate the signed bootstrap commit, set the environment-scoped token, and push the eligible cutover commit to start unattended delivery. Verify both HTTPS origins and the recorded deployment inputs, and retire legacy delivery when authorized. |
 
 The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
 owns deployment policy and acceptance cases. Current published-tag delivery

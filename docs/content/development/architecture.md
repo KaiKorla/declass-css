@@ -280,10 +280,10 @@ freshness checks and comparison with the last successful deployment.
 
 | Trigger | Expected behavior |
 | --- | --- |
-| Push to protected `main` changing rendered site inputs | Automatically request deployment. Include `docs/content/**`, `docs/templates/**`, tracked site assets under `docs/static/**` and `docs/zola.toml`. A mixed push qualifies if it changes any of these inputs. |
+| Push to protected `main` changing rendered site inputs | Automatically build, validate and deploy after cutover. Include `docs/content/**`, `docs/templates/**`, tracked site assets under `docs/static/**` and `docs/zola.toml`. A mixed push qualifies if it changes any of these inputs. |
 | CSS source, test, workflow, tooling, root guide or generated-file changes alone | No production deployment. Keep CI and its required checks independent. Exclude generated framework assets from the website-input classification. |
 | New tag, draft, prerelease publication, PR, non-main push, release edit or deletion | No production deployment. The existing tag and release acceptance process continues. |
-| Stable release published by a human maintainer | Automatically request reconciliation of current main and current stable releases. Validate the notification's own ID, tag ref and commit separately from selection. An older publication can only reconcile to the current maximum. |
+| Stable release published by a human maintainer | Automatically reconcile current main and current stable releases, then build, validate and deploy after cutover. Validate the notification's own ID, tag ref and commit separately from selection. An older publication can only reconcile to the current maximum. |
 | Manual recovery | A human admin or maintainer starts a fresh `workflow_dispatch` from `main`. Resolve the current inputs using the same gates. No tag, commit, site artifact or downgrade override. A content recovery uses a reviewed revert on main. |
 
 Use native branch and path filters and check the exact before/after Git diff
@@ -362,8 +362,8 @@ requires a fresh authorized dispatch. See
 
 **Freshness.** Confirm the running production workflow matches the reviewed main
 definition at resolution and at publication. Just before authorizing an upload
-to Azure Static Web Apps, after any environment wait, re-read main and the
-complete stable inventory. Confirm
+to Azure Static Web Apps, re-read main and the complete stable inventory.
+Confirm
 protected-main ancestry and matching site inputs and trusted controls, the same
 highest stable release ID/tag/target, remote signed tag object, immutable
 metadata, provenance and artifact/manifest binding. An unrelated CSS-only
@@ -385,8 +385,10 @@ Bind the last successful GitHub deployment record to the exact Actions attempt,
 verified artifact and confirmed Azure endpoint. Use native deployment evidence
 and consider the expected site digest in a validated, durable record; GitHub
 workflow SHA and a cached public page alone cannot establish the live CSS
-version. Establish a reviewed bootstrap from existing Pages evidence and the
-first Azure deployment. Loss or ambiguity of the last-success record blocks
+version. Establish the initial floor from existing Pages evidence. For the first
+Azure deployment, require the exact signed T10.6 cutover push and a docs artifact
+from that commit, with no preceding production record. Subsequent deployments
+require the preceding successful record. Missing or ambiguous evidence blocks
 automated publication. Confirm lookup, retention and minimum read scopes
 during T10.5. Git, Releases and Azure uploads do not share a transaction.
 Keep the final check adjacent to publication. A fresher qualifying event can
@@ -413,7 +415,8 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   and the release manifest with the Actions artifact.
   [Prebuilt deployment configuration](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration#skip-building-front-end-app)
 - Keep the GitHub production environment restricted to protected `main`.
-  In T10.4, evaluate the strongest supported Static Web Apps deployment
+  Use automated deployment without environment reviewers. T10.6 is a one-time
+  migration authorization. In T10.4, evaluate the strongest supported Static Web Apps deployment
   authentication for that environment and plan. Prefer short-lived credentials
   and narrowly scoped permissions. Qualify the selected mechanism before enabling
   production and keep credential access in the deployment job. T10.4 uses the

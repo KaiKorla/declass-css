@@ -320,8 +320,8 @@ literal Azure upload hold in `docs.yml` through T10.5.
    would block a fresh direct push. Keep the **Required automated validation**
    CI aggregate running after every push and review failures on their exact
    commit. Azure upload still requires the dedicated production docs build,
-   verified stable release, immutable same-run artifact, environment approval
-   and final freshness checks. CSS publication still requires its exact-tag
+   verified stable release, immutable same-run artifact, the main-only
+   environment and final freshness checks. CSS publication still requires its exact-tag
    extended CI and human acceptance. A mandatory pre-push check would need an
    independently validated exact-SHA candidate flow and a separate policy
    decision.
@@ -341,12 +341,10 @@ literal Azure upload hold in `docs.yml` through T10.5.
 4. In **Settings → Secrets and variables → Actions → Variables**, add
    `DOCS_BASE_URL` at repository scope. In **Settings → Environments**,
    create `documentation-production`. Choose **Selected branches and tags**
-   and add a single **Branch** rule for `main`, with no tag rules. Add
-   the designated maintainer under **Required reviewers** and disable
-   administrative bypass of the environment rules. Enable **Prevent self-review**
-   when a second authorized person can approve. If the sole maintainer starts
-   the first run, leave that option off so that the required environment
-   approval remains available.
+   and add a single **Branch** rule for `main`, with no tag rules. Keep
+   **Required reviewers** off and disable administrative bypass. The branch
+   rule and the workflow checks gate use of the environment-scoped token.
+   Eligible pushes and relayed stable publications run unattended.
    [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 5. Use the provisioned **Free** Azure Static Web App
    (`Microsoft.Web/staticSites`) with **Other** deployment source and the app
@@ -363,16 +361,36 @@ literal Azure upload hold in `docs.yml` through T10.5.
 | `DOCS_BASE_URL` | Repository variable | `https://declass.korla.cloud/`, confirmed as canonical by the maintainer. |
 | `DOCS_SWA_URL` | `documentation-production` environment variable | `https://jolly-tree-0d8d47f03.6.azurestaticapps.net/`, the Azure-reported native endpoint. |
 | `DOCS_DEPLOYMENT_BASELINE` | `documentation-production` environment variable | `v1.0.0/485305451`, verified against the successful native Pages deployment and immutable release at `aceba48`. Keep this minimum across deployments. |
-| `DOCS_BOOTSTRAP_RUN_ID` | Temporary `documentation-production` environment variable | Leave unset throughout T10.5. At T10.6, use the numeric ID of the designated fresh `main` run at attempt 1, set it while the job awaits environment approval, and check its value before approving. Remove it immediately after successful bootstrap. Historic run IDs are outside this authorization. |
+| `DOCS_BOOTSTRAP_COMMIT` | Temporary `documentation-production` environment variable | Leave unset during T10.5. Before the authorized T10.6 push, set it to the full SHA of the signed cutover commit. This names the first eligible push and its site artifact. Remove it after the first verified upload. |
 
-Set each variable only at its listed scope. Review these settings read-only
-during T10.5. Confirm environment-scoped variables are visible to the
-deployment step at the first authorized run, after environment approval.
-Before upload, confirm the recorded run ID, active native deployment status
-and absence of an earlier production deployment. If the first attempt fails
-or its result is ambiguous, inspect Azure and GitHub state before any new
-authorization. The freshness gate blocks when prior deployment evidence is
-ambiguous.
+Set each variable only at its listed scope. During T10.5, inspect those
+settings read-only and keep the Azure hold in place.
+
+### Bootstrap the first automated deployment
+
+1. After T10.6 authorization, prepare the signed cutover commit that removes
+   the literal Azure upload hold and includes a real rendered documentation
+   change. The docs input change is needed for the native push path filter to
+   start the workflow. Confirm the verified stable release floor and verify
+   the environment has no Azure deployment history.
+2. Set `DOCS_BOOTSTRAP_COMMIT` to that exact signed commit before pushing.
+   Complete the main-only environment configuration and set its app-scoped
+   token. Push the commit as a fast-forward to protected `main` and let the
+   workflow build, validate and publish automatically.
+3. For the first upload, the only GitHub production deployment record must be
+   the current in-progress job. The triggering event must be the cutover push,
+   and its SHA and validated docs SHA must both match `DOCS_BOOTSTRAP_COMMIT`.
+   The selected release still has to meet the configured floor. Stable-release
+   relays, a manual dispatch or a newer revision cannot take the bootstrap path.
+4. After the first verified upload, retain the native successful deployment
+   record and remove `DOCS_BOOTSTRAP_COMMIT` as one-time cleanup. Subsequent
+   deployments use the preceding successful record even before that cleanup.
+   If the first attempt fails, is overtaken or yields
+   ambiguous evidence, reconcile Azure and GitHub state before resuming.
+   The workflow blocks on an unknown prior outcome.
+
+T10.6 authorizes the migration once. GitHub Environment reviewers play no part
+in subsequent deployments.
 [GitHub configuration variable timing](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#vars-context)
 
 ### Accepted deployment client trust
@@ -413,8 +431,8 @@ setup.
   authority remains with the signed tag, strict extended release CI, the release
   draft job and human publication of immutable GitHub assets.
   [GitHub runner container handler](https://github.com/actions/runner/blob/main/src/Runner.Worker/Handlers/ContainerActionHandler.cs)
-- The main-only environment, maintainer approval, serialization, artifact
-  digests and freshness checks limit which inputs and credentials reach the
+- The main-only environment, serialization, artifact digests and freshness
+  checks limit which inputs and credentials reach the
   client. Public byte and MIME probes detect ordinary upload, routing and cache
   failures. Those probes execute after the client in the same job. A malicious
   client could tamper with the expected files, verifier or runner outputs, or
@@ -461,8 +479,8 @@ restoring normal delivery.
   after a stale or failed attempt. Old tags may carry the legacy workflow only.
 - After serialization, the production build captures the main SHA and publishes
   the T10.3 artifact named `documentation-<run-id>-<attempt>`. The upload
-  and provenance digests bind that artifact to the current run. After the
-  environment gate, verify the download, site and manifest, recheck protected
+  and provenance digests bind that artifact to the current run. Before uploading,
+  verify the download, site and manifest, recheck protected
   main and the selected stable release, and compare with the previous native
   deployment bound to the successful job and artifact identity. Missing or
   ambiguous previous evidence blocks upload. Use hosted qualification to
@@ -514,9 +532,9 @@ comparison. There is no repository-owned deployment client to maintain.
    missing evidence. Fixtures cover these paths locally. A real release relay
    requires new stable-publication evidence. Do not publish or rerun a legacy
    deployment to manufacture a qualification event.
-3. Before any authorized T10.6 upload, confirm the deploy client and image trust,
-   confirmed canonical URL, verified baseline and designated one-run bootstrap
-   ID. Capture the native
+3. Before the authorized T10.6 cutover push, confirm the deploy client and image
+   trust, canonical URL, verified baseline and designated bootstrap commit.
+   Capture the native
    deployment status and job linkage, verify both published origins and their
    released CSS and LICENSE bytes, then check stale routes and caching. Keep
    partial upload, ambiguous failure recovery and end-to-end deployment behavior
@@ -552,7 +570,7 @@ Apply these settings with explicit maintainer authorization.
 4. Under **Settings → Pages → Build and deployment**, select **GitHub Actions**.
    Allow protected release tags and the recovery branch `main` in the
    `github-pages` environment. Review the configured URL and applicable
-   environment approval rules. Restrict release publication to trusted humans.
+   environment branch and tag restrictions. Restrict release publication to trusted humans.
    Retain Actions run evidence for as long as recovery is required.
 
 Confirm the destination plan and visibility support the required protections.

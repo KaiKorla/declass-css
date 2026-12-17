@@ -133,7 +133,7 @@ test('final release comparison and downgrade floor require exact stable identiti
   expect(() => assertDeploymentFloor(release, 'v1.11.0/43')).toThrow(/downgrade/);
 });
 
-test('native history blocks ambiguous deployments, downgrades and unauthorized bootstrap', async () => {
+test('native history permits the unattended cutover push and blocks ambiguous history or downgrades', async () => {
   const env = { ...mainEnv, DOCS_DEPLOYMENT_BASELINE: 'v1.0.0/1' };
   const selected = { tag: 'v1.10.0', releaseId: '42' };
   const list = '/deployments?environment=documentation-production&per_page=2';
@@ -152,8 +152,22 @@ test('native history blocks ambiguous deployments, downgrades and unauthorized b
   await expect(verifyDeploymentHistory(fixtures({ ...records, [oldStatus]: [{ ...records[oldStatus][0], state: 'failure' }] }), env, selected))
     .rejects.toThrow(/reconciliation/);
   const initial = fixtures({ ...records, [list]: records[list].slice(0, 1) });
-  await expect(verifyDeploymentHistory(initial, env, selected)).rejects.toThrow(/bootstrap/);
-  await expect(verifyDeploymentHistory(initial, { ...env, DOCS_BOOTSTRAP_RUN_ID: '88' }, selected)).resolves.toBeUndefined();
+  const cutover = { ...env, GITHUB_EVENT_NAME: 'push', DOCS_BOOTSTRAP_COMMIT: sha, DOCS_COMMIT: sha };
+  await expect(verifyDeploymentHistory(initial, cutover, selected)).resolves.toBeUndefined();
+  await expect(verifyDeploymentHistory(initial, cutover, { tag: 'v0.9.0', releaseId: '4' })).rejects.toThrow(/downgrade/);
+  await expect(verifyDeploymentHistory(fixtures({ ...records, [oldStatus]: [{ ...records[oldStatus][0], state: 'failure' }] }),
+    cutover, selected)).rejects.toThrow(/reconciliation/);
+  for (const change of [
+    { DOCS_BOOTSTRAP_COMMIT: undefined },
+    { DOCS_BOOTSTRAP_COMMIT: '88' },
+    { DOCS_BOOTSTRAP_COMMIT: 'b'.repeat(40) },
+    { DOCS_COMMIT: 'b'.repeat(40) },
+    { GITHUB_EVENT_NAME: 'workflow_dispatch' },
+  ]) {
+    await expect(verifyDeploymentHistory(initial, { ...cutover, ...change }, selected)).rejects.toThrow(/cutover push/);
+  }
+  await expect(verifyDeploymentHistory(fixtures({ ...records, [list]: [] }), cutover, selected))
+    .rejects.toThrow(/native production deployment history/);
 });
 
 test('deployment rejects evidence tampering and site contamination before upload', async ({}, testInfo) => {
