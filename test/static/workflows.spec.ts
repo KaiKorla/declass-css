@@ -60,7 +60,7 @@ test('release writes and production deployment depend on their respective verifi
   expect(deploy).not.toContain('always()');
 });
 
-test('Azure publication requires a fresh main run with its validated artifact and keeps legacy Pages separate', () => {
+test('Azure publication is paused during cutover recovery and keeps its deployment controls', () => {
   const docs = workflow('docs');
   expect(docs).toMatch(/push:\s+branches: \[main\][\s\S]*docs\/content\/\*\*[\s\S]*!docs\/static\/assets\/\*\*/);
   expect(docs).toMatch(/cancel-in-progress: false\s+queue: max/);
@@ -69,7 +69,7 @@ test('Azure publication requires a fresh main run with its validated artifact an
   const [build, deploy] = docs.split('\n  deploy-azure:');
   expect(build).toMatch(/node tools\/docs-deployment\.mts authorize[\s\S]*npm run docs:build:production[\s\S]*node tools\/docs-deployment\.mts capture[\s\S]*actions\/upload-artifact@/);
   expect(build).not.toContain('secrets.AZURE_STATIC_WEB_APPS_API_TOKEN');
-  expect(deploy).toContain("if: ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.production-build.outputs.artifact_id != '' }}");
+  expect(deploy).toContain("if: ${{ false && github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.production-build.outputs.artifact_id != '' }}");
   expect(deploy).toContain('needs: production-build');
   expect(deploy).toContain('name: documentation-production');
   expect(deploy).toContain('DOCS_BOOTSTRAP_COMMIT: ${{ vars.DOCS_BOOTSTRAP_COMMIT }}');

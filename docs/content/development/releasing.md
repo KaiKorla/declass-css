@@ -296,14 +296,15 @@ version source is introduced.
 ## Azure Static Web Apps qualification and setup
 
 The documentation workflow builds a production artifact and keeps the existing
-Pages jobs. The T10.6 revision enables the Azure job for fresh runs on protected
-main with a validated artifact. The live workflow remains on the hard-disabled
-revision until the maintainer authorizes and pushes the signed cutover commit.
+Pages jobs. The first T10.6 cutover push reached the Azure job and failed before
+upload. Restore the hard-disabled Azure condition pending separately authorized
+[recovery](#recovery-during-cutover). The hold leaves production artifact
+validation available.
 
 ### Configure the production boundary
 
-Use these settings for the Azure production environment. Keep the previously
-published workflow revision in effect until the authorized cutover push.
+Use these settings for the Azure production environment. During recovery keep
+the token and bootstrap SHA unset until a new cutover is authorized.
 
 1. In GitHub **Settings → Rules → Rulesets**, create an active branch ruleset
    targeting `main`. Leave the bypass list empty. Enable **Require signed
@@ -602,21 +603,56 @@ and record the resolved image when the authorized job prepares it.
 
 ### Recovery during cutover
 
-- If the cutover job fails or its result is ambiguous, keep Pages available.
-  Pause further Azure attempts with a reviewed signed change that restores
-  the Azure job hold. Inspect the failed job's steps, native deployment status,
-  exact artifact and both public origins before deciding what happened.
-- If the upload step never ran and both origins confirm that Azure is unchanged,
-  retain the failed run and deployment evidence. The first-deployment check
-  still sees any native record created by the failed environment job. A fresh
-  dispatch or rerun cannot bootstrap. Review and authorize any recovery of
-  native history separately before preparing a new signed cutover push and SHA.
-- If Azure may have accepted the upload, independently verify both origins
-  against the validated artifact and reconcile native job evidence. Keep the
-  failed record intact while its outcome is uncertain. Use the
-  [token revocation and deployment recovery procedure](#token-revocation-and-deployment-recovery)
-  if compromise is suspected. Any restored site must use a verified artifact
-  that satisfies the stable release floor.
+The signed push at `b86364d` produced validated artifact `17145107314` in
+[run 50117315520](https://github.com/KaiKorla/declass-css/actions/runs/50117315520).
+The [Azure job](https://github.com/KaiKorla/declass-css/actions/runs/50117315520/job/154531065524)
+saw an empty `DOCS_BOOTSTRAP_COMMIT` and failed freshness after verifying the
+artifact. GitHub recorded the upload and live verification steps as skipped.
+Native deployment `8640566656` has a terminal failure status linked to that job.
+Azure reports `WaitingForDeployment`. Both Azure origins still serve the same
+default landing page and return 404 for the guide, both release stylesheets
+and LICENSE. Pages remains available.
+
+1. Review and sign the hold change, then fast-forward protected `main` when
+   authorized. Leave the token and bootstrap SHA unset. Until the hold is
+   published, avoid documentation pushes, stable publications and documentation
+   dispatches. Those events can create more failed environment records under
+   the active workflow revision.
+2. Retain the failed native deployment, status, run, job and artifact evidence.
+   The existing guard requires either an empty prior history or a previous
+   verified success. Setting the missing variable alone cannot recover this
+   attempt. Reruns and dispatches cannot bootstrap. Preserve the environment
+   and its history.
+3. Before lifting the hold, review a one-time recovery check for this exact
+   failed deployment. It would require exactly the current in-progress record
+   and deployment `8640566656`, linked to the known first-attempt main push and
+   job for `b86364d`. Check the completed job's failure at freshness and skipped
+   upload and live verification steps through the native API. Missing evidence,
+   an additional record, or any mismatch must block recovery. Continue to require
+   a new designated signed push, a newly verified artifact, the release floor
+   and all final freshness checks. A later deployment must use the previous
+   verified success under the normal guard.
+4. After the recovery check is approved and tested, prepare a single signed
+   recovery commit that removes the hold and changes rendered documentation.
+   Follow the [cutover checklist](#t10-6-cutover-checklist) with the new full SHA.
+   Before pushing, verify the saved value using an authenticated read:
+
+   ```sh
+   gh api repos/KaiKorla/declass-css/environments/documentation-production/variables/DOCS_BOOTSTRAP_COMMIT --jq .value
+   git rev-parse HEAD
+   gh api repos/KaiKorla/declass-css/environments/documentation-production/secrets/AZURE_STATIC_WEB_APPS_API_TOKEN --jq .name
+   ```
+
+   The first two outputs must match exactly. The last must name the
+   environment secret. Push that exact commit once and independently verify
+   both Azure origins before removing the temporary bootstrap variable. Keep
+   Pages available through verification.
+
+If there is evidence that Azure may have accepted an upload, use the
+[token revocation and deployment recovery procedure](#token-revocation-and-deployment-recovery)
+as applicable. Compare both origins with the exact artifact and reconcile the
+native deployment record before authorizing another attempt. Any restored site
+must meet the verified release floor.
 
 ## Maintainer GitHub setup
 

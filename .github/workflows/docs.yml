@@ -253,7 +253,8 @@ jobs:
 
   deploy-azure:
     name: Deploy stable ${{ needs.production-build.outputs.css_tag }} / ${{ needs.production-build.outputs.release_id }} / artifact ${{ needs.production-build.outputs.artifact_id }}
-    if: ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.production-build.outputs.artifact_id != '' }}
+    # Keep Azure publication paused pending maintainer review of T10.6 recovery.
+    if: ${{ false && github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.production-build.outputs.artifact_id != '' }}
     needs: production-build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
