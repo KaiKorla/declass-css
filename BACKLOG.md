@@ -126,8 +126,9 @@ upload job. The maintainer reviewed T10.4 and reports the SWA resource and
 custom domain are provisioned. T10.5 passed non-deploying hosted production builds and queue checks.
 The protected documentation push at `55f08ef` also passed. Positive release relay
 and live deployment controls still need evidence. The first T10.6 upload was
-skipped after bootstrap authorization failed. The published hold is in place
-and the one-time recovery check is implemented for maintainer review.
+skipped after bootstrap authorization failed. The maintainer reviewed the
+one-time recovery check. The final cutover diff is ready for review, with the
+published Azure hold still in effect.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Build documentation from protected `main` using exclusively the
@@ -152,7 +153,7 @@ the production site. Mixed pushes with website inputs qualify.
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
 | T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
 | T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. A protected documentation push also passed. Positive release relay, deployment-job freshness and native deployment evidence remain open. |
-| T10.6 | Maintainer-approved cutover and handoff | The signed cutover push at `b86364d` failed before upload. The Azure hold is published and the one-time recovery check is implemented and locally tested against the retained failed deployment. Review recovery before lifting the hold. Pages remains available. |
+| T10.6 | Maintainer-approved cutover and handoff | The signed cutover push at `b86364d` failed before upload. The one-time recovery check is reviewed and the final cutover diff is prepared. The authorized failure remains the sole production deployment record. The signed recovery push and independent Azure verification are pending. Pages remains available. |
 
 The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
 owns deployment policy and acceptance cases. Current published-tag delivery

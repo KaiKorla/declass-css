@@ -428,8 +428,8 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   maintainer trusts the official SHA-pinned Microsoft action and accepts the
   mutable client image. Azure publication requires the signed bootstrap push,
   exact artifact and environment token. The first cutover push failed closed
-  before upload. Restore the workflow hold pending review of the
-  [cutover recovery procedure](@/development/releasing.md#recovery-during-cutover).
+  before upload. The signed recovery push uses the retained failure evidence
+  under the [cutover recovery procedure](@/development/releasing.md#recovery-during-cutover).
   See the [deployment client trust decision](@/development/releasing.md#accepted-deployment-client-trust).
 - Qualify the service's behavior for interrupted or ambiguous deployments, stale
   files and caching. Verify live canonical URLs, entry and error pages, MIME

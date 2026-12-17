@@ -297,14 +297,14 @@ version source is introduced.
 
 The documentation workflow builds a production artifact and keeps the existing
 Pages jobs. The first T10.6 cutover push reached the Azure job and failed before
-upload. Restore the hard-disabled Azure condition pending separately authorized
-[recovery](#recovery-during-cutover). The hold leaves production artifact
-validation available.
+upload. The signed recovery push removes the Azure hold and uses native
+[recovery evidence](#recovery-during-cutover) to authorize the first upload.
+Keep Pages available until independent verification of Azure succeeds.
 
 ### Configure the production boundary
 
-Use these settings for the Azure production environment. Keep the Azure hold
-in place and leave the bootstrap SHA unset until a new cutover is authorized.
+Use these settings for the Azure production environment. Set the bootstrap SHA
+to the approved signed recovery commit before pushing it.
 
 1. In GitHub **Settings → Rules → Rulesets**, create an active branch ruleset
    targeting `main`. Leave the bypass list empty. Enable **Require signed
@@ -584,8 +584,8 @@ and record the resolved image when the authorized job prepares it.
    Sign the exact reviewed diff and get its full SHA with
    `git rev-parse HEAD`. Before pushing, set `DOCS_BOOTSTRAP_COMMIT` to that SHA
    under **Settings → Environments → documentation-production → Environment
-   variables**. Set `AZURE_STATIC_WEB_APPS_API_TOKEN` only in that environment's
-   secrets. Keep `DOCS_BASE_URL=https://declass.korla.cloud/`,
+   variables**. Verify that `AZURE_STATIC_WEB_APPS_API_TOKEN` is present in that
+   environment's secrets. Keep `DOCS_BASE_URL=https://declass.korla.cloud/`,
    `DOCS_SWA_URL=https://jolly-tree-0d8d47f03.6.azurestaticapps.net/` and the
    verified baseline unchanged.
 3. Keep the cutover window clear of competing main updates, documentation recovery
@@ -613,13 +613,13 @@ The [Azure job](https://github.com/KaiKorla/declass-css/actions/runs/50117315520
 saw an empty `DOCS_BOOTSTRAP_COMMIT` and failed freshness after verifying the
 artifact. GitHub recorded the upload and live verification steps as skipped.
 Native deployment `8640566656` has a terminal failure status linked to that job.
-Azure reports `WaitingForDeployment`. Both Azure origins still serve the same
-default landing page and return 404 for the guide, both release stylesheets
-and LICENSE. Pages remains available.
+Before recovery, Azure reported `WaitingForDeployment`. Both Azure origins
+served the same default landing page and returned 404 for the guide, both
+release stylesheets and LICENSE. Pages remained available.
 
-1. Keep the Azure hold published at `e6fcce6` in place during review. The
-   environment-scoped token is present according to GitHub secret metadata.
-   Leave the bootstrap SHA unset until an authorized recovery push is ready.
+1. The hold introduced at `e6fcce6` remains in effect until the signed recovery
+   commit reaches protected `main`. Leave the bootstrap SHA unset until the
+   authorized recovery push is ready.
 2. Retain the failed native deployment, status, run, job and artifact evidence.
    Setting the missing variable alone cannot recover this attempt. Reruns and
    dispatches cannot bootstrap. Preserve the environment and its history.

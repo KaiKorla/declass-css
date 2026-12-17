@@ -25,8 +25,10 @@ behavior. Consumers need no JavaScript runtime, package manager or build step.
 - [Accessibility](@/accessibility.md) depends on authored content and tested user flows.
 
 The production documentation uses the latest verified stable CSS release.
-Its footer identifies the release used to render the site and links to the
-MIT license. Local documentation previews use CSS built from the checkout.
+Use the release link in the footer to download that exact version for your own
+site. The GitHub release includes both stylesheet variants and a `SHA256SUMS`
+manifest for checking your downloads. The footer also links to the MIT license.
+Local documentation previews use CSS built from the checkout.
 
 The [architecture guide](@/development/architecture.md) describes the implemented
 layout and delivery contracts. Consumers upgrading older source can follow the
