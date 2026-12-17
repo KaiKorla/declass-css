@@ -9,7 +9,7 @@ change. Mark work accepted only with maintainer approval; implementation and a
 successful automated run are not equivalent to acceptance. Use the linked
 engineering guides for detailed requirements and Git history/Actions for evidence.
 
-## Before v1.0.0 — release priority
+## v1.0.0 — release work and remaining evidence
 
 | ID | Task | Status |
 | --- | --- | --- |
@@ -18,9 +18,9 @@ engineering guides for detailed requirements and Git history/Actions for evidenc
 | T03 | Migrate the public token namespace | Accepted |
 | T04 | Implement the semantic layout layer | Accepted; remaining qualification in T06 |
 | T05 | Migrate and qualify korla.cloud as a reference consumer | Engineering evidence recorded; native/manual qualification remains open |
-| T06 | Qualify accessibility, responsiveness, print/PDF and release evidence | Open; release-blocking |
+| T06 | Qualify accessibility, responsiveness, print/PDF and release evidence | Open evidence and review; policy still applies to future candidates |
 | T07 | Simplify and harden tooling, tests, documentation and CI/CD | Implemented foundation; final verification remains open |
-| T08 | Prepare final repository and publish v1.0.0 | Open; human release decision |
+| T08 | Prepare final repository and publish v1.0.0 | Published; outstanding evidence and decisions remain open |
 | T09 | Stabilize CI and approved visual comparisons | Implementation and hosted tag checks passed; maintainer acceptance pending |
 
 ### T01–T04 — accepted architecture and implementation
@@ -51,15 +51,17 @@ framework contract; do not deploy the live consumer site as part of qualificatio
 
 Reference: [integration qualification](docs/content/development/integration-qualification.md).
 
-### T06 — release qualification (release-blocking)
+### T06 — release qualification
 
-The reviewed snapshot and historical test evidence do not establish acceptance
-of a new candidate. The current tagged candidate has successful automated release
-workflow evidence; review the exact attempt and remaining manual gates.
+The [v1.0.0 release workflow attempt](https://github.com/KaiKorla/declass-css/actions/runs/49876018715/attempts/1)
+completed successfully for the exact tag. Publication does not record the
+outcomes of each manual gate. Review the remaining evidence and apply the
+existing acceptance policy to future candidates.
 
-- [ ] Required automated gates pass, including deterministic cross-platform
-  distribution bytes, static and functional coverage, Zola checks, documentation
-  smoke and the full independent approved visual matrix.
+- [x] Historical v1.0.0 automated tag evidence recorded, including deterministic
+  cross-platform distribution, static and functional coverage, Zola and
+  documentation smoke, and the independent approved visual matrix. Requalify
+  future candidates under the existing policy.
 - [ ] Record and review remaining manual native-browser, keyboard/focus, real
   zoom/reflow, text spacing, assistive technology, platform preferences, media,
   international content and native print/PDF cases.
@@ -101,18 +103,15 @@ References: [visual baseline qualification](docs/content/development/visual-base
 [visual reference approval](docs/content/development/visual-reference-approval.md),
 [release gates](docs/content/development/releasing.md).
 
-### T08 — first stable release (after T09 and T06)
+### T08 — first stable release
 
-- [ ] Confirm destination repository controls, stable public API and SemVer
-  commitment, licensing and all required hosted/manual release gates.
-- [x] RC3 published and its tag workflow passed on `aceba48b`. The v1.0.0 tag
-  workflow also succeeded; a stable publication was not visible in the release
-  listing checked on 2026-12-17. Do not recreate or move tags.
-- [ ] Confirm the current draft/release and review exact-candidate evidence;
-  keep prerelease failures and limitations visible.
-- [ ] Obtain explicit human acceptance and publish v1.0.0 through the existing
-  signed-tag, extended-CI, immutable draft/release and verified Pages process.
-  Only a maintainer authorizes tags and publication.
+- [x] GitHub lists [v1.0.0](https://github.com/KaiKorla/declass-css/releases/tag/v1.0.0)
+  as published and immutable on 17 December 2026 at `aceba48` (release
+  ID `485305451`). RC3 was also
+  published from that commit. Preserve the existing tags.
+- [ ] Reconcile the exact-candidate evidence and record any outstanding repository,
+  API/SemVer, licensing and maintainer decisions. Manual qualification remains
+  open under T05/T06 and final visual evidence review remains open under T09.
 
 Reference: [release lifecycle](docs/content/development/releasing.md).
 
@@ -120,63 +119,29 @@ Reference: [release lifecycle](docs/content/development/releasing.md).
 
 ### T10 — Documentation Lifecycle Decoupling
 
-**Status:** Planned. Start only after publication of v1.0.0. This is a technical
-milestone, not a CSS version increment.
+**Status:** v1.0.0 publication prerequisite met. T10.1 architecture and plan
+documented for maintainer review. T10.2–T10.6 remain pending.
+This milestone requires no CSS release or version increment.
 
-**Goal:** Decouple the documentation website lifecycle from the framework
-release lifecycle. Production documentation uses the latest verified,
-published stable framework assets; its content and templates come from
-protected `main`.
+**Goal:** Publish documentation from protected `main` using exclusively the
+highest verified stable release's framework CSS and license. A website-input push
+to `main`, stable publication or fresh manual recovery can request deployment.
+A CSS-only, test-only or CI/CD-only change, tag/draft creation, or prerelease
+publication cannot deploy Pages. Mixed pushes with website inputs qualify.
 
-| Event | CSS release required | Automatic Pages deployment |
+| ID | Work package | Dependencies and exit criteria |
 | --- | --- | --- |
-| Documentation site inputs change on main | No | Yes, after successful validation |
-| Unreleased framework CSS changes | No | No |
-| CI/CD or test-only changes | No | No |
-| New release tag / draft | Existing release workflow | No |
-| Prerelease published | Existing release workflow | No |
-| Stable release published | Existing release workflow | Yes, after successful verification and validation |
+| T10.1 | Technical architecture and deployment policy | Published v1.0.0. Document A01–A04, trust boundaries, platform limits, trigger behavior, verification and acceptance cases. Obtain maintainer review before T10.2. |
+| T10.2 | Stable release selection and verification | T10.1 review. Select the numeric maximum from complete release inventory and bind verification to its own release ID/tag/commit. Reuse existing trust checks, expose the verified bytes and manifest evidence, and test fail-closed behavior. |
+| T10.3 | Separate production documentation build and validation | T10.2. Stage verified assets only, prove tagged-source rebuild parity separately, and strictly check the prebuilt Zola site and browser smoke without framework matrix coupling. Preserve development and release CI behavior. |
+| T10.4 | Integrate triggers, serialization and recovery | T10.2–T10.3. Implement eligible push, stable release handoff and guarded manual recovery in `docs.yml`. Bind the artifact to the current run, revalidate freshness and qualify the legacy-workflow cutover design. |
+| T10.5 | Qualify deployment behavior | T10.4. Exercise positive, negative, race and platform cases with fixtures and separately authorized hosted evidence. Verify current Pages provenance, define the monotonic deployment record and verify cutover prerequisites. |
+| T10.6 | Maintainer-approved cutover and handoff | T10.5 evidence and explicit authorization for settings and Pages activity. Retire legacy deployment paths, verify the production site and its recorded inputs, and synchronize README, AGENTS.md and development/release guides with implemented policy. Record maintainer acceptance separately. |
 
-Manual recovery must use the same verified stable-release policy. An older
-release event must not cause an inadvertent downgrade; define deterministic
-stable SemVer selection and concurrency behavior. Mixed changes that include
-website inputs follow the documentation deployment path, without using
-unreleased CSS.
-
-**Work packages**
-
-- [ ] Reassess the existing `.github/workflows/ci.yml`, `release.yml`,
-  `docs.yml`, release verifier/policy, Zola preparation and asset checks.
-  Preserve three principal workflows; avoid new services, dependency layers,
-  long-lived credentials and a separate deployment repository.
-- [ ] Separate development (current source build, including extended CI)
-  from production (release assets only). Build/validate production docs
-  from an exact reviewed main revision with verified stable CSS and LICENSE.
-- [ ] Resolve the latest stable published release deterministically; reject
-  drafts, prereleases and missing or invalid evidence. Preserve the existing
-  signed annotated tag, immutable release, exact tag/commit/release binding,
-  maintainer authorization, native extended-CI provenance, manifest digest,
-  asset checksums, license and independent tagged-source rebuild comparison.
-  Reuse existing verification logic rather than create a second trust policy.
-- [ ] Adjust documentation delivery triggers and path classification. Validate
-  the exact deployment inputs, including Zola internal links, project path,
-  asset parity and appropriate browser smoke checks, before deployment.
-  Preserve SHA-pinned actions, verified Zola, least privilege and isolated
-  Pages deployment. No deployment from pull-request code or failed verification.
-- [ ] Record documentation commit, CSS tag/commit/release ID, manifest SHA-256
-  and Zola version in deployment evidence. Identify the stable CSS version
-  on the site and keep guidance for unreleased features explicitly separate.
-- [ ] Cover the event matrix, invalid signatures/provenance/assets, missing stable
-  release, interrupted builds and concurrent events with positive and negative
-  tests. Failed verification or validation must leave the deployed site intact.
-- [ ] Update README, AGENTS.md and relevant development/release documentation
-  to describe the new policy when implemented. Until then, the current
-  published-tag delivery contract remains binding.
-
-**Acceptance criteria:** All event paths behave as listed, production contains
-only the verified released framework bytes, no security control is weakened,
-and a docs-only change does not require a Git version tag or CSS release.
-Demonstrate the behavior with reviewed hosted evidence before closing T10.
+The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
+owns deployment policy and acceptance cases. The current published-tag delivery
+contract applies until cutover. Existing CSS release gates and manual qualification
+remain in force.
 
 ## Later milestones
 

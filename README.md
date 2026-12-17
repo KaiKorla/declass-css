@@ -67,9 +67,8 @@ claim is made. Application layouts and accessible content remain the author's wo
 
 ## Development status
 
-This checkout prepares an initial public release. Git tags are the sole authority
-for a released version; private development-package metadata is not a release.
-**v1.0.0 has not been released.**
+[v1.0.0](https://github.com/KaiKorla/declass-css/releases/tag/v1.0.0) is published.
+Git tags are the sole authority for a released version.
 
 The 60 Linux visual references have maintainer approval. Release acceptance still
 requires exact-candidate extended CI, native-browser and accessibility checks,
@@ -80,6 +79,8 @@ Pull requests and pushes to `main` run functional CI. Signed release tags trigge
 extended validation and prepare a GitHub draft. A human maintainer publishes
 the release, which starts verified Pages delivery. See the
 [release lifecycle and GitHub setup](docs/content/development/releasing.md#workflow-responsibilities).
+The [T10 deployment design](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
+is pending maintainer review and implementation.
 
 ## Documentation
 

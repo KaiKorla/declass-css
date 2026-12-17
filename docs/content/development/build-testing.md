@@ -113,10 +113,40 @@ To preview a future custom-domain build after asset preparation:
 zola --root docs build --base-url https://docs.example.org/
 ```
 
-This changes generated URLs without publishing anything. Published documentation
-must come from the same human-authorized Git tag as the framework; the Zola/tooling
-configuration is not a separate release-version source. See the
-[publication gates](@/development/releasing.md) before deployment.
+This changes generated URLs without publishing anything. The current
+[Pages workflow](@/development/releasing.md#documentation-delivery-and-redeployment)
+builds the website from the published tag.
+
+## Production documentation validation target
+
+T10 uses these checks for the exact Zola output destined for Pages. See the
+[T10 architecture](@/development/architecture.md#t10-documentation-deployment-architecture)
+for release verification, staging and deployment. The local and framework CI
+commands above continue to use checkout CSS.
+
+1. Use digest-verified Zola and the actual Pages base URL, then run its
+   internal-link check with external requests disabled. Check emitted canonical
+   URLs, project-prefixed links, anchors and runtime resources, including local
+   LICENSE and both stylesheet files. Retain the scriptless, semantic layout
+   and heading checks in `docs/check.mts`.
+2. Make the static output check accept the verified release assets and manifest
+   as its production reference. The current check compares against `build/`
+   and the checkout LICENSE. Require identical released bytes in the emitted
+   asset directory and reject unexpected framework assets. Only the site-specific
+   stylesheet and approved site resources may accompany those files.
+3. Run the existing documentation smoke suite against that prebuilt output
+   with the locked Playwright version and managed Chromium as the dedicated
+   production profile. Require every selected case to execute and pass,
+   including paths and assets, scriptless navigation, keyboard focus, narrow
+   layouts, themes, token reference and print styles. Adapt the fixture startup
+   to serve the prebuilt tree directly and preserve the public URL prefix.
+   Today even `DECLASS_DOCS_PREBUILT=1` runs `npm run build` for framework
+   fixtures. The production path must start without rebuilding assets or Zola.
+4. Bind the tested output to the Pages upload and check output integrity after
+   smoke runs. Missing reports or browser prerequisites, failures, skips and
+   unexpected passes block publication. Framework CI retains all of its current
+   browser projects and CSS parity requirements. Native/manual qualification
+   remains governed by the [release checklist](@/development/releasing.md#manual-publication-gates).
 
 ## Browser commands
 

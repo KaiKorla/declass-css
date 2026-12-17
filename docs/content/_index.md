@@ -44,8 +44,9 @@ before adopting it for an application. Maintainers can follow the
 AI-assisted contributions meet the same review standards. Human maintainers own
 architecture, security, licensing, code acceptance and releases.
 
-The project is preparing an initial public release; v1.0.0 has not been released.
-Git tags are the sole release-version authority. The 60 Linux visual references have maintainer approval. Native browser and
+[v1.0.0](https://github.com/KaiKorla/declass-css/releases/tag/v1.0.0) is published.
+Git tags are the sole release-version authority. The 60 Linux visual references
+have maintainer approval. Native browser and
 accessibility checks and contribution/example-asset rights review remain in the
 [release gates](@/development/releasing.md). The maintainer has authorized the MIT
 License; each standalone CSS build embeds its complete terms and copyright notice.

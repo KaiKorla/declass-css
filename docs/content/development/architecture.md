@@ -220,3 +220,186 @@ size-reporting tool. The local test server serves uncompressed files.
 
 For developer commands see [build and testing guide](@/development/build-testing.md); for supported modern CSS
 and native-browser limits see [browser compatibility](@/compatibility.md).
+
+## T10 documentation deployment architecture
+
+A01–A04 define the approved direction after v1.0.0. The sequence below is the
+T10.1 design for review. Production still follows the
+[current delivery workflow](@/development/releasing.md#documentation-delivery-and-redeployment)
+until a maintainer authorizes cutover.
+
+### Current implementation and gaps
+
+`ci.yml` builds the Zola site with checkout CSS and shares it with the functional
+browser jobs. `release.yml` binds a signed tag to its exact commit, calls extended
+CI and prepares a verified draft for human publication. These
+responsibilities continue.
+
+`docs.yml` runs on `release.published` and tag-based manual recovery. It checks out
+main for verification controls, validates the requested release and builds the
+website and CSS from the tagged checkout. It compares rebuilt CSS and LICENSE
+with the release manifest. Delivery checks Zola and emitted links/assets, while
+browser smoke runs in framework CI. An explicitly requested older or prerelease
+tag can deploy. Its concurrency group protects a running workflow, but selection
+is tied to the event or manual argument, and there is no final freshness gate.
+Fetching a current main checkout for control code leaves the event's workflow
+definition in effect.
+
+### A01 — Select the stable release
+
+Enumerate the repository's published release inventory using the GitHub REST API
+and follow pagination to completion. Consider the existing canonical stable
+`vMAJOR.MINOR.PATCH` namespace. Exclude drafts and prereleases, including
+prerelease tags. Compare major, minor and patch in order as exact integers.
+GitHub's “Latest” label, result order and timestamps carry no SemVer precedence.
+Reject inconsistent candidate metadata, duplicate identities and incomplete
+inventory. Select the maximum before checking immutability, signature,
+provenance or artifact health. If the inventory is unusable, has no stable
+candidate, or the maximum fails verification, stop with an actionable diagnostic.
+See the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#list-releases).
+
+### A02 — Admit and validate deployment requests
+
+| Trigger | Expected behavior |
+| --- | --- |
+| Push to protected `main` changing rendered site inputs | Automatically request deployment. Include `docs/content/**`, `docs/templates/**`, tracked site assets under `docs/static/**` and `docs/zola.toml`. A mixed push qualifies if it changes any of these inputs. |
+| CSS source, test, workflow, tooling, root guide or generated-file changes alone | No Pages deployment. Keep CI and its required checks independent. Exclude generated framework assets from the website-input classification. |
+| New tag, draft, prerelease publication, PR, non-main push, release edit or deletion | No Pages deployment. The existing tag and release acceptance process continues. |
+| Stable release published by a human maintainer | Automatically request reconciliation of current main and current stable releases. Validate the notification's own ID, tag ref and commit separately from selection. An older publication can only reconcile to the current maximum. |
+| Manual recovery | A human admin or maintainer starts a fresh `workflow_dispatch` from `main`. Resolve the current inputs using the same gates. No tag, commit, site artifact or downgrade override. A content recovery uses a reviewed revert on main. |
+
+Use native branch and path filters and check the exact before/after Git diff
+before accepting a push. An unavailable or untrusted range blocks deployment.
+GitHub bounds the path-filter diff and can run unconditionally when generation
+times out or a push exceeds 1,000 commits. If the filter misses an eligible
+change, fresh manual recovery reconciles current state. Production validation
+is mandatory and dedicated to the Pages artifact. It is independent of CI
+completion for the documentation SHA. The selected CSS release still needs
+its own complete extended-CI provenance. Preserve all branch protection and
+release acceptance gates.
+See [path filter behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#git-diff-comparisons).
+
+### A03 — Verify the release and build the production site
+
+1. After acquiring the production lock, resolve the protected main tip to a
+   full SHA. Use it for documentation, templates, site-specific assets and
+   trusted controls. Record the SHA and freeze the selected release ID/tag.
+   Never check out a PR ref or take a source SHA from dispatch inputs.
+2. Reuse the read-only release policy and verifier. Check separately that
+   automatic publication came from an authorized human and recovery from an
+   authorized human on main. Resolve the selected full tag ref and direct
+   commit, require main ancestry and confirm the signed annotated tag and
+   GitHub verification. Verify the immutable published release, exact
+   ID/tag/commit/flags and publication time.
+3. Verify the unique notes marker against the exact successful native tag
+   workflow run and attempt, tag object, commit, release ID, required extended
+   aggregate and native jobs, and draft job's manifest SHA-256. Download the
+   four exact attachments by ID. Verify sizes, manifest digest, checksums and
+   exact tagged LICENSE, including the complete embedded notice in both CSS
+   files. Release notes and event data are claims until corroborated.
+4. In a separate exact-tag checkout, install locked build tooling and run the
+   independent reproducible build comparison. Require both standalone bundles
+   and LICENSE to match the verified manifest. The comparison checkout and its
+   build outputs never supply files to the production site.
+5. In a clean documentation checkout, stage only the two verified downloaded
+   stylesheets and LICENSE in the framework asset directory. Run verified Zola
+   with the configured Pages base URL, then the
+   [production documentation checks](@/development/build-testing.md#production-documentation-validation-target).
+   Reject missing, extra or substituted framework assets and verify emitted
+   bytes against the release manifest. Development and framework CI continue
+   to build with checkout CSS.
+6. Upload only the validated output as a native Pages artifact bound to the
+   current run and attempt. Record docs SHA, CSS tag/commit/release ID and tag
+   object, release run/attempt, manifest SHA-256, Zola version and Pages
+   artifact identity. Display the verified CSS version from the selected tag.
+   Keep unreleased guidance clearly identified.
+
+### A04 — Serialize, revalidate and cut over
+
+**Event revisions.** GitHub can load a tag's workflow on a release event.
+Use a release-event job in the same `docs.yml` to validate notification identity
+with read-only controls before handing off to a main-ref dispatch of that
+workflow. The relay uses only the existing job-scoped `GITHUB_TOKEN` with
+`actions: write` for dispatch, isolated from verification and Pages privileges.
+The write-scoped job calls the fixed same-repository workflow and main ref.
+It executes no source or downloaded artifacts and treats payload fields as data.
+The main workflow must authenticate the automation origin and corroborate the
+native source run, event, authorized actors and live release identity. A
+dispatch input alone grants no authority. Manual recovery has its own human
+authorization check. A release ref never gets Pages deployment permissions in
+the target design. Qualify the dispatch and its actor/run evidence on GitHub
+before adopting the design.
+See [workflow revision selection](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows#workflow-triggers)
+and [token-triggered dispatch](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-within-a-workflow).
+
+**Queue.** All eligible main production runs share one workflow-level, repository
+Pages concurrency group, including verification, validation and publication.
+Keep `cancel-in-progress: false`. Use `queue: max` to avoid newer pending requests
+displacing valid work, subject to hosted confirmation. GitHub's default retains
+only one pending run and replaces it on arrival. The extended queue is bounded
+and orders by entry into the group, independent of event chronology. No build
+or release selection before the lock can authorize deployment. A delayed or
+older notification recomputes current inputs. Queue overflow or a lost handoff
+requires a fresh authorized dispatch. See
+[GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
+
+**Freshness.** Confirm the running production workflow matches the reviewed main
+definition at resolution and at publication. Just before invoking Pages, after
+any environment wait, re-read main and the complete stable inventory. Confirm
+protected-main ancestry and matching site inputs and trusted controls, the same
+highest stable release ID/tag/target, remote signed tag object, immutable
+metadata, provenance and artifact/manifest binding. An unrelated CSS-only
+advance on main can leave the validated documentation inputs current. If
+relevant inputs changed or evidence is unavailable, stop and let a fresh run
+resolve them. Reject production reruns, including deploy-only reruns, at the
+publication gate. The event's original ref and SHA persist on rerun.
+The existing isolated `github-pages` job uses `pages: write` and
+`id-token: write` only for deployment, with narrowly scoped reads for the final
+check. Run trusted checks and the pinned deploy action there, with no build,
+dependency installation or execution of the Pages artifact.
+See [rerun semantics](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+
+**Downgrade floor and publication boundary.** Require the selected tag to be at
+least the last successfully deployed verified stable tag. Require the same
+release identity for equal versions. This covers loss of inventory entries
+through deletion, reclassification or incomplete visibility between runs.
+Use authoritative GitHub deployment evidence bound to the successful artifact's
+recorded tuple. Evaluate joining the active successful Pages deployment to its
+native Actions run and successful deployment job identity, with the tuple
+bound to that attempt. A job name derived from verified outputs can bind
+the tuple independently of an editable summary. Never infer the deployed CSS tag from the workflow SHA, a
+summary alone or a cached public page. Establish a reviewed bootstrap from
+existing Pages evidence. Loss or ambiguity of the last-success record blocks
+automated publication. Confirm the lookup, retention and minimum read scopes
+in T10.5 before enabling deployment. GitHub does not offer a
+transaction across Git, Releases and Pages, so a change can occur between the
+last read and Pages accepting the request. Keep the final check adjacent to
+publication. A fresher qualifying event can reconcile after the active
+deployment completes. If Pages acceptance times out or is ambiguous, inspect
+the actual deployment status before retrying with a fresh dispatch.
+
+**Legacy cutover.** Keep the new production path disabled during qualification.
+Before enabling it, obtain separate maintainer authorization to restrict the existing Pages environment to protected `main`
+and verify native enforcement. Quiesce legacy deploy-capable runs without
+interrupting an active deployment. Main-ref legacy runs can also retain old
+authority on rerun. Verify that none can start or rerun, including by waiting
+out the eligible rerun window if necessary. A pre-cutover tag's immutable
+workflow may never relay a publication, so diagnose that gap and use fresh
+manual recovery. Preserve the release-run evidence and tag rules.
+See [environment ref restrictions](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags).
+
+### Acceptance cases
+
+| Area | Positive evidence | Negative evidence |
+| --- | --- | --- |
+| Selection | Unordered, paginated inventory selects `v1.10.0` over `v1.9.9`, regardless of publication order or Latest label; large version components compare exactly. | Drafts, prereleases and tag-only entries never select. No stable release, incomplete inventory or a failed maximum blocks delivery even with an older valid release. |
+| Triggers and actor | Docs-only and mixed pushes on main request deployment without awaiting framework CI. Authorized stable publication and fresh main recovery reconcile to the same current inputs. | CSS/test/CI-only, PR and non-main pushes, drafts and prereleases cannot deploy. Reject untrusted actor, forged or stale relay evidence, manual overrides and a missed/ambiguous diff as a basis for publication. |
+| Release integrity | Known-good release binds verified bytes to exact tag, commit, release ID, run/attempt and manifest. Independent rebuild matches all three published files. | Bad signature, moved or lightweight tag, wrong ancestry/ID/commit, mutable release, invalid or missing native evidence, wrong manifest, missing/extra/tampered asset, invalid license or differing rebuild blocks deployment. |
+| Site validation | Zola builds under the production project prefix with valid internal links, exact released assets and strict prebuilt browser smoke. Unreleased checkout CSS can differ without leaking into output. | Broken anchor/base path, wrong or extra framework asset, smoke failure/skip, stale output or interrupted validation produces no deployable artifact. |
+| Concurrency and cutover | Overlapping pushes, publications and recovery keep the active publication running. Delayed requests select current inputs and older publications cannot downgrade. | Changed docs, controls or release during validation blocks stale publication. Removed deployed release, unavailable last-success evidence, wrong artifact/attempt, queued overflow, reruns and legacy tag/main execution cannot deploy older inputs. |
+| Permissions and outcomes | Read-only verification/build and a separately scoped dispatch/deploy path produce auditable evidence. | Denied environment, missing evidence, network failure or rejected deployment cannot publish unchecked content. An ambiguous Pages result requires status reconciliation. |
+
+Qualify selection, path classification and trust failures with deterministic
+local fixtures. Review hosted evidence for event revision, relay identity,
+queue and environment behavior, stale-input protection and native artifact
+binding. Production exercise and cutover require separate human authorization.

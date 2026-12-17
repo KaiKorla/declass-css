@@ -6,7 +6,9 @@ weight = 40
 +++
 
 Git tags are the sole authority for release versions; no version file or private
-development-package version establishes a release. No release is published here.
+development-package version establishes a release. GitHub lists
+[v1.0.0](https://github.com/KaiKorla/declass-css/releases/tag/v1.0.0) as published
+and immutable at `aceba48`.
 The maintainer has authorized the MIT License in LICENSE. Human maintainers own acceptance and must
 authorize publication separately. Agents must not independently publish releases.
 
@@ -25,9 +27,10 @@ also authorizes delivery of that tag's documentation, including for prereleases.
 The first supported tag must already contain these workflows and helpers.
 
 The 60 Linux visual references are [approved for redistribution](@/development/visual-reference-approval.md).
-The first release remains subject to exact-candidate extended validation,
+Publication records release status. Exact-candidate extended validation,
 contribution and fixture rights confirmation, native-browser and accessibility
-qualification, and explicit human authorization. See the
+qualification, and explicit human authorization remain required by this policy.
+Any manual qualification without reviewed evidence stays open. See the
 [integration matrix](@/development/integration-qualification.md) and
 [licensing inventory](@/development/licensing.md).
 
@@ -149,8 +152,7 @@ Before accepting v1.0.0, maintainers must explicitly settle the stable public AP
 and versioning commitment, including token names/defaults, theme attributes and
 inheritance, loading/layer behavior and documented HTML/browser compatibility.
 The existing below-1.0 policy does not by itself establish that commitment.
-An initial `v1.0.0-rc.1` is the target once the existing release gates
-are satisfied; prerelease naming does not waive licensing, strict automated checks,
+Prerelease naming does not waive licensing, strict automated checks,
 human-approved references or manual acceptance requirements.
 
 An eventual minimal release contains the reviewed `declass.css` and
@@ -252,6 +254,12 @@ its MIT `LICENSE`. Browser support for native interactions and pagination
 varies. Consult the [compatibility guide](@/compatibility.md) for documented limits.
 
 ## Documentation delivery and redeployment
+
+This section describes the active workflow. The
+[T10 target](@/development/architecture.md#t10-documentation-deployment-architecture)
+keeps the existing CSS release authorization and checks. After authorized
+cutover, Pages builds from protected main with the highest verified stable
+release assets. Recovery will use a fresh main dispatch without a tag input.
 
 **Documentation delivery** starts on the `release.published` event. For recovery,
 dispatch it from `main` with only the published tag. Both paths use the same

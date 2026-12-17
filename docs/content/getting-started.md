@@ -35,8 +35,10 @@ Consumers need no package installation, runtime JavaScript or compilation.
 </html>
 ```
 
-The project is preparing its first release. Maintainers can generate both sheets
-from a checkout with locked development dependencies:
+Download the standalone CSS and LICENSE from the
+[stable release](https://github.com/KaiKorla/declass-css/releases/tag/v1.0.0).
+Maintainers can also generate both sheets from a checkout with locked
+development dependencies.
 
 ```sh
 npm ci
