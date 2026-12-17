@@ -14,6 +14,14 @@ const workflow = '.github/workflows/docs.yml';
 const mainRef = 'refs/heads/main';
 const productionEnvironment = 'documentation-production';
 const workflowBot = 'github-actions[bot]';
+const cutoverFailure = {
+  repository: 'KaiKorla/declass-css',
+  commit: 'b86364d68cce652810789aad78903c9074751152',
+  deployment: '8640566656',
+  status: 25132289370,
+  run: '50117315520',
+  job: '154531065524',
+};
 const sha = /^[a-f0-9]{40}$/;
 const sha256 = /^[a-f0-9]{64}$/;
 const numericId = /^[1-9][0-9]*$/;
@@ -185,13 +193,33 @@ export function assertDeploymentFloor(selected: { tag: string; releaseId: string
   assert(order > 0 || (order === 0 && selected.releaseId === floor.releaseId), 'Stable deployment would downgrade or change the same tag identity');
 }
 
+function assertCutoverStoppedBeforeUpload(job: Record<string, unknown>, run: Record<string, unknown>) {
+  assert(run.event === 'push' && run.status === 'completed' && run.conclusion === 'failure'
+    && job.name === 'Deploy stable v1.0.0 / 485305451 / artifact 17145107314',
+  'Missing failed T10.6 cutover run evidence');
+  assert(Array.isArray(job.steps), 'Missing T10.6 cutover step evidence');
+  const steps = job.steps.map(object);
+  for (const [number, name, conclusion] of [
+    [6, 'Revalidate deployment inputs before upload', 'failure'],
+    [7, 'Upload only the prebuilt static site', 'skipped'],
+    [8, 'Verify the deployed site and CSS before reporting success', 'skipped'],
+  ] as const) {
+    const matches = steps.filter(step => step.name === name || step.number === number);
+    assert(matches.length === 1 && matches[0]?.number === number && matches[0].name === name
+      && matches[0].status === 'completed' && matches[0].conclusion === conclusion,
+    'T10.6 cutover step evidence does not prove that the run stopped before upload');
+  }
+}
+
 export async function verifyDeploymentHistory(api: API, env: NodeJS.ProcessEnv, release: Pick<Release, 'tag' | 'releaseId'>) {
   assertDeploymentFloor(release, required(env, 'DOCS_DEPLOYMENT_BASELINE'));
   const currentRun = required(env, 'GITHUB_RUN_ID');
-  const deployments = await api.json<unknown>(`/deployments?environment=${productionEnvironment}&per_page=2`);
-  assert(Array.isArray(deployments) && deployments.length > 0 && deployments.length <= 2, 'Missing native production deployment history');
+  // A third record rules out recovery. Normal deployments still use the latest prior record.
+  const deployments = await api.json<unknown>(`/deployments?environment=${productionEnvironment}&per_page=3`);
+  assert(Array.isArray(deployments) && deployments.length > 0 && deployments.length <= 3, 'Missing native production deployment history');
+  assert(api.repository !== cutoverFailure.repository || deployments.length > 1, 'Missing retained T10.6 deployment record');
   const seen = new Set<string>();
-  for (const [index, raw] of deployments.entries()) {
+  for (const [index, raw] of deployments.slice(0, 2).entries()) {
     const deployment = object(raw);
     assert.equal(deployment.environment, productionEnvironment);
     const deploymentId = id(deployment.id);
@@ -210,22 +238,32 @@ export async function verifyDeploymentHistory(api: API, env: NodeJS.ProcessEnv, 
         'Cannot identify the active production deployment');
       continue;
     }
-    assert(runId !== currentRun && status.state === 'success', 'Previous production outcome requires maintainer reconciliation');
+    const recovery = status.state === 'failure';
+    assert(runId !== currentRun && (status.state === 'success' || (
+      recovery && api.repository === cutoverFailure.repository && deployments.length === 2
+      && deploymentId === cutoverFailure.deployment && deployment.sha === cutoverFailure.commit
+      && deployment.ref === 'main' && env.GITHUB_SHA !== cutoverFailure.commit
+      && status.id === cutoverFailure.status && runId === cutoverFailure.run && jobId === cutoverFailure.job
+    )), 'Previous production outcome requires maintainer reconciliation');
     const job = object(await api.json(`/actions/jobs/${jobId}`));
     const run = object(await api.json(`/actions/runs/${runId}/attempts/1`));
     assert(id(job.id) === jobId && id(job.run_id) === runId && job.run_attempt === 1 && job.status === 'completed'
-      && job.conclusion === 'success' && job.head_sha === deployment.sha && run.head_sha === deployment.sha
+      && job.conclusion === status.state && job.head_sha === deployment.sha && run.head_sha === deployment.sha
       && id(run.id) === runId && run.run_attempt === 1 && run.head_branch === 'main'
       && (run.event === 'push' || run.event === 'workflow_dispatch')
       && (run.path === workflow || run.path === `${workflow}@refs/heads/main`)
       && object(run.head_repository).full_name === api.repository, 'Previous deployment lacks trusted workflow evidence');
+    if (recovery) {
+      assertCutoverStoppedBeforeUpload(job, run);
+      break;
+    }
     const previous = /^Deploy stable (v[^ /]+) \/ ([1-9][0-9]*) \/ artifact ([1-9][0-9]*)$/.exec(String(job.name));
     assert(previous, 'Previous deployment lacks its release and artifact identity');
     assertDeploymentFloor(release, `${previous[1]}/${previous[2]}`);
     return;
   }
   const cutover = env.DOCS_BOOTSTRAP_COMMIT ?? '';
-  assert(sha.test(cutover) && env.GITHUB_EVENT_NAME === 'push'
+  assert(sha.test(cutover) && env.GITHUB_EVENT_NAME === 'push' && env.GITHUB_RUN_ATTEMPT === '1'
     && env.GITHUB_SHA === cutover && env.DOCS_COMMIT === cutover,
   'First production deployment requires the designated T10.6 cutover push and artifact');
 }

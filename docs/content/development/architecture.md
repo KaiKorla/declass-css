@@ -388,9 +388,12 @@ and consider the expected site digest in a validated, durable record; GitHub
 workflow SHA and a cached public page alone cannot establish the live CSS
 version. Establish the initial floor from existing Pages evidence. For the first
 Azure deployment, require the exact signed T10.6 cutover push and a docs artifact
-from that commit, with no preceding production record. Subsequent deployments
-require the preceding successful record. Missing or ambiguous evidence blocks
-automated publication. Confirm lookup, retention and minimum read scopes
+from that commit. Bootstrap normally requires no preceding production record.
+For declass-css, the [T10.6 recovery check](@/development/releasing.md#recovery-during-cutover)
+requires the retained first attempt as the sole prior record and native proof
+that it stopped before upload. Subsequent deployments require the preceding
+successful record. Missing or ambiguous evidence blocks automated publication.
+Confirm lookup, retention and minimum read scopes
 during T10.5. Git, Releases and Azure uploads do not share a transaction.
 Keep the final check adjacent to publication. A fresher qualifying event can
 reconcile after the active deployment completes.

@@ -303,8 +303,8 @@ validation available.
 
 ### Configure the production boundary
 
-Use these settings for the Azure production environment. During recovery keep
-the token and bootstrap SHA unset until a new cutover is authorized.
+Use these settings for the Azure production environment. Keep the Azure hold
+in place and leave the bootstrap SHA unset until a new cutover is authorized.
 
 1. In GitHub **Settings → Rules → Rulesets**, create an active branch ruleset
    targeting `main`. Leave the bypass list empty. Enable **Require signed
@@ -363,22 +363,25 @@ the token and bootstrap SHA unset until a new cutover is authorized.
 | `DOCS_DEPLOYMENT_BASELINE` | `documentation-production` environment variable | `v1.0.0/485305451`, verified against the successful native Pages deployment and immutable release at `aceba48`. Keep this minimum across deployments. |
 | `DOCS_BOOTSTRAP_COMMIT` | Temporary `documentation-production` environment variable | Leave unset during T10.5. Before the authorized T10.6 push, set it to the full SHA of the signed cutover commit. This names the first eligible push and its site artifact. Remove it after the first verified upload. |
 
-Set each variable only at its listed scope. Keep the bootstrap variable and
-deployment token unset until the maintainer authorizes cutover.
+Set each variable only at its listed scope. Set the bootstrap variable only
+for an authorized cutover. Verify the environment-scoped token through its
+GitHub secret metadata before pushing.
 
 ### Bootstrap the first automated deployment
 
 1. After T10.6 authorization, sign the reviewed cutover diff as a single commit.
    The landing-page change under `docs/content/` makes its push eligible.
-   Confirm the verified stable release floor and the empty Azure deployment
+   Confirm the verified stable release floor and the expected Azure deployment
    history before setting cutover variables.
 2. Set `DOCS_BOOTSTRAP_COMMIT` to that exact signed commit before pushing.
    Complete the main-only environment configuration and set its app-scoped
    token. Push the commit as a fast-forward to protected `main` and let the
    workflow build, validate and publish automatically.
-3. For the first upload, the only GitHub production deployment record must be
-   the current in-progress job. The triggering event must be the cutover push,
-   and its SHA and validated docs SHA must both match `DOCS_BOOTSTRAP_COMMIT`.
+3. For the first upload, GitHub production history must contain the current
+   in-progress job and, for this repository, the exact failed record described
+   in [cutover recovery](#recovery-during-cutover). The triggering event must be
+   the first attempt of the cutover push, and its SHA and validated docs SHA
+   must both match `DOCS_BOOTSTRAP_COMMIT`.
    The selected release still has to meet the configured floor. Stable-release
    relays, a manual dispatch or a newer revision cannot take the bootstrap path.
 4. After the first verified upload, retain the native successful deployment
@@ -572,7 +575,8 @@ and record the resolved image when the authorized job prepares it.
 1. Obtain explicit authorization to publish. Confirm protected `main`, the exact
    Actions allowlist pin, the main-only `documentation-production` environment,
    the canonical URL and the v1.0.0 deployment floor `v1.0.0/485305451`.
-   Confirm that the Azure environment has no deployment history and the current
+   Confirm that the Azure environment retains only the known failed record.
+   Verify that the current
    [legacy Pages deployment](https://github.com/KaiKorla/declass-css/deployments/activity_log?environments_filter=github-pages)
    is available. The reviewed diff activates only the Azure job, with legacy
    workflows and settings retained.
@@ -613,25 +617,20 @@ Azure reports `WaitingForDeployment`. Both Azure origins still serve the same
 default landing page and return 404 for the guide, both release stylesheets
 and LICENSE. Pages remains available.
 
-1. Review and sign the hold change, then fast-forward protected `main` when
-   authorized. Leave the token and bootstrap SHA unset. Until the hold is
-   published, avoid documentation pushes, stable publications and documentation
-   dispatches. Those events can create more failed environment records under
-   the active workflow revision.
+1. Keep the Azure hold published at `e6fcce6` in place during review. The
+   environment-scoped token is present according to GitHub secret metadata.
+   Leave the bootstrap SHA unset until an authorized recovery push is ready.
 2. Retain the failed native deployment, status, run, job and artifact evidence.
-   The existing guard requires either an empty prior history or a previous
-   verified success. Setting the missing variable alone cannot recover this
-   attempt. Reruns and dispatches cannot bootstrap. Preserve the environment
-   and its history.
-3. Before lifting the hold, review a one-time recovery check for this exact
-   failed deployment. It would require exactly the current in-progress record
-   and deployment `8640566656`, linked to the known first-attempt main push and
-   job for `b86364d`. Check the completed job's failure at freshness and skipped
-   upload and live verification steps through the native API. Missing evidence,
-   an additional record, or any mismatch must block recovery. Continue to require
-   a new designated signed push, a newly verified artifact, the release floor
-   and all final freshness checks. A later deployment must use the previous
-   verified success under the normal guard.
+   Setting the missing variable alone cannot recover this attempt. Reruns and
+   dispatches cannot bootstrap. Preserve the environment and its history.
+3. The one-time recovery check requires exactly the current in-progress record
+   and deployment `8640566656`, with native failure status `25132289370` linked
+   to the known first-attempt main push and job for `b86364d`. The native API
+   must show that freshness failed and that upload and live verification were
+   skipped. Missing evidence, an additional record, or a mismatch blocks
+   recovery. The recovery push still requires a new designated signed commit,
+   a newly verified artifact, the release floor and all final freshness checks.
+   Later deployments use the preceding verified success under the normal guard.
 4. After the recovery check is approved and tested, prepare a single signed
    recovery commit that removes the hold and changes rendered documentation.
    Follow the [cutover checklist](#t10-6-cutover-checklist) with the new full SHA.
