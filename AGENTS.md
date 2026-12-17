@@ -29,6 +29,20 @@ own architecture, security, licensing, code acceptance and releases.
   `lightningcss-cli@1.33.0` development dependency to bundle and minify the native entry
   point. Outputs belong in ignored `build/`; do not commit generated stylesheets.
 
+## Maintain the backlog
+
+- Read [BACKLOG.md](BACKLOG.md) before starting roadmap work. Use its stable task
+  IDs, priorities, scope and acceptance criteria; do not start a later milestone
+  before its prerequisites are met.
+- Update the backlog as part of the relevant authorized task if scope, status,
+  dependencies or release gates change. Record concise outcomes and remaining
+  work; keep detailed evidence in the engineering guides, Git history and Actions.
+- Distinguish implemented, validated and maintainer-accepted work. Do not close
+  a release gate, change priorities or invent an accepted status without evidence
+  and the required human decision. The backlog never authorizes releases.
+- Keep the root backlog in English. It is the roadmap, not a second version
+  authority or a replacement for the existing architecture and release policies.
+
 ## Validate and document
 
 - Use Playwright Test and strict TypeScript for automated validation; retain existing
