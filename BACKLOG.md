@@ -122,7 +122,9 @@ Reference: [release lifecycle](docs/content/development/releasing.md).
 **Status:** v1.0.0 publication prerequisite met. The maintainer approved the
 T10.1 architecture and accepted T10.2 and T10.3. The maintainer confirmed
 Azure Static Web Apps in A05. T10.4 is implemented with a hard-disabled Azure
-upload job and awaits review. T10.5–T10.6 remain pending.
+upload job. The maintainer reviewed T10.4 and reports the SWA resource and
+custom domain are provisioned. T10.5 has read-only qualification evidence
+and open hosted blockers. T10.6 remains pending.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Build documentation from protected `main` using exclusively the
@@ -130,9 +132,10 @@ highest verified stable release's framework CSS and license. Migrate the
 production site to Azure Static Web Apps (`Microsoft.Web/staticSites`),
 preferably on the Free plan. Deploy only validated Zola output with
 `skip_app_build: true` through the existing GitHub Actions architecture.
-The production base URL remains configurable and custom domain selection is
-pending. GitHub remains the authority for source, releases,
-validation and provenance. A website-input push to `main`, stable publication
+The production base URL remains configurable. The provisioned custom domain
+passed DNS and HTTPS reachability checks. Confirm the canonical URL before
+publication. GitHub remains the authority for source, releases, validation
+and provenance. A website-input push to `main`, stable publication
 or fresh manual recovery can request deployment. A CSS-only, test-only or
 CI/CD-only change, tag/draft creation, or prerelease publication cannot deploy
 the production site. Mixed pushes with website inputs qualify.
@@ -143,13 +146,50 @@ the production site. Mixed pushes with website inputs qualify.
 | T10.2 | Stable release selection and verification | Accepted. The read-only verifier selects the numeric maximum from the complete inventory and returns verified bytes and manifest evidence. |
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
 | T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
-| T10.5 | Qualify deployment behavior | T10.4. Exercise positive, negative, race and platform cases with fixtures and separately authorized hosted evidence. Qualify native queue and relay behavior, artifact metadata, Static Web Apps authentication and client image, interrupted deployments, stale-file handling, caching, recovery, live verification and the monotonic deployment record. Keep the production upload disabled. |
-| T10.6 | Maintainer-approved cutover and handoff | T10.5 evidence and explicit authorization for Azure and GitHub settings and production deployment. Verify the Static Web Apps site and recorded inputs, retire legacy delivery paths when authorized, and synchronize operating guides. Custom domain selection remains a separate maintainer decision. |
+| T10.5 | Qualify deployment behavior | Read-only checks confirmed a hosted startup failure caused by the Actions allowlist, absent effective main protection, and an unconfigured production environment. An exact-source production build passed locally and MCR served the SWA client by digest. Resolve the blockers and qualify native queue, relay, artifact and deployment evidence. Keep the production upload disabled. |
+| T10.6 | Maintainer-approved cutover and handoff | T10.5 evidence and explicit authorization for Azure and GitHub settings and production deployment. Verify the Static Web Apps site and recorded inputs, retire legacy delivery paths when authorized, and synchronize operating guides. Confirm the canonical URL, verify both HTTPS endpoints and obtain maintainer approval for the deploy client and upload. |
 
 The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
 owns deployment policy and acceptance cases. Current published-tag delivery
 through GitHub Pages continues until authorized cutover. Existing CSS release
 gates and manual qualification remain in force.
+
+## After T10 — technical milestones
+
+### T11 — CI/CD execution scope optimization
+
+**Status:** Planned after T10. Begin with a workflow and dependency analysis.
+
+- Map existing events, path filters, job dependencies and required check names.
+  Avoid framework CI and site deployment work for Markdown changes confined to
+  repository guides. Classify rendered documentation and test or control changes
+  by their actual effects.
+- Propose targeted validation and reuse an existing checked documentation
+  artifact or result where that proves the same inputs and assertions. Remove
+  duplicate work only where the validation coverage is equivalent.
+- Prefer native GitHub Actions functionality and the existing workflows.
+  Mixed changes receive the union of applicable checks. Ambiguous diffs or
+  incomplete classification retain the broader validation path.
+- Preserve mandatory full release validation, stable required status checks
+  and security controls. Validate representative repository-only, docs-only,
+  framework, tooling and mixed changes before acceptance.
+
+### T12 — Tooling and complexity audit
+
+**Status:** Planned after T10. Review the inventory and proposed changes
+before implementing simplifications.
+
+- Inventory custom scripts, especially `tools/*.mts`. Record each script's
+  purpose, callers, dependencies, security relevance and reason for keeping it.
+- Compare native GitHub Actions, GitHub CLI and standard tooling. Identify
+  redundant, obsolete and unnecessarily complex code and propose replacements
+  with trade-offs and a migration sequence.
+- Evaluate native GitHub release attestation verification and investigate the
+  long-term availability of native runs, attempts, artifacts and other release
+  provenance evidence. Identify which guarantees existing helpers provide and
+  what evidence an alternative would need to retain.
+- Preserve release security, local usability and testability. Submit proposed
+  simplifications for maintainer review before changing tools or policies.
 
 ## Later milestones
 
