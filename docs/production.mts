@@ -29,7 +29,7 @@ async function treeFiles(directory: string): Promise<string[]> {
   }))).flat();
 }
 
-async function siteDigest(site: string) {
+export async function siteDigest(site: string) {
   const files = (await treeFiles(site)).sort();
   const records = await Promise.all(files.map(async file => {
     const path = relative(site, file).split(sep).join('/');

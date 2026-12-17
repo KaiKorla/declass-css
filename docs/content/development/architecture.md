@@ -328,8 +328,8 @@ See [path filter behavior](https://docs.github.com/en/actions/reference/workflow
 6. Retain the validated, hosting-independent static directory and its evidence.
    Record the docs SHA, CSS tag/commit/release ID and tag object, release
    run/attempt, manifest SHA-256, Zola version and site digest. Display the
-   verified CSS tag in the site footer. A later Actions workflow will bind
-   the complete artifact to the current run and attempt.
+   verified CSS tag in the site footer. The documentation workflow binds the
+   complete artifact to the current run and attempt.
 
 ### A04 — Serialize, revalidate and cut over
 
@@ -416,10 +416,10 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   In T10.4, evaluate the strongest supported Static Web Apps deployment
   authentication for that environment and plan. Prefer short-lived credentials
   and narrowly scoped permissions. Qualify the selected mechanism before enabling
-  production and keep credential access in the deployment job. If a persistent
-  deployment token is required, bring that decision to the maintainer before
-  enabling production.
-  [Deployment authorization](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration#security)
+  production and keep credential access in the deployment job. T10.4 uses the
+  app-scoped deployment token supported for deployment source Other. The Azure
+  job remains hard-disabled pending maintainer review of authentication and image
+  integrity at cutover. See the [setup and qualification guide](@/development/releasing.md#azure-static-web-apps-qualification-and-setup).
 - Qualify the service's behavior for interrupted or ambiguous deployments, stale
   files and caching. Verify live canonical URLs, entry and error pages, MIME
   types, CSS and LICENSE hashes, and the expected file inventory before recording

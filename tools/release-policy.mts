@@ -65,14 +65,15 @@ export function parseReleaseTag(tag: string): ReleaseTag {
   return { tag, prerelease: prerelease !== undefined };
 }
 
-function higherStableVersion(tag: string, current: string): boolean {
+export function compareStableVersions(tag: string, current: string): number {
+  assert(!parseReleaseTag(tag).prerelease && !parseReleaseTag(current).prerelease, 'Expected stable release tags');
   const currentParts = current.slice(1).split('.');
   for (const [index, part] of tag.slice(1).split('.').entries()) {
     const candidate = BigInt(part);
     const incumbent = BigInt(currentParts[index]!);
-    if (candidate !== incumbent) return candidate > incumbent;
+    if (candidate !== incumbent) return candidate > incumbent ? 1 : -1;
   }
-  return false;
+  return 0;
 }
 
 export async function selectHighestStableRelease(inventory: AsyncIterable<unknown> | Iterable<unknown>): Promise<StableReleaseSelection> {
@@ -95,7 +96,7 @@ export async function selectHighestStableRelease(inventory: AsyncIterable<unknow
     if (prerelease) continue;
 
     assert(typeof release.target_commitish === 'string', `Missing target commit for stable release ${tag}`);
-    if (!highest || higherStableVersion(tag, highest.tag)) {
+    if (!highest || compareStableVersions(tag, highest.tag) > 0) {
       highest = { id: release.id, tag, commit: release.target_commitish };
     }
   }

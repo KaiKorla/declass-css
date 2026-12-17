@@ -293,6 +293,109 @@ site without committing HTML or CSS. The configured project URL is
 publication; a future custom domain can override Zola's base URL. No separate docs
 version source is introduced.
 
+## Azure Static Web Apps qualification and setup
+
+T10.4 adds the production artifact path to `docs.yml` alongside the existing
+Pages jobs. The Azure job has a literal false condition. Configuration alone
+cannot enable it. T10.6 requires a separately authorized workflow change
+after hosted qualification and maintainer review. Keep the existing Pages jobs
+and settings during qualification.
+
+### Configure the production boundary
+
+1. After separate authorization, create an Azure Static Web App
+   (`Microsoft.Web/staticSites`) using the **Free** plan and **Other** deployment
+   source. Set the deployment authorization policy to the deployment token
+   option. Record the native HTTPS hostname. The deployment has no API, Azure
+   Functions, Storage Account or Azure Front Door. The custom domain remains
+   a separate decision.
+   [GitHub deployment source requirements](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/azure-static-web-app#prerequisites)
+2. Protect `main` under the existing repository rules. Create the GitHub
+   environment `documentation-production` with selected deployment branches
+   restricted to `main` and no deployment tags. Preserve maintainer review
+   and use the environment protection controls required for cutover. Allow the
+   reviewed, commit-pinned actions under the repository's Actions policy.
+   [Environment branch restrictions](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags)
+3. Put the dedicated SWA resource's upload token in the
+   `documentation-production` **environment secret**
+   `AZURE_STATIC_WEB_APPS_API_TOKEN`. Use the resource's **Manage deployment
+   token** control to obtain or rotate it. Scope it to the deployment action.
+   Keep the token out of repository-wide secrets, verification, release relay,
+   build steps and diagnostics.
+   [Deployment token management](https://learn.microsoft.com/en-us/azure/static-web-apps/deployment-token-management)
+
+| Setting | Scope | Purpose |
+| --- | --- | --- |
+| `DOCS_BASE_URL` | GitHub repository variable | Exact HTTPS production base URL passed to Zola. Initial deployment uses the native SWA URL. The build supports subpaths, but the SWA upload gate requires a root URL until subpath routing is qualified. |
+| `DOCS_SWA_URL` | `documentation-production` environment variable | Exact native HTTPS root endpoint with an `azurestaticapps.net` hostname. The reported Azure URL must match it. |
+| `DOCS_DEPLOYMENT_BASELINE` | `documentation-production` environment variable | Maintainer-reviewed minimum CSS identity in `vMAJOR.MINOR.PATCH/RELEASE_ID` form, established using existing deployment evidence at cutover. Keep it across deployments. |
+| `DOCS_BOOTSTRAP_RUN_ID` | `documentation-production` environment variable | Exact native Actions run ID authorized for the first upload when no earlier native Azure deployment record exists. Set it for the designated first run and remove it after bootstrap. |
+
+The read-only build uses the built-in token with `contents: read` and
+`actions: read`. Only the isolated relay job receives `actions: write` to
+dispatch this same workflow from `main`. The Azure job uses `contents: read`,
+`actions: read` and `deployments: read` to recheck inputs. GitHub records the
+environment deployment status natively. The SWA action receives the environment
+secret and has no PR-comment token or OIDC permission.
+
+### Authentication and client image
+
+GitHub documents the app-specific deployment token for provisioning source
+**Other**. Microsoft documents a GitHub identity token option for GitHub-linked
+deployments, but its official action example still supplies the SWA deployment
+token, which the pinned action marks as required. The reviewed documentation
+does not establish an OIDC-only upload for **Other** with this action. T10.4
+implements the supported resource token path. The maintainer reviews persistent
+token use before enabling production.
+[Microsoft authentication configuration](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration?tabs=identity#security)
+· [Pinned Azure action inputs](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/action.yml)
+
+The verified action commit `4d27395796ac319302594769cfe812bd207490b1` uses
+`mcr.microsoft.com/appsvc/staticappsclient:stable` in its Dockerfile. Registry
+headers and the fetched manifest bytes agreed on
+`sha256:c54976d8ae2afd77b24cb0bef15e7a24fc01ccc0b6ee2e2cfa0691e4a24518fd`
+during T10.4 review. That is an observation of a mutable tag. The official
+action has no input for overriding the base image digest, and the commit pin
+does not authenticate future image contents. Review the image actually resolved
+by the runner, its available provenance, and acceptance of this residual trust
+before enabling the Azure job. Keep the literal hold in place until T10.6.
+[Pinned Azure Dockerfile](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/Dockerfile)
+
+### Operate and verify delivery
+
+- Eligible main pushes use the native path filter and the exact push diff. Stable
+  publication creates a read-only notification tied to the verified release and
+  dispatches this same workflow from main. The receiver checks the GitHub bot,
+  native release run, actors, immutable metadata and successful notification job.
+  Legacy tag-based Pages recovery uses the optional `tag` field. For the Azure
+  production path, dispatch from `main` with both inputs empty. Start a fresh run
+  after a stale or failed attempt. Old tags may carry the legacy workflow only.
+- After serialization, the production build captures the main SHA and publishes
+  the T10.3 artifact named `documentation-<run-id>-<attempt>`. The upload
+  and provenance digests bind that artifact to the current run. After the
+  environment gate, verify the download, site and manifest, recheck protected
+  main and the selected stable release, and compare with the previous native
+  deployment bound to the successful job and artifact identity. Missing or
+  ambiguous previous evidence blocks upload. Use hosted qualification to
+  confirm that the deployment status's native job link is present before relying
+  on it.
+- SWA receives only `site/` with `skip_app_build: true`, an empty output
+  location, and no API. After upload, require the Azure response to identify the
+  configured native endpoint. Probe the public home and Getting started pages,
+  both standalone CSS files, site CSS and release LICENSE. The job retries
+  read-only probes for propagation and fails if HTTP status, applicable MIME
+  type or expected bytes differ. Review stale files, error routing, caching and
+  recovery in T10.5 before cutover.
+- An upload failure or a failed public probe can leave Azure's actual state
+  uncertain. Inspect native run and deployment evidence and the live endpoints
+  before any retry. The workflow does not replay the upload or mark the run
+  successful on an ambiguous result. Reconcile the previous native status
+  under maintainer review before a fresh deployment can pass the history check.
+
+Run the fixture tests with
+`npm exec -- playwright test test/static/docs-deployment.spec.ts test/static/workflows.spec.ts --project=static`.
+Local results cannot qualify deployed Azure behavior.
+
 ## Maintainer GitHub setup
 
 Apply these settings with explicit maintainer authorization.

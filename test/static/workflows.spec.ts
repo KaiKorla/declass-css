@@ -31,14 +31,14 @@ test('only a successful extended matrix can emit release evidence for a tag', ({
   expect(gate({ GITHUB_REF_TYPE: 'branch', PROFILE: 'functional', VISUAL: 'skipped' }).status).toBe(0);
 });
 
-test('release writes and Pages deployment depend on their respective verification jobs', () => {
+test('release writes and production deployment depend on their respective verification jobs', () => {
   const ci = workflow('ci');
   const release = workflow('release');
   const docs = workflow('docs');
   for (const source of [ci, release, docs]) {
     expect(source).not.toContain('continue-on-error');
     for (const [, action] of source.matchAll(/uses: (\S+)/g)) {
-      if (!action!.startsWith('./')) expect(action).toMatch(/^actions\/[\w-]+@[0-9a-f]{40}$/);
+      if (!action!.startsWith('./')) expect(action).toMatch(/^(?:actions\/[\w-]+|Azure\/static-web-apps-deploy)@[0-9a-f]{40}$/);
     }
   }
   expect(ci).toContain('run: sh tools/validation-gates.sh');
@@ -51,12 +51,31 @@ test('release writes and Pages deployment depend on their respective verificatio
   expect(draft).toContain('run: node tools/draft-release.mts');
   expect(docs).toContain('types: [published]');
   expect(docs).not.toMatch(/workflow_call|contents: write/);
-  const [build, deploy] = docs.split('\n  deploy:');
+  const [build, afterBuild] = docs.split('\n  deploy:');
+  const [deploy] = afterBuild!.split('\n  stable-notification:');
   expect(build).not.toContain(': write');
   expect(build).toContain('needs: verify');
   expect(build).toMatch(/verify-release\.mts verify[\s\S]*verify-release\.mts compare[\s\S]*upload-pages-artifact@/);
   expect(deploy).toContain('needs: [verify, build]');
   expect(deploy).not.toContain('always()');
+});
+
+test('production documentation is serialized, separated from legacy Pages and hard-disabled until cutover', () => {
+  const docs = workflow('docs');
+  expect(docs).toMatch(/push:\s+branches: \[main\][\s\S]*docs\/content\/\*\*[\s\S]*!docs\/static\/assets\/\*\*/);
+  expect(docs).toMatch(/cancel-in-progress: false\s+queue: max/);
+  expect(docs).toMatch(/relay:\s+name:[^\n]+\s+if:[^\n]+run_attempt == 1\s+needs: stable-notification[\s\S]*actions: write[\s\S]*gh workflow run docs\.yml --repo "\$GITHUB_REPOSITORY" --ref main/);
+  expect(docs).not.toContain('pull_request');
+  const [build, deploy] = docs.split('\n  deploy-azure:');
+  expect(build).toMatch(/node tools\/docs-deployment\.mts authorize[\s\S]*npm run docs:build:production[\s\S]*node tools\/docs-deployment\.mts capture[\s\S]*actions\/upload-artifact@/);
+  expect(build).not.toContain('secrets.AZURE_STATIC_WEB_APPS_API_TOKEN');
+  expect(deploy).toMatch(/if: \$\{\{ false && github\.ref == 'refs\/heads\/main'/);
+  expect(deploy).toContain('needs: production-build');
+  expect(deploy).toContain('name: documentation-production');
+  expect(deploy).not.toMatch(/: write|id-token|repo_token|always\(\)|npm ci/);
+  expect(deploy).toMatch(/artifact-ids: \$\{\{ needs\.production-build\.outputs\.artifact_id \}\}[\s\S]*digest-mismatch: error[\s\S]*node tools\/docs-deployment\.mts freshness[\s\S]*Azure\/static-web-apps-deploy@[0-9a-f]{40}[\s\S]*skip_app_build: true[\s\S]*node control\/tools\/docs-deployment\.mts live/);
+  expect(deploy).toContain('app_location: candidate/site');
+  expect(deploy).toContain('api_location: \'\'');
 });
 
 test('public CI can share only the distribution and allowlisted documentation', () => {

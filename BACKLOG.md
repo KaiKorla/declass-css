@@ -120,9 +120,9 @@ Reference: [release lifecycle](docs/content/development/releasing.md).
 ### T10 — Documentation Lifecycle Decoupling
 
 **Status:** v1.0.0 publication prerequisite met. The maintainer approved the
-T10.1 architecture and accepted T10.2. T10.3 implements the hosting-independent
-production build and is pending maintainer review. The maintainer confirmed
-Azure Static Web Apps in A05. T10.4–T10.6 remain pending.
+T10.1 architecture and accepted T10.2 and T10.3. The maintainer confirmed
+Azure Static Web Apps in A05. T10.4 is implemented with a hard-disabled Azure
+upload job and awaits review. T10.5–T10.6 remain pending.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Build documentation from protected `main` using exclusively the
@@ -141,9 +141,9 @@ the production site. Mixed pushes with website inputs qualify.
 | --- | --- | --- |
 | T10.1 | Technical architecture and deployment policy | Approved. Documented A01–A05, trust boundaries, platform limits, trigger behavior, verification and acceptance cases. |
 | T10.2 | Stable release selection and verification | Accepted. The read-only verifier selects the numeric maximum from the complete inventory and returns verified bytes and manifest evidence. |
-| T10.3 | Separate production documentation build and validation | Implemented and locally validated at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
-| T10.4 | Integrate triggers, serialization and recovery | T10.3 review. Integrate eligible push, stable release handoff and guarded recovery in `docs.yml`. Bind the artifact to the current run, revalidate freshness and design the prebuilt Static Web Apps handoff. Evaluate the strongest supported deployment authentication for the main-only environment. Obtain separate authorization before any Azure changes. |
-| T10.5 | Qualify deployment behavior | T10.4. Exercise positive, negative, race and platform cases with fixtures and separately authorized hosted evidence. Qualify the selected Static Web Apps authentication, interrupted deployments, stale-file handling, caching, recovery, live verification and the monotonic deployment record. |
+| T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
+| T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
+| T10.5 | Qualify deployment behavior | T10.4. Exercise positive, negative, race and platform cases with fixtures and separately authorized hosted evidence. Qualify native queue and relay behavior, artifact metadata, Static Web Apps authentication and client image, interrupted deployments, stale-file handling, caching, recovery, live verification and the monotonic deployment record. Keep the production upload disabled. |
 | T10.6 | Maintainer-approved cutover and handoff | T10.5 evidence and explicit authorization for Azure and GitHub settings and production deployment. Verify the Static Web Apps site and recorded inputs, retire legacy delivery paths when authorized, and synchronize operating guides. Custom domain selection remains a separate maintainer decision. |
 
 The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
