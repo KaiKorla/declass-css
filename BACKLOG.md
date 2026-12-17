@@ -124,8 +124,9 @@ T10.1 architecture and accepted T10.2 and T10.3. The maintainer confirmed
 Azure Static Web Apps in A05. T10.4 is implemented with a hard-disabled Azure
 upload job. The maintainer reviewed T10.4 and reports the SWA resource and
 custom domain are provisioned. T10.5 passed non-deploying hosted production builds and queue checks.
-Positive release relay and live deployment controls still need evidence.
-T10.6 remains pending explicit authorization.
+The protected documentation push at `55f08ef` also passed. Positive release relay
+and live deployment controls still need evidence. The T10.6 cutover diff is
+prepared for maintainer review and explicit production authorization.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Build documentation from protected `main` using exclusively the
@@ -149,8 +150,8 @@ the production site. Mixed pushes with website inputs qualify.
 | T10.2 | Stable release selection and verification | Accepted. The read-only verifier selects the numeric maximum from the complete inventory and returns verified bytes and manifest evidence. |
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
 | T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
-| T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. Positive release relay, deployment-job freshness and native deployment evidence remain open. |
-| T10.6 | Maintainer-approved cutover and handoff | Review T10.5 evidence and authorize production separately. Follow the signed bootstrap, environment token and endpoint verification checklist. Demonstrate native deployment history and retire legacy delivery when authorized. |
+| T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. A protected documentation push also passed. Positive release relay, deployment-job freshness and native deployment evidence remain open. |
+| T10.6 | Maintainer-approved cutover and handoff | Cutover diff prepared; production is held on the published workflow revision pending a separately authorized signed push. Follow the bootstrap, environment token and endpoint verification checklist. Demonstrate native deployment history and retire legacy delivery when authorized. |
 
 The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
 owns deployment policy and acceptance cases. Current published-tag delivery

@@ -295,16 +295,15 @@ version source is introduced.
 
 ## Azure Static Web Apps qualification and setup
 
-T10.4 adds the production artifact path to `docs.yml` alongside the existing
-Pages jobs. The Azure job has a literal false condition. Configuration alone
-cannot enable it. T10.6 requires a separately authorized workflow change
-after hosted qualification and maintainer review. Keep the existing Pages jobs
-and settings during qualification.
+The documentation workflow builds a production artifact and keeps the existing
+Pages jobs. The T10.6 revision enables the Azure job for fresh runs on protected
+main with a validated artifact. The live workflow remains on the hard-disabled
+revision until the maintainer authorizes and pushes the signed cutover commit.
 
 ### Configure the production boundary
 
-Follow these steps after maintainer authorization for the settings. Keep the
-literal Azure upload hold in `docs.yml` through T10.5.
+Use these settings for the Azure production environment. Keep the previously
+published workflow revision in effect until the authorized cutover push.
 
 1. In GitHub **Settings → Rules → Rulesets**, create an active branch ruleset
    targeting `main`. Leave the bypass list empty. Enable **Require signed
@@ -363,16 +362,15 @@ literal Azure upload hold in `docs.yml` through T10.5.
 | `DOCS_DEPLOYMENT_BASELINE` | `documentation-production` environment variable | `v1.0.0/485305451`, verified against the successful native Pages deployment and immutable release at `aceba48`. Keep this minimum across deployments. |
 | `DOCS_BOOTSTRAP_COMMIT` | Temporary `documentation-production` environment variable | Leave unset during T10.5. Before the authorized T10.6 push, set it to the full SHA of the signed cutover commit. This names the first eligible push and its site artifact. Remove it after the first verified upload. |
 
-Set each variable only at its listed scope. During T10.5, inspect those
-settings read-only and keep the Azure hold in place.
+Set each variable only at its listed scope. Keep the bootstrap variable and
+deployment token unset until the maintainer authorizes cutover.
 
 ### Bootstrap the first automated deployment
 
-1. After T10.6 authorization, prepare the signed cutover commit that removes
-   the literal Azure upload hold and includes a real rendered documentation
-   change. The docs input change is needed for the native push path filter to
-   start the workflow. Confirm the verified stable release floor and verify
-   the environment has no Azure deployment history.
+1. After T10.6 authorization, sign the reviewed cutover diff as a single commit.
+   The landing-page change under `docs/content/` makes its push eligible.
+   Confirm the verified stable release floor and the empty Azure deployment
+   history before setting cutover variables.
 2. Set `DOCS_BOOTSTRAP_COMMIT` to that exact signed commit before pushing.
    Complete the main-only environment configuration and set its app-scoped
    token. Push the commit as a fast-forward to protected `main` and let the
@@ -504,14 +502,16 @@ Run the fixture tests with
 
 ### Hosted qualification evidence
 
-The T10.5 runs used the signed documentation commit `b825131` on protected
-`main`. Every run below skipped both the Azure and legacy Pages deployment jobs.
+The T10.5 dispatches used signed commit `b825131` on protected `main`. The
+subsequent push used signed commit `55f08ef`. Every run below skipped both
+the Azure and legacy Pages deployment jobs.
 
 | Run | Observed outcome |
 | --- | --- |
 | [50113388358](https://github.com/KaiKorla/declass-css/actions/runs/50113388358) | Empty-input dispatch passed the production build on GitHub-hosted Ubuntu. Build ran from 17:24:56 to 17:26:11 UTC. Artifact ID `17143458596`. |
 | [50113392525](https://github.com/KaiKorla/declass-css/actions/runs/50113392525) | Overlapping empty-input dispatch remained pending while the first build ran, then passed from 17:26:15 to 17:27:19 UTC. Artifact ID `17142558465`. |
 | [50113514677](https://github.com/KaiKorla/declass-css/actions/runs/50113514677) | A human dispatch with a real historical release run ID remained pending behind both builds. It started at 17:27:22 UTC and failed at authorization because the sender was not the GitHub Actions relay. No artifact was uploaded. |
+| [50114927197](https://github.com/KaiKorla/declass-css/actions/runs/50114927197) | The rendered documentation push at `55f08ef` passed on protected `main` and produced artifact `17144647869`. Independent verification matched its archive digest, v1.0.0 release provenance, canonical URL and five Chromium smoke passes. |
 
 - GitHub accepted all three runs in the production queue and did not replace
   either pending request or interrupt the running build. This covers the tested
@@ -544,9 +544,9 @@ unpublished guide and CSS returned 404, and the live verifier rejected them.
 
 ### Controls remaining to qualify
 
-A qualifying push after protection, and the positive stable publication-to-main
-bot handoff, still need actual event evidence. The hosted rejection test
-qualifies only the relay's human impersonation check. Do not publish a release
+The positive stable publication-to-main bot handoff still needs actual event
+evidence. The hosted rejection test qualifies only the relay's human
+impersonation check. Do not publish a release
 or rerun a legacy deployment to manufacture evidence.
 
 The hard-disabled job could not exercise the production environment at runtime,
@@ -568,34 +568,55 @@ and record the resolved image when the authorized job prepares it.
 
 ### T10.6 cutover checklist
 
-1. Obtain explicit maintainer authorization for the migration. Re-read the main
-   protection, exact Actions allowlist, environment branch policy and variables.
-   Verify the latest stable release and the Pages deployment floor
-   `v1.0.0/485305451`. Confirm that Azure production history is still empty.
+1. Obtain explicit authorization to publish. Confirm protected `main`, the exact
+   Actions allowlist pin, the main-only `documentation-production` environment,
+   the canonical URL and the v1.0.0 deployment floor `v1.0.0/485305451`.
+   Confirm that the Azure environment has no deployment history and the current
+   [legacy Pages deployment](https://github.com/KaiKorla/declass-css/deployments/activity_log?environments_filter=github-pages)
+   is available. The reviewed diff activates only the Azure job, with legacy
+   workflows and settings retained.
 2. Follow the [bootstrap procedure](#bootstrap-the-first-automated-deployment).
-   Prepare the signed cutover commit with a rendered documentation change and
-   removal of the literal Azure hold. Update the hold-specific static assertion
-   in `test/static/workflows.spec.ts` while retaining its main, fresh-attempt,
-   artifact and verification assertions. Confirm the full SHA before setting
-   `DOCS_BOOTSTRAP_COMMIT`. Supply the app token only in
-   `documentation-production` at cutover.
-3. Keep the cutover window clear of competing main updates or stable
-   publications until the first upload is verified. Push the exact signed
-   cutover commit once. Check that the run builds and revalidates its own
-   artifact, records the native in-progress deployment, uploads only `site/`
-   and verifies the live endpoints. Inspect the resolved client image and
-   confirm the success status links to that native run and job.
-4. Independently compare both HTTPS origins with the retained cutover artifact.
-   Check the canonical URL, entry and error routes, CSS MIME types, both
-   released stylesheet hashes and LICENSE bytes. Record caching and stale-file
-   behavior. If the run fails or the result is ambiguous, reconcile live and
-   native deployment state under the [recovery procedure](#token-revocation-and-deployment-recovery)
-   before authorizing a retry.
+   Sign the exact reviewed diff and get its full SHA with
+   `git rev-parse HEAD`. Before pushing, set `DOCS_BOOTSTRAP_COMMIT` to that SHA
+   under **Settings → Environments → documentation-production → Environment
+   variables**. Set `AZURE_STATIC_WEB_APPS_API_TOKEN` only in that environment's
+   secrets. Keep `DOCS_BASE_URL=https://declass.korla.cloud/`,
+   `DOCS_SWA_URL=https://jolly-tree-0d8d47f03.6.azurestaticapps.net/` and the
+   verified baseline unchanged.
+3. Keep the cutover window clear of competing main updates, documentation recovery
+   dispatches and stable publications. Push the exact signed cutover commit to
+   protected `main` once. The native push starts the first deployment. Verify
+   the run revalidates its own artifact, records its native in-progress status,
+   uploads only `site/` and verifies the live endpoints. Observe the resolved
+   client image and confirm the success status links to that native run and job.
+4. Independently download the exact run's artifact by ID and compare the bytes
+   with both HTTPS origins. Check the home page and guide, unknown-route
+   behavior, both stylesheet hashes and MIME types, and the LICENSE bytes.
+   Check the canonical URL, caching and stale-file behavior. Keep the legacy
+   Pages site and workflow enabled during this verification.
 5. After verified success, retain the native deployment record and remove
-   `DOCS_BOOTSTRAP_COMMIT`. Confirm a later qualifying run uses that previous
-   success for its floor. Observe the positive release relay on the next
-   independently authorized stable publication. Retire legacy Pages delivery
-   only with explicit maintainer authorization and update the operating guides.
+   `DOCS_BOOTSTRAP_COMMIT`. Confirm a later qualifying run uses the previous
+   success for its floor. Observe the release relay on the next independently
+   authorized stable publication. Retiring legacy Pages remains a separate
+   maintainer decision.
+
+### Recovery during cutover
+
+- If the cutover job fails or its result is ambiguous, keep Pages available.
+  Pause further Azure attempts with a reviewed signed change that restores
+  the Azure job hold. Inspect the failed job's steps, native deployment status,
+  exact artifact and both public origins before deciding what happened.
+- If the upload step never ran and both origins confirm that Azure is unchanged,
+  retain the failed run and deployment evidence. The first-deployment check
+  still sees any native record created by the failed environment job. A fresh
+  dispatch or rerun cannot bootstrap. Review and authorize any recovery of
+  native history separately before preparing a new signed cutover push and SHA.
+- If Azure may have accepted the upload, independently verify both origins
+  against the validated artifact and reconcile native job evidence. Keep the
+  failed record intact while its outcome is uncertain. Use the
+  [token revocation and deployment recovery procedure](#token-revocation-and-deployment-recovery)
+  if compromise is suspected. Any restored site must use a verified artifact
+  that satisfies the stable release floor.
 
 ## Maintainer GitHub setup
 

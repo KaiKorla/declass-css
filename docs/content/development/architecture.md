@@ -423,8 +423,10 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   production and keep credential access in the deployment job. T10.4 uses the
   app-scoped deployment token supported for deployment source Other. The
   maintainer trusts the official SHA-pinned Microsoft action and accepts the
-  mutable client image. The Azure job remains hard-disabled until explicit
-  T10.6 authorization.
+  mutable client image. The reviewed T10.6 cutover keeps Azure publication
+  contingent on the signed bootstrap push, exact artifact and environment token.
+  The live workflow remains disabled until that cutover revision is authorized
+  and pushed.
   See the [deployment client trust decision](@/development/releasing.md#accepted-deployment-client-trust).
 - Qualify the service's behavior for interrupted or ambiguous deployments, stale
   files and caching. Verify live canonical URLs, entry and error pages, MIME
