@@ -14,6 +14,12 @@ export interface ReleaseTarget extends ReleaseTag {
   tagObject: string;
 }
 
+interface StableReleaseSelection {
+  id: number;
+  tag: string;
+  commit: string;
+}
+
 export interface ResolveReleaseOptions {
   cwd?: string;
   expectedCommit?: string;
@@ -43,6 +49,8 @@ const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const positiveInteger = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+const publicationTimestamp = (value: unknown): boolean =>
+  typeof value === 'string' && value.length > 0 && Number.isFinite(Date.parse(value));
 
 export function parseReleaseTag(tag: string): ReleaseTag {
   assert.equal(typeof tag, 'string', 'Release tag must be a string');
@@ -55,6 +63,44 @@ export function parseReleaseTag(tag: string): ReleaseTag {
     }
   }
   return { tag, prerelease: prerelease !== undefined };
+}
+
+function higherStableVersion(tag: string, current: string): boolean {
+  const currentParts = current.slice(1).split('.');
+  for (const [index, part] of tag.slice(1).split('.').entries()) {
+    const candidate = BigInt(part);
+    const incumbent = BigInt(currentParts[index]!);
+    if (candidate !== incumbent) return candidate > incumbent;
+  }
+  return false;
+}
+
+export async function selectHighestStableRelease(inventory: AsyncIterable<unknown> | Iterable<unknown>): Promise<StableReleaseSelection> {
+  const ids = new Set<number>();
+  const tags = new Set<string>();
+  let highest: StableReleaseSelection | undefined;
+  for await (const release of inventory) {
+    assert(record(release) && positiveInteger(release.id) && typeof release.draft === 'boolean',
+      'Invalid release inventory record');
+    assert(!ids.has(release.id), `Duplicate release ID in inventory: ${release.id}`);
+    ids.add(release.id);
+    if (release.draft) continue;
+
+    assert(typeof release.tag_name === 'string' && typeof release.prerelease === 'boolean'
+      && publicationTimestamp(release.published_at), `Invalid published release inventory record: ${release.id}`);
+    const { tag, prerelease } = parseReleaseTag(release.tag_name);
+    assert.equal(release.prerelease, prerelease, `Release prerelease flag disagrees with tag ${tag}`);
+    assert(!tags.has(tag), `Duplicate published release tag in inventory: ${tag}`);
+    tags.add(tag);
+    if (prerelease) continue;
+
+    assert(typeof release.target_commitish === 'string', `Missing target commit for stable release ${tag}`);
+    if (!highest || higherStableVersion(tag, highest.tag)) {
+      highest = { id: release.id, tag, commit: release.target_commitish };
+    }
+  }
+  assert(highest, 'No published stable release in the GitHub release inventory');
+  return highest;
 }
 
 export function git(args: string[], cwd?: string): string {
@@ -113,7 +159,7 @@ function assertReleaseMetadata(
   if (state === 'published') {
     assert.equal(release.draft, false, 'Draft releases cannot deploy documentation');
     assert.equal(release.immutable, true, 'Only immutable published releases can deploy documentation');
-    assert(typeof release.published_at === 'string' && release.published_at.length > 0 && Number.isFinite(Date.parse(release.published_at)),
+    assert(publicationTimestamp(release.published_at),
       'Release must have a valid publication timestamp');
   } else {
     assert.equal(release.draft, true, 'Release must remain a draft before publication');

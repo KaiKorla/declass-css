@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   assertAssetChecksums, assertLicensedRelease, assertPublishedRelease, assertReleaseDraft,
-  parseReleaseTag, resolveReleaseTag, type ReleaseTarget,
+  parseReleaseTag, resolveReleaseTag, selectHighestStableRelease, type ReleaseTarget,
 } from '../../tools/release-policy.mts';
 import { releasePreflight } from '../../tools/release-preflight.mts';
-import { comparePublishedBuild, verifyPublishedRelease } from '../../tools/verify-release.mts';
+import { comparePublishedBuild, verifyLatestStableRelease, verifyPublishedRelease } from '../../tools/verify-release.mts';
+import { githubAPI } from '../../tools/github-api.mts';
 import { licenseBanner } from '../../tools/license-css.mts';
 import { repository } from '../helpers/shell.js';
 
@@ -330,6 +331,148 @@ function publishedFixture(gitRepo: GitFixture) {
   };
   return { files, checksums, metadata, proof, signed, run, jobState, bodies, calls, fetcher, environment };
 }
+
+function inventoryRelease(id: number, tag: string) {
+  return { ...published(), id, tag_name: tag };
+}
+
+test('stable selection uses exact numeric SemVer precedence independent of dates and inventory order', async () => {
+  const old = { ...inventoryRelease(1, 'v1.9.0'), published_at: '2026-12-01T00:00:00Z' };
+  const latest = { ...inventoryRelease(2, 'v1.10.0'), published_at: '2026-11-01T00:00:00Z' };
+  for (const releases of [[old, latest], [latest, old]]) {
+    await expect(selectHighestStableRelease(releases)).resolves.toMatchObject({ id: 2, tag: 'v1.10.0' });
+  }
+  const tags = ['v1.100.100', 'v2.0.9007199254740992', 'v2.0.9007199254740993'];
+  await expect(selectHighestStableRelease(tags.map((tag, index) => inventoryRelease(index + 1, tag))))
+    .resolves.toMatchObject({ tag: tags[2] });
+});
+
+test('stable selection excludes draft placeholders, draft stable tags and published prereleases', async () => {
+  const excluded = [
+    { id: 1, draft: true, tag_name: 'untagged-fixture' },
+    { ...inventoryRelease(2, 'v9.0.0'), draft: true, published_at: null },
+    { ...inventoryRelease(3, 'v10.0.0-rc.1'), prerelease: true },
+  ];
+  await expect(selectHighestStableRelease([...excluded, inventoryRelease(4, 'v1.0.0')]))
+    .resolves.toMatchObject({ tag: 'v1.0.0' });
+  for (const releases of [[], excluded]) {
+    await expect(selectHighestStableRelease(releases)).rejects.toThrow(/No published stable release/);
+  }
+});
+
+test('stable selection rejects malformed and ambiguous inventory before choosing a release', async () => {
+  const valid = inventoryRelease(1, 'v1.0.0');
+  for (const invalid of [
+    null, { ...valid, id: '2' }, { ...valid, id: 2, draft: 'false' },
+    { ...valid, id: 2, published_at: null }, { ...valid, id: 2, target_commitish: null },
+    inventoryRelease(2, 'v2.00.0'), inventoryRelease(2, 'v2.0.0-rc.1'),
+    { ...inventoryRelease(2, 'v2.0.0'), prerelease: true },
+    inventoryRelease(1, 'v2.0.0'), inventoryRelease(2, 'v1.0.0'),
+  ]) {
+    await expect(selectHighestStableRelease([valid, invalid])).rejects.toThrow();
+  }
+});
+
+const releaseInventoryURL = 'https://api.github.com/repos/example/declass-css/releases?per_page=100&page=';
+const inventoryEnvironment = { GH_TOKEN: 'fixture-only-token', GITHUB_REPOSITORY: 'example/declass-css' };
+
+test('stable selection follows all release pages through the repository endpoint', async () => {
+  const calls: string[] = [];
+  const fetcher: typeof fetch = async input => {
+    const url = String(input);
+    calls.push(url);
+    if (url === `${releaseInventoryURL}1`) {
+      return Response.json([inventoryRelease(1, 'v1.9.0')], { headers: {
+        link: '<https://api.github.com/repositories/123/releases?page=2&per_page=100>; rel="next", '
+          + '<https://api.github.com/repositories/123/releases?per_page=100&page=2>; rel="last"',
+      } });
+    }
+    expect(url).toBe(`${releaseInventoryURL}2`);
+    return Response.json([inventoryRelease(2, 'v1.10.0')], { headers: { link: `<${releaseInventoryURL}1>; rel="prev"` } });
+  };
+  await expect(selectHighestStableRelease(githubAPI(inventoryEnvironment, fetcher).releases()))
+    .resolves.toMatchObject({ tag: 'v1.10.0' });
+  expect(calls).toEqual([`${releaseInventoryURL}1`, `${releaseInventoryURL}2`]);
+});
+
+test('stable selection fails closed on incomplete or invalid release pagination', async () => {
+  const first = [inventoryRelease(1, 'v1.9.0')];
+  for (const link of [
+    `<${releaseInventoryURL}1>; rel="next"`, `<${releaseInventoryURL}3>; rel="next"`,
+    `<${releaseInventoryURL}2>; rel="last"`, `<${releaseInventoryURL}2>; rel="next", <${releaseInventoryURL}2>; rel="next"`,
+    '<https://other.example/releases?per_page=100&page=2>; rel="next"', 'malformed',
+  ]) {
+    const fetcher: typeof fetch = async () => Response.json(first, { headers: { link } });
+    await expect(selectHighestStableRelease(githubAPI(inventoryEnvironment, fetcher).releases())).rejects.toThrow(/pagination|inventory/);
+  }
+  for (const second of [new Response(null, { status: 503 }), Response.json([]), Response.json(first), Response.json({ releases: [] })]) {
+    const fetcher: typeof fetch = async input => String(input) === `${releaseInventoryURL}1`
+      ? Response.json(first, { headers: { link: `<${releaseInventoryURL}2>; rel="next"` } }) : second;
+    await expect(selectHighestStableRelease(githubAPI(inventoryEnvironment, fetcher).releases())).rejects.toThrow();
+  }
+});
+
+test('stable verification binds the selected release and exposes only verified bytes and manifest evidence', async ({ gitRepo }) => {
+  const fixture = publishedFixture(gitRepo);
+  const automated = { ...fixture.environment, GITHUB_ACTOR: 'github-actions[bot]', RELEASE_TAG: 'v9.9.9', RELEASE_ID: '99', GITHUB_SHA: otherCommit };
+  const fetcher: typeof fetch = async (input, options) => String(input) === `${releaseInventoryURL}1`
+    ? Response.json([inventoryRelease(41, 'v0.9.0'), fixture.metadata]) : fixture.fetcher(input, options);
+  const result = await verifyLatestStableRelease(automated, fetcher, gitRepo.cwd);
+  expect(result).toMatchObject({
+    tag: 'v1.0.0', commit: gitRepo.main, releaseId: '42',
+    provenance: { runId: fixture.proof.runId, runAttempt: fixture.proof.runAttempt, manifest: fixture.proof.manifest },
+  });
+  expect(result.files).toEqual(new Map([...fixture.files].map(([name, bytes]) => [name, new Uint8Array(bytes)])));
+  expect(Buffer.from(result.manifest).toString()).toBe(fixture.checksums);
+  expect(fixture.calls.some(call => call.url.includes('/collaborators/'))).toBe(false);
+  await expect(verifyPublishedRelease({ ...fixture.environment, GITHUB_ACTOR: automated.GITHUB_ACTOR }, fixture.fetcher, gitRepo.cwd))
+    .rejects.toThrow(/human maintainer/);
+});
+
+test('failed verification of the highest release never retries an older release', async ({ gitRepo }) => {
+  const fixture = publishedFixture(gitRepo);
+  gitRepo.git('tag', '-a', 'v1.10.0', gitRepo.main, '-m', 'Higher release with incomplete verification');
+  const higher = { ...fixture.metadata, tag_name: 'v1.10.0', id: 43 };
+  const calls: string[] = [];
+  const fetcher: typeof fetch = async (input, options) => {
+    const url = String(input);
+    calls.push(url);
+    if (url === `${releaseInventoryURL}1`) return Response.json([fixture.metadata, higher]);
+    if (url.endsWith('/releases/tags/v1.10.0')) return Response.json({ ...higher, immutable: false });
+    return fixture.fetcher(input, options);
+  };
+  await expect(verifyLatestStableRelease(fixture.environment, fetcher, gitRepo.cwd)).rejects.toThrow(/v1\.10\.0.*immutable/);
+  expect(calls).toEqual([`${releaseInventoryURL}1`, 'https://api.github.com/repos/example/declass-css/releases/tags/v1.10.0']);
+});
+
+test('stable verification rejects identity changes and enforces signature, provenance and asset integrity', async ({ gitRepo }) => {
+  const fixture = publishedFixture(gitRepo);
+  const inventory = { ...fixture.metadata };
+  const fetcher: typeof fetch = async (input, options) => String(input) === `${releaseInventoryURL}1`
+    ? Response.json([inventory]) : fixture.fetcher(input, options);
+  const verify = () => verifyLatestStableRelease(fixture.environment, fetcher, gitRepo.cwd);
+  for (const [change, message] of [
+    [{ id: 44 }, /Release ID/], [{ target_commitish: otherCommit }, /complete target SHA/],
+    [{ draft: true }, /Draft/], [{ prerelease: true }, /prerelease state/], [{ body: '' }, /provenance marker/],
+  ] as const) {
+    Object.assign(fixture.metadata, inventory, change);
+    await expect(verify()).rejects.toThrow(message);
+  }
+  Object.assign(fixture.metadata, inventory);
+  inventory.target_commitish = otherCommit;
+  await expect(verify()).rejects.toThrow(/expected commit/);
+  inventory.target_commitish = gitRepo.main;
+  fixture.signed.verification.verified = false;
+  await expect(verify()).rejects.toThrow(/signature/);
+  fixture.signed.verification.verified = true;
+  fixture.run.conclusion = 'failure';
+  await expect(verify()).rejects.toThrow(/must have succeeded/);
+  fixture.run.conclusion = 'success';
+  const css = new Uint8Array(fixture.bodies.get(101)!);
+  css[0] = 33;
+  fixture.bodies.set(101, css);
+  await expect(verify()).rejects.toThrow(/checksum does not match/);
+});
 
 test('documentation verification reads only the immutable published release and its fixed API asset IDs', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);

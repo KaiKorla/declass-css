@@ -119,8 +119,9 @@ Reference: [release lifecycle](docs/content/development/releasing.md).
 
 ### T10 — Documentation Lifecycle Decoupling
 
-**Status:** v1.0.0 publication prerequisite met. T10.1 architecture and plan
-documented for maintainer review. T10.2–T10.6 remain pending.
+**Status:** v1.0.0 publication prerequisite met. Maintainer approved the T10.1
+architecture. T10.2 is implemented and locally validated, pending maintainer
+review. T10.3–T10.6 remain pending.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Publish documentation from protected `main` using exclusively the
@@ -132,7 +133,7 @@ publication cannot deploy Pages. Mixed pushes with website inputs qualify.
 | ID | Work package | Dependencies and exit criteria |
 | --- | --- | --- |
 | T10.1 | Technical architecture and deployment policy | Published v1.0.0. Document A01–A04, trust boundaries, platform limits, trigger behavior, verification and acceptance cases. Obtain maintainer review before T10.2. |
-| T10.2 | Stable release selection and verification | T10.1 review. Select the numeric maximum from complete release inventory and bind verification to its own release ID/tag/commit. Reuse existing trust checks, expose the verified bytes and manifest evidence, and test fail-closed behavior. |
+| T10.2 | Stable release selection and verification | Implemented read-only `verify-stable` and in-memory asset evidence. Local release fixtures cover paginated selection, exact identity binding and fail-closed verification. Full static suite and Chromium parity/docs smoke passed. Hosted verification and deployment integration remain pending. |
 | T10.3 | Separate production documentation build and validation | T10.2. Stage verified assets only, prove tagged-source rebuild parity separately, and strictly check the prebuilt Zola site and browser smoke without framework matrix coupling. Preserve development and release CI behavior. |
 | T10.4 | Integrate triggers, serialization and recovery | T10.2–T10.3. Implement eligible push, stable release handoff and guarded manual recovery in `docs.yml`. Bind the artifact to the current run, revalidate freshness and qualify the legacy-workflow cutover design. |
 | T10.5 | Qualify deployment behavior | T10.4. Exercise positive, negative, race and platform cases with fixtures and separately authorized hosted evidence. Verify current Pages provenance, define the monotonic deployment record and verify cutover prerequisites. |

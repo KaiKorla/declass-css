@@ -5,7 +5,10 @@ import { appendFile, readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { githubAPI } from './github-api.mts';
 import { assertMaintainer, assertSignedTag } from './release-control.mts';
-import { git, gitOutput, assertAssetChecksums, assertLicensedRelease, assertPublishedRelease, releaseContentNames, resolveReleaseTag, type ReleaseAssetName, type ReleaseTarget } from './release-policy.mts';
+import {
+  git, gitOutput, assertAssetChecksums, assertLicensedRelease, assertPublishedRelease, releaseContentNames,
+  resolveReleaseTag, selectHighestStableRelease, type ReleaseAssetName, type ReleaseTarget,
+} from './release-policy.mts';
 
 function required(environment: NodeJS.ProcessEnv, name: string): string {
   const value = environment[name];
@@ -97,10 +100,33 @@ export async function verifyPublishedRelease(environment: NodeJS.ProcessEnv = pr
   }
   const target = resolveReleaseTag(tag, { cwd, expectedCommit: published ? required(environment, 'GITHUB_SHA') : undefined });
   const api = githubAPI(environment, fetcher);
-  const metadata = await api.json<unknown>(`/releases/tags/${encodeURIComponent(tag)}`);
-  const release = assertPublishedRelease(metadata, target, environment.RELEASE_ID || undefined);
+  return verifyRelease(api, target, environment.RELEASE_ID || undefined, cwd, () => assertMaintainer(api, environment));
+}
+
+// Read-only evidence. The caller must authorize the deployment request separately.
+export async function verifyLatestStableRelease(environment: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch, cwd = process.cwd()) {
+  const api = githubAPI(environment, fetcher);
+  const selected = await selectHighestStableRelease(api.releases());
+  try {
+    const target = resolveReleaseTag(selected.tag, { cwd, expectedCommit: selected.commit });
+    return await verifyRelease(api, target, selected.id, cwd);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Unknown verification error';
+    throw new Error(`Highest stable release ${selected.tag} (ID ${selected.id}) failed verification: ${reason}`, { cause: error });
+  }
+}
+
+async function verifyRelease(
+  api: ReturnType<typeof githubAPI>,
+  target: ReleaseTarget,
+  expectedReleaseId: string | number | undefined,
+  cwd: string,
+  authorize?: () => Promise<void>,
+) {
+  const metadata = await api.json<unknown>(`/releases/tags/${encodeURIComponent(target.tag)}`);
+  const release = assertPublishedRelease(metadata, target, expectedReleaseId);
   const provenance = parseReleaseProvenance(metadata, target);
-  await assertMaintainer(api, environment);
+  if (authorize) await authorize();
   await assertSignedTag(api, target);
   await verifyNativeReleaseRun(api, provenance);
   const download = async (name: ReleaseAssetName) => {
@@ -116,7 +142,10 @@ export async function verifyPublishedRelease(environment: NodeJS.ProcessEnv = pr
   assert.equal(createHash('sha256').update(manifest).digest('hex'), provenance.manifest, 'Published manifest differs from extended CI');
   const taggedLicense = gitOutput(['show', `${target.commit}:LICENSE`], cwd);
   assertLicensedRelease(files, taggedLicense);
-  return { ...target, releaseId: String(release.id), provenance, checksums, checksumsBase64: Buffer.from(checksums).toString('base64') };
+  return {
+    ...target, releaseId: String(release.id), provenance,
+    files, manifest, checksums, checksumsBase64: Buffer.from(checksums).toString('base64'),
+  };
 }
 
 export async function comparePublishedBuild(environment: NodeJS.ProcessEnv = process.env) {
@@ -136,13 +165,15 @@ async function main() {
     console.log('Both rebuilt CSS files and LICENSE match the published release checksums.');
     return;
   }
-  assert.equal(command, 'verify', 'Usage: node tools/verify-release.mts [verify|compare]');
-  const verified = await verifyPublishedRelease();
+  assert(command === 'verify' || command === 'verify-stable', 'Usage: node tools/verify-release.mts [verify|verify-stable|compare]');
+  const verified = command === 'verify-stable' ? await verifyLatestStableRelease() : await verifyPublishedRelease();
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, [
     `tag=${verified.tag}`, `commit=${verified.commit}`, `release_id=${verified.releaseId}`,
     `release_run_id=${verified.provenance.runId}`, `release_run_attempt=${verified.provenance.runAttempt}`,
     `control=${git(['rev-parse', 'HEAD'])}`,
-    `checksums_b64=${verified.checksumsBase64}`, '',
+    `checksums_b64=${verified.checksumsBase64}`,
+    ...(command === 'verify-stable' ? [`tag_object=${verified.tagObject}`, `manifest_sha256=${verified.provenance.manifest}`] : []),
+    '',
   ].join('\n'));
   console.log(`Verified published release ${verified.releaseId}: ${verified.tag} at ${verified.commit}, with both licensed CSS assets, LICENSE and SHA256SUMS.`);
 }

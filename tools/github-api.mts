@@ -33,6 +33,49 @@ export function githubAPI(environment = process.env, fetcher: typeof fetch = fet
   }
   return {
     repository,
+    async *releases(): AsyncGenerator<unknown> {
+      let lastPage: number | undefined;
+      for (let page = 1; ; page++) {
+        const result = await response(`/releases?per_page=100&page=${page}`);
+        assert.equal(result.status, 200, `Unexpected status for GitHub release inventory page ${page}`);
+        const releases: unknown = await result.json();
+        assert(Array.isArray(releases) && releases.length <= 100 && (page === 1 || releases.length > 0),
+          `Invalid or incomplete GitHub release inventory on page ${page}`);
+        const links = new Map<string, number>();
+        const header = result.headers.get('link');
+        for (const link of header === null ? [] : header.split(',')) {
+          const match = /^<([^<>]+)>;\s*rel="(prev|next|first|last)"$/.exec(link.trim());
+          assert(match, 'Invalid GitHub release pagination link');
+          const [, address, relation] = match;
+          const target = new URL(address);
+          const pages = target.searchParams.getAll('page');
+          const sizes = target.searchParams.getAll('per_page');
+          const linkedPage = Number(pages[0]);
+          assert(target.origin === 'https://api.github.com'
+            && (target.pathname.toLowerCase() === `/repos/${repository.toLowerCase()}/releases`
+              || /^\/repositories\/[1-9][0-9]*\/releases$/.test(target.pathname))
+            && !target.username && !target.password && !target.hash
+            && sizes.length === 1 && sizes[0] === '100' && target.searchParams.size === 2
+            && pages.length === 1 && Number.isSafeInteger(linkedPage) && linkedPage > 0
+            && String(linkedPage) === pages[0] && !links.has(relation),
+          'Invalid or ambiguous GitHub release pagination link');
+          links.set(relation, linkedPage);
+        }
+        const declaredLast = links.get('last');
+        if (declaredLast !== undefined) {
+          assert(lastPage === undefined || lastPage === declaredLast, 'GitHub release inventory changed during pagination');
+          lastPage = declaredLast;
+        }
+        const next = links.get('next');
+        assert(next === undefined || (next === page + 1 && releases.length > 0),
+          'Invalid next page in the GitHub release inventory');
+        assert(lastPage === undefined || (next === undefined ? page === lastPage : next <= lastPage),
+          'Incomplete GitHub release inventory');
+        yield* releases;
+        if (next === undefined) return;
+        // Request the next page through the same repository endpoint, never a URL from a header.
+      }
+    },
     async json<T = unknown>(suffix: string, options: RequestOptions = {}): Promise<T> {
       const result = await response(suffix, options);
       return await result.json() as T;

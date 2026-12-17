@@ -224,7 +224,7 @@ and native-browser limits see [browser compatibility](@/compatibility.md).
 ## T10 documentation deployment architecture
 
 A01–A04 define the approved direction after v1.0.0. The sequence below is the
-T10.1 design for review. Production still follows the
+approved T10 design. Production still follows the
 [current delivery workflow](@/development/releasing.md#documentation-delivery-and-redeployment)
 until a maintainer authorizes cutover.
 
@@ -257,6 +257,22 @@ inventory. Select the maximum before checking immutability, signature,
 provenance or artifact health. If the inventory is unusable, has no stable
 candidate, or the maximum fails verification, stop with an actionable diagnostic.
 See the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#list-releases).
+
+T10.2 adds the read-only `node tools/verify-release.mts verify-stable` command.
+Run it from a trusted checkout with the complete tag history, `origin/main`,
+the existing GitHub repository and token environment, and read access to
+release and Actions evidence. It takes the tag, release ID and target SHA
+from the inventory, then verifies that same release against Git, the release
+detail endpoint, native Actions evidence and the downloaded assets. The
+underlying verifier returns the checked CSS, LICENSE and manifest bytes in
+memory for the production build. It verifies artifact provenance. Human
+publication and authorization of a deployment request remain separate checks.
+The current Pages workflow still invokes the event-bound `verify` command.
+
+Run `npx playwright test test/static/release.spec.ts --project=static` for
+fixture coverage of selection, pagination, identity binding and verifier
+regressions. GitHub's paginated inventory is a live view. A04 owns final
+freshness checks and comparison with the last successful deployment.
 
 ### A02 — Admit and validate deployment requests
 
