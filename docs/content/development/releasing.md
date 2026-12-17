@@ -20,10 +20,10 @@ The repository has three principal workflows:
 | --- | --- |
 | `.github/workflows/ci.yml` | Pull requests and pushes to `main` run functional validation. Newer runs on the same ref cancel superseded checks. Release calls always add the strict visual matrix. |
 | `.github/workflows/release.yml` | A new signed SemVer tag starts extended CI. Only a successful run can prepare a verified GitHub draft. |
-| `.github/workflows/docs.yml` | Human publication starts Pages delivery automatically. A maintainer can recover delivery by selecting an already published tag. |
+| `.github/workflows/docs.yml` | Eligible main pushes and verified stable release notifications build and deploy the production site to Azure. A maintainer can dispatch a fresh recovery from main. |
 
 **Only a human maintainer publishes the draft in GitHub Releases.** Publication
-also authorizes delivery of that tag's documentation, including for prereleases.
+of a stable release starts documentation reconciliation from protected main.
 The first supported tag must already contain these workflows and helpers.
 
 The 60 Linux visual references are [approved for redistribution](@/development/visual-reference-approval.md).
@@ -189,7 +189,7 @@ root tree against the same manifest.
 
 Retain internal provenance and evidence privately. A public source snapshot still
 requires [rights confirmation for the retained files](@/development/licensing.md#asset-inventory-and-rights-decisions).
-Review repository and Pages URLs, examples and links for the selected destination.
+Review repository and production documentation URLs, examples and links for the selected destination.
 Keep historical references that are needed to explain prior findings and review
 any that point to private records before making them public.
 
@@ -255,56 +255,30 @@ varies. Consult the [compatibility guide](@/compatibility.md) for documented lim
 
 ## Documentation delivery and redeployment
 
-This section describes the active workflow. The
-[T10 target](@/development/architecture.md#t10-documentation-deployment-architecture)
-keeps the existing CSS release authorization and checks. After authorized
-cutover, the Azure-hosted site will build from protected main with the
-highest verified stable release assets. Recovery will use a fresh main
-dispatch without a tag input.
+The [production documentation](https://declass.korla.cloud/) is built from
+protected main with the highest verified stable CSS release. An eligible docs
+push, a stable release publication verified by the same workflow, or a fresh
+maintainer dispatch from main can request deployment. Manual recovery uses an
+empty dispatch. For content recovery use a reviewed revert on main.
 
-**Documentation delivery** starts on the `release.published` event. For recovery,
-dispatch it from `main` with only the published tag. Both paths use the same
-read-only verifier from protected `main`. They require human maintainer actors,
-a signed tag in main history, an immutable published release, matching prerelease
-state, publication time and full target SHA. Automatic delivery additionally
-matches the event's release ID, tag ref and commit. Recovery can intentionally
-restore an older published site.
+The read-only verifier ties the signed annotated tag and immutable release to
+the native release run and attempt, tag object, commit, release ID and CI
+manifest. It checks the required extended jobs and fetches the CSS, LICENSE
+and manifest by exact asset ID. The production build compares an independent
+rebuild from the exact published tag with the release manifest. It uses only
+the verified published bytes in the website. See the [production build guide](@/development/build-testing.md#production-documentation-validation).
 
-Release text is editable. The verifier checks its unique provenance marker
-against the release ID, tag object and commit and queries the named native
-Actions run and attempt. It requires the successful tag push workflow, exact
-title and SHA, tag verification, extended aggregate, static and WebKit jobs on
-`macos-26` and the draft job identifying the same tag object and manifest digest. Missing run evidence, older releases
-without this proof and incomplete or mutable releases block delivery.
-
-The verifier fetches the four assets by ID and checks their sizes, the manifest
-digest, CSS checksums, embedded notices and exact tagged license. A separate
-read-only job rebuilds the published commit with [verified Zola](@/development/build-testing.md#documentation-website),
-checks links and assets under the configured Pages URL and compares the rebuilt
-files with the published checksums before uploading the site. Only the dependent
-`github-pages` deployment job receives `pages: write` and `id-token: write`.
-Pages configuration uses `enablement: false`. On recovery the native deployment
-SHA identifies the main workflow run. Use the job summary for the site source.
-
-The native Zola project consumes the same revision's generated CSS. Local
-`npm run docs:build` produces ignored `docs/public/`; publication uploads the prepared
-site without committing HTML or CSS. The configured project URL is
-`https://kaikorla.github.io/declass-css/`. Verify `/declass-css/` links/assets before
-publication; a future custom domain can override Zola's base URL. No separate docs
-version source is introduced.
+Freshness validation binds the site to its originating workflow run, checks
+protected main and the current stable release again, and requires the native
+record for the preceding successful deployment. The main-only deployment job
+uploads only the validated `site/` tree and verifies both public origins before
+reporting success.
 
 ## Azure Static Web Apps qualification and setup
 
-The documentation workflow builds a production artifact and keeps the existing
-Pages jobs. The first T10.6 cutover push reached the Azure job and failed before
-upload. The signed recovery push removes the Azure hold and uses native
-[recovery evidence](#recovery-during-cutover) to authorize the first upload.
-Keep Pages available until independent verification of Azure succeeds.
-
 ### Configure the production boundary
 
-Use these settings for the Azure production environment. Set the bootstrap SHA
-to the approved signed recovery commit before pushing it.
+Use these settings for the Azure production environment.
 
 1. In GitHub **Settings → Rules → Rulesets**, create an active branch ruleset
    targeting `main`. Leave the bypass list empty. Enable **Require signed
@@ -353,7 +327,7 @@ to the approved signed recovery commit before pushing it.
    add the value only under **Settings → Environments →
    documentation-production → Environment secrets**. Name it
    `AZURE_STATIC_WEB_APPS_API_TOKEN`. Keep it out of repository and
-   organization secrets. The Azure job can remain token-free during T10.5.
+   organization secrets.
    [Azure token setup](https://learn.microsoft.com/en-us/azure/static-web-apps/deployment-token-management)
 
 | Setting | Scope | Verified or designated value |
@@ -361,39 +335,8 @@ to the approved signed recovery commit before pushing it.
 | `DOCS_BASE_URL` | Repository variable | `https://declass.korla.cloud/`, confirmed as canonical by the maintainer. |
 | `DOCS_SWA_URL` | `documentation-production` environment variable | `https://jolly-tree-0d8d47f03.6.azurestaticapps.net/`, the Azure-reported native endpoint. |
 | `DOCS_DEPLOYMENT_BASELINE` | `documentation-production` environment variable | `v1.0.0/485305451`, verified against the successful native Pages deployment and immutable release at `aceba48`. Keep this minimum across deployments. |
-| `DOCS_BOOTSTRAP_COMMIT` | Temporary `documentation-production` environment variable | Leave unset during T10.5. Before the authorized T10.6 push, set it to the full SHA of the signed cutover commit. This names the first eligible push and its site artifact. Remove it after the first verified upload. |
-
-Set each variable only at its listed scope. Set the bootstrap variable only
-for an authorized cutover. Verify the environment-scoped token through its
-GitHub secret metadata before pushing.
-
-### Bootstrap the first automated deployment
-
-1. After T10.6 authorization, sign the reviewed cutover diff as a single commit.
-   The landing-page change under `docs/content/` makes its push eligible.
-   Confirm the verified stable release floor and the expected Azure deployment
-   history before setting cutover variables.
-2. Set `DOCS_BOOTSTRAP_COMMIT` to that exact signed commit before pushing.
-   Complete the main-only environment configuration and set its app-scoped
-   token. Push the commit as a fast-forward to protected `main` and let the
-   workflow build, validate and publish automatically.
-3. For the first upload, GitHub production history must contain the current
-   in-progress job and, for this repository, the exact failed record described
-   in [cutover recovery](#recovery-during-cutover). The triggering event must be
-   the first attempt of the cutover push, and its SHA and validated docs SHA
-   must both match `DOCS_BOOTSTRAP_COMMIT`.
-   The selected release still has to meet the configured floor. Stable-release
-   relays, a manual dispatch or a newer revision cannot take the bootstrap path.
-4. After the first verified upload, retain the native successful deployment
-   record and remove `DOCS_BOOTSTRAP_COMMIT` as one-time cleanup. Subsequent
-   deployments use the preceding successful record even before that cleanup.
-   If the first attempt fails, is overtaken or yields
-   ambiguous evidence, reconcile Azure and GitHub state before resuming.
-   The workflow blocks on an unknown prior outcome.
-
-T10.6 authorizes the migration once. GitHub Environment reviewers play no part
-in subsequent deployments.
-[GitHub configuration variable timing](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#vars-context)
+Set each variable only at its listed scope. Verify the environment-scoped token
+through its GitHub secret metadata.
 
 ### Accepted deployment client trust
 
@@ -429,7 +372,7 @@ setup.
   `repo_token` or OIDC credential. The repository token has no write scopes in
   the Azure job. GitHub can still
   expose ephemeral runner and artifact-service credentials to container
-  actions. Legacy Pages permissions remain in their separate job. CSS release
+  actions. CSS release
   authority remains with the signed tag, strict extended release CI, the release
   draft job and human publication of immutable GitHub assets.
   [GitHub runner container handler](https://github.com/actions/runner/blob/main/src/Runner.Worker/Handlers/ContainerActionHandler.cs)
@@ -476,25 +419,23 @@ restoring normal delivery.
   publication creates a read-only notification tied to the verified release and
   dispatches this same workflow from main. The receiver checks the GitHub bot,
   native release run, actors, immutable metadata and successful notification job.
-  Legacy tag-based Pages recovery uses the optional `tag` field. For the Azure
-  production path, dispatch from `main` with both inputs empty. Start a fresh run
-  after a stale or failed attempt. Old tags may carry the legacy workflow only.
+  For manual recovery, dispatch from `main` with no inputs. Old tags can carry
+  legacy workflow revisions. Use the current main workflow when an old tag
+  has no stable relay.
 - After serialization, the production build captures the main SHA and publishes
   the T10.3 artifact named `documentation-<run-id>-<attempt>`. The upload
   and provenance digests bind that artifact to the current run. Before uploading,
   verify the download, site and manifest, recheck protected
   main and the selected stable release, and compare with the previous native
   deployment bound to the successful job and artifact identity. Missing or
-  ambiguous previous evidence blocks upload. Use hosted qualification to
-  confirm that the deployment status's native job link is present before relying
-  on it.
+  ambiguous previous evidence blocks upload.
 - SWA receives only `site/` with `skip_app_build: true`, an empty output
   location, and no API. After upload, require the Azure response to identify the
   configured native endpoint. Probe the public home and Getting started pages,
   both standalone CSS files, site CSS and release LICENSE. The job retries
   read-only probes for propagation and fails if HTTP status, applicable MIME
-  type or expected bytes differ. Review stale files, error routing, caching and
-  recovery in T10.5 before cutover.
+  type or expected bytes differ. Check stale files, error routing and caching
+  independently after a deployment changes the site.
 - An upload failure or a failed public probe can leave Azure's actual state
   uncertain. Inspect native run and deployment evidence and the live endpoints
   before any retry. The workflow does not replay the upload or mark the run
@@ -540,118 +481,80 @@ the Azure and legacy Pages deployment jobs.
   pushes, forged or stale inputs, and the expected native relay records.
 - GitHub returned no `documentation-production` deployment records after the
   qualification runs. The latest Pages deployment remained `8625657082` at
-  v1.0.0 on `aceba48`. The Azure token and `DOCS_BOOTSTRAP_COMMIT` are unset.
+  v1.0.0 on `aceba48`. The Azure token and `DOCS_BOOTSTRAP_COMMIT` were unset.
 
 Read-only Azure inspection had already confirmed the Free resource with no
 linked repository, and valid HTTPS on both the custom and native origins. The
 unpublished guide and CSS returned 404, and the live verifier rejected them.
 
-### Controls remaining to qualify
+### T10.6 cutover evidence
 
-The positive stable publication-to-main bot handoff still needs actual event
-evidence. The hosted rejection test qualifies only the relay's human
-impersonation check. Do not publish a release
-or rerun a legacy deployment to manufacture evidence.
+- The initial signed push `b86364d` produced artifact `17145107314` in
+  [run 50117315520](https://github.com/KaiKorla/declass-css/actions/runs/50117315520).
+  An empty bootstrap SHA failed freshness. Native deployment `8640566656`
+  and status `25132289370` retain the failure. Azure upload was skipped.
+- Signed recovery push `4848c18` passed freshness using the retained record,
+  then uploaded and verified both origins in
+  [run 50128923696, job 154571204482](https://github.com/KaiKorla/declass-css/actions/runs/50128923696/job/154571204482).
+  Native deployment `8642017283` belongs to that main SHA. Success status
+  `25136936561` links directly to the job and the canonical URL.
+- Artifact `17149853288` has archive SHA-256
+  `9798f9e4fc818bc800606f1c12013701d0f204fa300c4817ab1bd02651338863`.
+  Independent verification matched the archive digest, v1.0.0 release
+  `485305451`, release workflow attempt and site manifest. The artifact records
+  five Chromium smoke passes. All 31 files matched byte-for-byte on the custom
+  and native HTTPS origins. The 23 HTML pages with canonical links used the
+  custom domain. HTML and CSS had the expected MIME types and the exact
+  LICENSE was served as `application/octet-stream`.
+- The Getting started route works with either slash form. Unknown routes
+  returned HTTP 404 with Azure's default body. Direct `/404.html` returned the
+  Zola artifact page. `/provenance.json` and `/SHA256SUMS` returned 404.
+  The sampled HTML, CSS and LICENSE responses had
+  `Cache-Control: public, must-revalidate, max-age=30`. Cache-busted requests
+  matched the artifact and requests with the current ETag returned 304.
+- BuildKit resolved Microsoft's `staticappsclient:stable` to
+  `sha256:c54976d8ae2afd77b24cb0bef15e7a24fc01ccc0b6ee2e2cfa0691e4a24518fd`
+  on the hosted runner. This matches the earlier registry observation. The tag
+  remains mutable under the [accepted trust decision](#accepted-deployment-client-trust).
 
-The hard-disabled job could not exercise the production environment at runtime,
-the post-environment freshness gate, deployment-time archive download, token
-authentication, or live verification of published bytes. The local and hosted
-build evidence remains distinct from those checks. The first authorized Azure
-run must also confirm the bootstrap status and job linkage. A later successful
-run is needed to demonstrate the transition to the preceding successful
-deployment record. Qualify error routing, stale files, caching and recovery
-with actual endpoint evidence before closing those cases.
+### Retire legacy delivery
 
-The Microsoft Container Registry manifest and Linux amd64 configuration were
-verified previously without a deployment token. The manifest remained
-available by digest and all 15 layer descriptors were reachable. The current
-hosted runs skipped the Azure container, so its runner-resolved digest and
-runtime behavior remain unverified. Keep the maintainer's accepted
-[deployment client trust decision](#accepted-deployment-client-trust) in force
-and record the resolved image when the authorized job prepares it.
+After review, land the removal of the bootstrap path and Pages workflow jobs
+on protected main. Preserve both native Azure records, the cutover artifact
+and the historic Pages evidence. The maintainers can then remove the unused
+`DOCS_BOOTSTRAP_COMMIT` environment variable.
 
-### T10.6 cutover checklist
+For the separately authorized settings change, check that there are no active
+or queued runs carrying a Pages-capable revision. Prevent those revisions from
+publishing again before unpublishing the old site. Under the selected Actions
+allowlist, remove the retired entry
+`actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346`.
+Preserve the full-SHA requirement and all entries used by
+active workflows. An old release tag may carry that Pages-capable workflow.
+Use fresh authorized main recovery if its stable notification never relays.
+Under **Settings → Pages**, use **Unpublish site** for the old site. Verify
+that the former Pages URL is no longer serving the site and both Azure origins
+still match the latest verified artifact. Preserve the Azure domain, environment
+and release tag rules.
+[GitHub Pages unpublishing](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site)
 
-1. Obtain explicit authorization to publish. Confirm protected `main`, the exact
-   Actions allowlist pin, the main-only `documentation-production` environment,
-   the canonical URL and the v1.0.0 deployment floor `v1.0.0/485305451`.
-   Confirm that the Azure environment retains only the known failed record.
-   Verify that the current
-   [legacy Pages deployment](https://github.com/KaiKorla/declass-css/deployments/activity_log?environments_filter=github-pages)
-   is available. The reviewed diff activates only the Azure job, with legacy
-   workflows and settings retained.
-2. Follow the [bootstrap procedure](#bootstrap-the-first-automated-deployment).
-   Sign the exact reviewed diff and get its full SHA with
-   `git rev-parse HEAD`. Before pushing, set `DOCS_BOOTSTRAP_COMMIT` to that SHA
-   under **Settings → Environments → documentation-production → Environment
-   variables**. Verify that `AZURE_STATIC_WEB_APPS_API_TOKEN` is present in that
-   environment's secrets. Keep `DOCS_BASE_URL=https://declass.korla.cloud/`,
-   `DOCS_SWA_URL=https://jolly-tree-0d8d47f03.6.azurestaticapps.net/` and the
-   verified baseline unchanged.
-3. Keep the cutover window clear of competing main updates, documentation recovery
-   dispatches and stable publications. Push the exact signed cutover commit to
-   protected `main` once. The native push starts the first deployment. Verify
-   the run revalidates its own artifact, records its native in-progress status,
-   uploads only `site/` and verifies the live endpoints. Observe the resolved
-   client image and confirm the success status links to that native run and job.
-4. Independently download the exact run's artifact by ID and compare the bytes
-   with both HTTPS origins. Check the home page and guide, unknown-route
-   behavior, both stylesheet hashes and MIME types, and the LICENSE bytes.
-   Check the canonical URL, caching and stale-file behavior. Keep the legacy
-   Pages site and workflow enabled during this verification.
-5. After verified success, retain the native deployment record and remove
-   `DOCS_BOOTSTRAP_COMMIT`. Confirm a later qualifying run uses the previous
-   success for its floor. Observe the release relay on the next independently
-   authorized stable publication. Retiring legacy Pages remains a separate
-   maintainer decision.
+### Remaining hosted qualification
 
-### Recovery during cutover
-
-The signed push at `b86364d` produced validated artifact `17145107314` in
-[run 50117315520](https://github.com/KaiKorla/declass-css/actions/runs/50117315520).
-The [Azure job](https://github.com/KaiKorla/declass-css/actions/runs/50117315520/job/154531065524)
-saw an empty `DOCS_BOOTSTRAP_COMMIT` and failed freshness after verifying the
-artifact. GitHub recorded the upload and live verification steps as skipped.
-Native deployment `8640566656` has a terminal failure status linked to that job.
-Before recovery, Azure reported `WaitingForDeployment`. Both Azure origins
-served the same default landing page and returned 404 for the guide, both
-release stylesheets and LICENSE. Pages remained available.
-
-1. The hold introduced at `e6fcce6` remains in effect until the signed recovery
-   commit reaches protected `main`. Leave the bootstrap SHA unset until the
-   authorized recovery push is ready.
-2. Retain the failed native deployment, status, run, job and artifact evidence.
-   Setting the missing variable alone cannot recover this attempt. Reruns and
-   dispatches cannot bootstrap. Preserve the environment and its history.
-3. The one-time recovery check requires exactly the current in-progress record
-   and deployment `8640566656`, with native failure status `25132289370` linked
-   to the known first-attempt main push and job for `b86364d`. The native API
-   must show that freshness failed and that upload and live verification were
-   skipped. Missing evidence, an additional record, or a mismatch blocks
-   recovery. The recovery push still requires a new designated signed commit,
-   a newly verified artifact, the release floor and all final freshness checks.
-   Later deployments use the preceding verified success under the normal guard.
-4. After the recovery check is approved and tested, prepare a single signed
-   recovery commit that removes the hold and changes rendered documentation.
-   Follow the [cutover checklist](#t10-6-cutover-checklist) with the new full SHA.
-   Before pushing, verify the saved value using an authenticated read:
-
-   ```sh
-   gh api repos/KaiKorla/declass-css/environments/documentation-production/variables/DOCS_BOOTSTRAP_COMMIT --jq .value
-   git rev-parse HEAD
-   gh api repos/KaiKorla/declass-css/environments/documentation-production/secrets/AZURE_STATIC_WEB_APPS_API_TOKEN --jq .name
-   ```
-
-   The first two outputs must match exactly. The last must name the
-   environment secret. Push that exact commit once and independently verify
-   both Azure origins before removing the temporary bootstrap variable. Keep
-   Pages available through verification.
-
-If there is evidence that Azure may have accepted an upload, use the
-[token revocation and deployment recovery procedure](#token-revocation-and-deployment-recovery)
-as applicable. Compare both origins with the exact artifact and reconcile the
-native deployment record before authorizing another attempt. Any restored site
-must meet the verified release floor.
+1. On the next eligible docs push, verify unattended publication uses the
+   preceding native Azure success as its floor and links its own successful
+   deployment to the exact run, job and artifact. Compare the updated site on
+   both origins. Include a naturally removed or renamed route when available
+   and check that stale content and validators from the preceding deployment
+   no longer serve old bytes. The first upload cannot test replacement behavior.
+2. On the next independently authorized stable release, observe human
+   publication, the positive tag-event-to-main bot relay, and the serialized main
+   run selecting the highest stable release. Verify the new release identity,
+   provenance, artifact hashes and live CSS on both origins. Existing hosted
+   evidence covers rejection of relay impersonation. No artificial release is
+   needed for qualification.
+3. For any failed or ambiguous publication, preserve the native evidence and
+   reconcile both public origins against the exact artifact before authorizing
+   recovery. The normal guard requires the preceding successful native record.
 
 ## Maintainer GitHub setup
 
@@ -673,24 +576,21 @@ Apply these settings with explicit maintainer authorization.
    rules control who can trigger the workflow. Tag events can select workflow
    code from the tag itself, so in-workflow checks cannot replace repository
    protections.
-3. Allow the reviewed, commit-pinned official Actions. Default repository token access
-   should be read-only; retain write permissions only in the specific release/Pages
-   jobs. Require full commit SHA pins and allow the precise `uses` references
-   from the three workflows. Include the [pinned uploader used by the Pages action](https://github.com/actions/upload-pages-artifact/blob/fc324d3547104276b827a68afc52ff2a11cc49c9/action.yml#L83).
-   Keep private fork pull-request execution and token or secret forwarding
-   disabled. Require approval for all external contributors' workflow runs
-   when public.
-4. Under **Settings → Pages → Build and deployment**, select **GitHub Actions**.
-   Allow protected release tags and the recovery branch `main` in the
-   `github-pages` environment. Review the configured URL and applicable
-   environment branch and tag restrictions. Restrict release publication to trusted humans.
-   Retain Actions run evidence for as long as recovery is required.
+3. Allow the reviewed, commit-pinned official Actions. Default repository token
+   access should be read-only. Retain the explicit job-scoped write grants for
+   release draft preparation and the stable documentation relay. Require full
+   commit SHA pins for the three workflows. Keep private fork pull-request
+   execution and token or secret forwarding disabled. Require approval for all
+   external contributors' workflow runs when public.
+4. Configure the [Azure production boundary](#configure-the-production-boundary)
+   and retain native deployment and release evidence. Restrict release
+   publication to trusted humans.
 
 Confirm the destination plan and visibility support the required protections.
 Keep publication blocked if those controls are unavailable.
 
 Before the first publication, verify the complete hosted matrix and workflow outputs,
 the human publication boundary, immutable tag binding, exact artifact names, published checksums
-and Pages delivery on GitHub. Local lint, temporary tag fixtures and simulated API
+and production documentation delivery. Local lint, temporary tag fixtures and simulated API
 responses cover local behavior. Hosted deployment requires a separately
 authorized release.

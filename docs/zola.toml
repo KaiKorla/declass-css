@@ -1,4 +1,4 @@
-base_url = "https://kaikorla.github.io/declass-css/"
+base_url = "https://docs.example.org/declass-css/"
 title = "declass-css documentation"
 description = "Semantic HTML, completely classless, styled with native CSS."
 default_language = "en"

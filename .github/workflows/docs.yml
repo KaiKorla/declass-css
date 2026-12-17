@@ -13,10 +13,6 @@ on:
     types: [published]
   workflow_dispatch:
     inputs:
-      tag:
-        description: Legacy Pages recovery only. Leave empty for production documentation.
-        required: false
-        type: string
       release_run_id:
         description: Internal stable release relay evidence
         required: false
@@ -25,14 +21,13 @@ on:
 permissions: {}
 
 concurrency:
-  group: documentation-${{ (github.event_name == 'release' || inputs.tag != '') && 'pages' || 'production' }}-${{ github.repository }}
+  group: documentation-${{ github.event_name == 'release' && 'release' || 'production' }}-${{ github.repository }}
   cancel-in-progress: false
   queue: max
 
 jobs:
   verify:
-    # Keep the existing live Pages delivery contract until T10.6.
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.release_run_id == '')
+    if: github.event_name == 'release' && github.run_attempt == 1 && github.event.release.draft == false && github.event.release.prerelease == false
     name: Verify published release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -43,23 +38,15 @@ jobs:
       tag: ${{ steps.release.outputs.tag }}
       commit: ${{ steps.release.outputs.commit }}
       release_id: ${{ steps.release.outputs.release_id }}
-      release_run_id: ${{ steps.release.outputs.release_run_id }}
-      release_run_attempt: ${{ steps.release.outputs.release_run_attempt }}
-      control: ${{ steps.release.outputs.control }}
-      checksums_b64: ${{ steps.release.outputs.checksums_b64 }}
     steps:
-      - name: Require human publication or a manual recovery from main
+      - name: Require a human release publication
         env:
           ACTOR_TYPE: ${{ github.event.sender.type }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           test "$ACTOR_TYPE" = User
           test "$DEFAULT_BRANCH" = main
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            test "$GITHUB_REF" = refs/heads/main
-          else
-            test "$GITHUB_EVENT_NAME" = release
-          fi
+          test "$GITHUB_EVENT_NAME" = release
       - name: Check out trusted control code and complete tag/main history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,90 +62,9 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_ID: ${{ github.event.release.id }}
         run: node tools/verify-release.mts verify
-
-  build:
-    name: Build documentation from the published commit
-    needs: verify
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      pages: read
-    steps:
-      - name: Check out trusted build controls
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.verify.outputs.control }}
-          path: control
-          persist-credentials: false
-      - name: Check out only the validated published commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.verify.outputs.commit }}
-          path: source
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.15.0
-          package-manager-cache: false
-      - uses: ./control/.github/actions/setup-zola
-      - name: Read existing Pages configuration
-        id: pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-        with:
-          enablement: false
-      - name: Build and validate the published revision
-        working-directory: source
-        env:
-          RELEASE_COMMIT: ${{ needs.verify.outputs.commit }}
-          DOCS_BASE_URL: ${{ steps.pages.outputs.base_url }}
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-        run: |
-          test -n "$DOCS_BASE_URL"
-          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
-          npm ci
-          npm run docs:build -- --base-url "${DOCS_BASE_URL%/}/"
-          zola --root docs check --skip-external-links
-          node docs/check.mts
-      - name: Compare rebuilt CSS with the published release
-        working-directory: source
-        env:
-          PUBLISHED_CHECKSUMS_B64: ${{ needs.verify.outputs.checksums_b64 }}
-        run: node ../control/tools/verify-release.mts compare
-      - name: Prepare native Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        with:
-          path: source/docs/public
-          retention-days: 7
-      - name: Record deployment source
-        env:
-          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
-          RELEASE_COMMIT: ${{ needs.verify.outputs.commit }}
-          RELEASE_ID: ${{ needs.verify.outputs.release_id }}
-          CONTROL_COMMIT: ${{ needs.verify.outputs.control }}
-          RELEASE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ needs.verify.outputs.release_run_id }}/attempts/${{ needs.verify.outputs.release_run_attempt }}
-        run: |
-          printf 'Documentation prepared from published release %s, tag %s, commit %s.\n' "$RELEASE_ID" "$RELEASE_TAG" "$RELEASE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
-          printf 'Verified draft attempt %s. Build controls from main at %s.\n' "$RELEASE_RUN_URL" "$CONTROL_COMMIT" >> "$GITHUB_STEP_SUMMARY"
-
-  deploy:
-    name: Deploy published documentation
-    needs: [verify, build]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy the verified Pages artifact
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   stable-notification:
     name: Stable notification ${{ needs.verify.outputs.tag }} / ${{ needs.verify.outputs.release_id }} / ${{ needs.verify.outputs.commit }}
@@ -189,7 +95,7 @@ jobs:
 
   production-build:
     name: Validate a production documentation artifact
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tag == ''))
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -289,7 +195,6 @@ jobs:
           DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL }}
           DOCS_SWA_URL: ${{ vars.DOCS_SWA_URL }}
           DOCS_DEPLOYMENT_BASELINE: ${{ vars.DOCS_DEPLOYMENT_BASELINE }}
-          DOCS_BOOTSTRAP_COMMIT: ${{ vars.DOCS_BOOTSTRAP_COMMIT }}
           ARTIFACT_ID: ${{ needs.production-build.outputs.artifact_id }}
           ARTIFACT_DIGEST: ${{ needs.production-build.outputs.artifact_digest }}
           PROVENANCE_SHA256: ${{ needs.production-build.outputs.provenance_sha256 }}

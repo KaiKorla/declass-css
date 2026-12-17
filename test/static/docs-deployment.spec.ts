@@ -26,9 +26,9 @@ const event = {
   repository: { full_name: repo, default_branch: 'main' }, sender: { type: 'User', login: 'maintainer' },
 };
 const maintainer = { permission: 'admin', user: { type: 'User' } };
-const fixtures = (responses: Record<string, unknown>, repository = repo) => githubAPI({ ...mainEnv, GITHUB_REPOSITORY: repository }, async input => {
+const fixtures = (responses: Record<string, unknown>) => githubAPI(mainEnv, async input => {
   const url = new URL(String(input));
-  const key = url.pathname.slice(`/repos/${repository}`.length) + url.search;
+  const key = url.pathname.slice(`/repos/${repo}`.length) + url.search;
   assertFixture(key, responses);
   return Response.json(responses[key]);
 });
@@ -133,10 +133,10 @@ test('final release comparison and downgrade floor require exact stable identiti
   expect(() => assertDeploymentFloor(release, 'v1.11.0/43')).toThrow(/downgrade/);
 });
 
-test('native history permits the unattended cutover push and blocks ambiguous history or downgrades', async () => {
+test('native history requires a preceding verified success and blocks downgrades', async () => {
   const env = { ...mainEnv, DOCS_DEPLOYMENT_BASELINE: 'v1.0.0/1' };
   const selected = { tag: 'v1.10.0', releaseId: '42' };
-  const list = '/deployments?environment=documentation-production&per_page=3';
+  const list = '/deployments?environment=documentation-production&per_page=2';
   const oldStatus = '/deployments/2/statuses?per_page=1';
   const records = {
     [list]: [{ id: 3, environment: 'documentation-production', sha }, { id: 2, environment: 'documentation-production', sha }],
@@ -148,110 +148,16 @@ test('native history permits the unattended cutover push and blocks ambiguous hi
       head_repository: event.repository },
   };
   await expect(verifyDeploymentHistory(fixtures(records), env, selected)).resolves.toBeUndefined();
-  await expect(verifyDeploymentHistory(fixtures({ ...records, [list]: [...records[list], { id: 1 }] }),
-    env, selected)).resolves.toBeUndefined();
   await expect(verifyDeploymentHistory(fixtures(records), env, { tag: 'v1.8.0', releaseId: '40' })).rejects.toThrow(/downgrade/);
-  await expect(verifyDeploymentHistory(fixtures({ ...records, [oldStatus]: [{ ...records[oldStatus][0], state: 'failure' }] }), env, selected))
-    .rejects.toThrow(/reconciliation/);
-  const initial = fixtures({ ...records, [list]: records[list].slice(0, 1) });
-  const cutover = { ...env, GITHUB_EVENT_NAME: 'push', DOCS_BOOTSTRAP_COMMIT: sha, DOCS_COMMIT: sha };
-  await expect(verifyDeploymentHistory(initial, cutover, selected)).resolves.toBeUndefined();
-  await expect(verifyDeploymentHistory(initial, cutover, { tag: 'v0.9.0', releaseId: '4' })).rejects.toThrow(/downgrade/);
+  const formerBootstrap = { ...env, GITHUB_EVENT_NAME: 'push', DOCS_BOOTSTRAP_COMMIT: sha, DOCS_COMMIT: sha };
   await expect(verifyDeploymentHistory(fixtures({ ...records, [oldStatus]: [{ ...records[oldStatus][0], state: 'failure' }] }),
-    cutover, selected)).rejects.toThrow(/reconciliation/);
-  for (const change of [
-    { DOCS_BOOTSTRAP_COMMIT: undefined },
-    { DOCS_BOOTSTRAP_COMMIT: '88' },
-    { DOCS_BOOTSTRAP_COMMIT: 'b'.repeat(40) },
-    { DOCS_COMMIT: 'b'.repeat(40) },
-    { GITHUB_EVENT_NAME: 'workflow_dispatch' },
-  ]) {
-    await expect(verifyDeploymentHistory(initial, { ...cutover, ...change }, selected)).rejects.toThrow(/cutover push/);
+    formerBootstrap, selected)).rejects.toThrow(/reconciliation/);
+  for (const history of [[], records[list].slice(0, 1)]) {
+    await expect(verifyDeploymentHistory(fixtures({ ...records, [list]: history }), formerBootstrap, selected))
+      .rejects.toThrow(/missing current or previous/i);
   }
-  await expect(verifyDeploymentHistory(fixtures({ ...records, [list]: [] }), cutover, selected))
-    .rejects.toThrow(/native production deployment history/);
-});
-
-const recoveryRepository = 'KaiKorla/declass-css';
-const recoveryCommit = 'b86364d68cce652810789aad78903c9074751152';
-const recoveryList = '/deployments?environment=documentation-production&per_page=3';
-const recoveryStatus = '/deployments/8640566656/statuses?per_page=1';
-const recoveryJob = '/actions/jobs/154531065524';
-const recoveryRun = '/actions/runs/50117315520/attempts/1';
-const recoveryEnvironment = { ...mainEnv, GITHUB_REPOSITORY: recoveryRepository, GITHUB_EVENT_NAME: 'push',
-  DOCS_BOOTSTRAP_COMMIT: sha, DOCS_COMMIT: sha, DOCS_DEPLOYMENT_BASELINE: 'v1.0.0/485305451' };
-const recoveryRelease = { tag: 'v1.0.0', releaseId: '485305451' };
-const recoveryEvidence = {
-  [recoveryList]: [
-    { id: 3, environment: 'documentation-production', sha },
-    { id: 8640566656, environment: 'documentation-production', sha: recoveryCommit, ref: 'main' },
-  ],
-  '/deployments/3/statuses?per_page=1': [
-    { state: 'in_progress', log_url: `https://github.com/${recoveryRepository}/actions/runs/88/job/9` },
-  ],
-  [recoveryStatus]: [{ id: 25132289370, state: 'failure', log_url: `https://github.com/${recoveryRepository}/actions/runs/50117315520/job/154531065524` }],
-  [recoveryJob]: {
-    id: 154531065524, run_id: 50117315520, run_attempt: 1, status: 'completed', head_sha: recoveryCommit, conclusion: 'failure',
-    name: 'Deploy stable v1.0.0 / 485305451 / artifact 17145107314',
-    steps: [
-      { number: 6, name: 'Revalidate deployment inputs before upload', status: 'completed', conclusion: 'failure' },
-      { number: 7, name: 'Upload only the prebuilt static site', status: 'completed', conclusion: 'skipped' },
-      { number: 8, name: 'Verify the deployed site and CSS before reporting success', status: 'completed', conclusion: 'skipped' },
-    ],
-  },
-  [recoveryRun]: {
-    id: 50117315520, run_attempt: 1, head_sha: recoveryCommit, head_branch: 'main', path: workflow, event: 'push',
-    status: 'completed', conclusion: 'failure', head_repository: { full_name: recoveryRepository },
-  },
-};
-
-test('cutover recovery requires a fresh designated push and preserves the stable release floor', async () => {
-  const api = fixtures(recoveryEvidence, recoveryRepository);
-  await expect(verifyDeploymentHistory(api, recoveryEnvironment, recoveryRelease)).resolves.toBeUndefined();
-  for (const change of [
-    { DOCS_BOOTSTRAP_COMMIT: undefined },
-    { DOCS_BOOTSTRAP_COMMIT: recoveryCommit },
-    { DOCS_COMMIT: recoveryCommit },
-    { GITHUB_EVENT_NAME: 'workflow_dispatch' },
-    { GITHUB_RUN_ATTEMPT: '2' },
-  ]) {
-    await expect(verifyDeploymentHistory(api, { ...recoveryEnvironment, ...change }, recoveryRelease)).rejects.toThrow(/cutover push/);
-  }
-  await expect(verifyDeploymentHistory(api, recoveryEnvironment, { ...recoveryRelease, releaseId: '1' })).rejects.toThrow(/downgrade/);
-});
-
-test('cutover recovery rejects missing, additional or substituted deployment records', async () => {
-  const [active, failed] = recoveryEvidence[recoveryList];
-  const [status] = recoveryEvidence[recoveryStatus];
-  for (const records of [
-    { [recoveryList]: [active] },
-    { [recoveryList]: [active, failed, { id: 1 }] },
-    { [recoveryList]: [active, { ...failed, sha }] },
-    { [recoveryStatus]: [{ ...status, id: 1 }] },
-    { [recoveryStatus]: [{ ...status, log_url: status!.log_url.replace('/job/154531065524', '/job/1') }] },
-  ]) {
-    const api = fixtures({ ...recoveryEvidence, ...records }, recoveryRepository);
-    await expect(verifyDeploymentHistory(api, recoveryEnvironment, recoveryRelease)).rejects.toThrow(/retained T10.6|reconciliation/);
-  }
-});
-
-test('cutover recovery rejects untrusted or ambiguous native workflow and upload evidence', async () => {
-  const job = recoveryEvidence[recoveryJob];
-  const run = recoveryEvidence[recoveryRun];
-  const [freshness, upload, live] = job.steps;
-  for (const records of [
-    { [recoveryRun]: { ...run, event: 'workflow_dispatch' } },
-    { [recoveryRun]: { ...run, head_repository: event.repository } },
-    { [recoveryJob]: { ...job, run_attempt: 2 } },
-    { [recoveryJob]: { ...job, steps: [freshness, live] } },
-    { [recoveryJob]: { ...job, steps: [freshness, upload, live, upload] } },
-    { [recoveryJob]: { ...job, steps: [{ ...freshness, conclusion: 'success' }, upload, live] } },
-    { [recoveryJob]: { ...job, steps: [freshness, { ...upload, conclusion: 'failure' }, live] } },
-    { [recoveryJob]: { ...job, steps: [freshness, upload, { ...live, conclusion: 'success' }] } },
-  ]) {
-    const api = fixtures({ ...recoveryEvidence, ...records }, recoveryRepository);
-    await expect(verifyDeploymentHistory(api, recoveryEnvironment, recoveryRelease)).rejects.toThrow(/evidence/);
-  }
+  await expect(verifyDeploymentHistory(fixtures({ ...records, '/actions/jobs/7': { ...records['/actions/jobs/7'], run_attempt: 2 } }),
+    env, selected)).rejects.toThrow(/trusted workflow evidence/);
 });
 
 test('deployment rejects evidence tampering and site contamination before upload', async ({}, testInfo) => {

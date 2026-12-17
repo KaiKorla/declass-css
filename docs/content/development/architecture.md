@@ -269,7 +269,8 @@ detail endpoint, native Actions evidence and the downloaded assets. The
 underlying verifier returns the checked CSS, LICENSE and manifest bytes in
 memory for the production build. It verifies artifact provenance. Human
 publication and authorization of a deployment request remain separate checks.
-The current Pages workflow still invokes the event-bound `verify` command.
+The stable release notification invokes the event-bound `verify` command
+before dispatching the protected-main workflow.
 
 Run `npx playwright test test/static/release.spec.ts --project=static` for
 fixture coverage of selection, pagination, identity binding and verifier
@@ -386,15 +387,12 @@ Bind the last successful GitHub deployment record to the exact Actions attempt,
 verified artifact and confirmed Azure endpoint. Use native deployment evidence
 and consider the expected site digest in a validated, durable record; GitHub
 workflow SHA and a cached public page alone cannot establish the live CSS
-version. Establish the initial floor from existing Pages evidence. For the first
-Azure deployment, require the exact signed T10.6 cutover push and a docs artifact
-from that commit. Bootstrap normally requires no preceding production record.
-For declass-css, the [T10.6 recovery check](@/development/releasing.md#recovery-during-cutover)
-requires the retained first attempt as the sole prior record and native proof
-that it stopped before upload. Subsequent deployments require the preceding
-successful record. Missing or ambiguous evidence blocks automated publication.
-Confirm lookup, retention and minimum read scopes
-during T10.5. Git, Releases and Azure uploads do not share a transaction.
+version. The configured baseline comes from the historic Pages deployment.
+The [first Azure deployment](@/development/releasing.md#t10-6-cutover-evidence)
+established the native success record. Each subsequent deployment requires the
+preceding successful Azure record, including its trusted Actions job.
+Missing or ambiguous evidence blocks automated publication. Git, Releases and
+Azure uploads do not share a transaction.
 Keep the final check adjacent to publication. A fresher qualifying event can
 reconcile after the active deployment completes.
 
@@ -411,7 +409,7 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
 
 - Use Azure Static Web Apps (`Microsoft.Web/staticSites`) and prefer the Free plan
   initially. Preserve the three GitHub Actions workflows and use the existing
-  `docs.yml` for the eventual deployment. The hosting design excludes Azure
+  `docs.yml` for deployment. The hosting design excludes Azure
   Functions, Storage Accounts and Azure Front Door.
 - Deploy only the prebuilt and validated Zola `site/` tree from the exact
   production artifact. Set `skip_app_build: true`, point `app_location` to that
@@ -426,10 +424,9 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   production and keep credential access in the deployment job. T10.4 uses the
   app-scoped deployment token supported for deployment source Other. The
   maintainer trusts the official SHA-pinned Microsoft action and accepts the
-  mutable client image. Azure publication requires the signed bootstrap push,
-  exact artifact and environment token. The first cutover push failed closed
-  before upload. The signed recovery push uses the retained failure evidence
-  under the [cutover recovery procedure](@/development/releasing.md#recovery-during-cutover).
+  mutable client image. The signed cutover established the first success
+  record. Azure publication requires native deployment history, the exact
+  validated artifact and the environment token.
   See the [deployment client trust decision](@/development/releasing.md#accepted-deployment-client-trust).
 - Qualify the service's behavior for interrupted or ambiguous deployments, stale
   files and caching. Verify live canonical URLs, entry and error pages, MIME

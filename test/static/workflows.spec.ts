@@ -50,17 +50,15 @@ test('release writes and production deployment depend on their respective verifi
   expect(draft).not.toContain('always()');
   expect(draft).toContain('run: node tools/draft-release.mts');
   expect(docs).toContain('types: [published]');
-  expect(docs).not.toMatch(/workflow_call|contents: write/);
-  const [build, afterBuild] = docs.split('\n  deploy:');
-  const [deploy] = afterBuild!.split('\n  stable-notification:');
-  expect(build).not.toContain(': write');
-  expect(build).toContain('needs: verify');
-  expect(build).toMatch(/verify-release\.mts verify[\s\S]*verify-release\.mts compare[\s\S]*upload-pages-artifact@/);
-  expect(deploy).toContain('needs: [verify, build]');
-  expect(deploy).not.toContain('always()');
+  expect(docs).not.toMatch(/workflow_call|contents: write|pages: (read|write)|id-token: write|github-pages|actions\/(configure-pages|upload-pages-artifact|deploy-pages)@/);
+  const [verify, notification] = docs.split('\n  stable-notification:');
+  expect(verify).not.toContain(': write');
+  expect(verify).toMatch(/verify:\s+if: github\.event_name == 'release' && github\.run_attempt == 1 && github\.event\.release\.draft == false && github\.event\.release\.prerelease == false/);
+  expect(verify).toContain('run: node tools/verify-release.mts verify');
+  expect(notification).toMatch(/needs: verify[\s\S]*relay:[\s\S]*needs: stable-notification/);
 });
 
-test('Azure publication requires a fresh main run with its validated artifact and keeps legacy Pages separate', () => {
+test('Azure publication requires a fresh main run with its validated artifact and no bootstrap override', () => {
   const docs = workflow('docs');
   expect(docs).toMatch(/push:\s+branches: \[main\][\s\S]*docs\/content\/\*\*[\s\S]*!docs\/static\/assets\/\*\*/);
   expect(docs).toMatch(/cancel-in-progress: false\s+queue: max/);
@@ -72,7 +70,7 @@ test('Azure publication requires a fresh main run with its validated artifact an
   expect(deploy).toContain("if: ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.production-build.outputs.artifact_id != '' }}");
   expect(deploy).toContain('needs: production-build');
   expect(deploy).toContain('name: documentation-production');
-  expect(deploy).toContain('DOCS_BOOTSTRAP_COMMIT: ${{ vars.DOCS_BOOTSTRAP_COMMIT }}');
+  expect(docs).not.toMatch(/DOCS_BOOTSTRAP_COMMIT|inputs\.tag|^ {6}tag:\s*$/m);
   expect(deploy).not.toMatch(/: write|id-token|repo_token|always\(\)|npm ci/);
   expect(deploy).toMatch(/artifact-ids: \$\{\{ needs\.production-build\.outputs\.artifact_id \}\}[\s\S]*digest-mismatch: error[\s\S]*node tools\/docs-deployment\.mts freshness[\s\S]*Azure\/static-web-apps-deploy@[0-9a-f]{40}[\s\S]*skip_app_build: true[\s\S]*node control\/tools\/docs-deployment\.mts live/);
   expect(deploy).toContain('app_location: candidate/site');

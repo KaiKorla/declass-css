@@ -55,7 +55,7 @@ in `docs/zola.toml`. For local reproduction, use the Zola version logged by the
 relevant workflow run alongside the existing Node/npm development tools.
 No third-party theme, Sass or frontend JavaScript framework is required.
 
-CI and Pages each query the [latest official Zola release](https://github.com/getzola/zola/releases/latest).
+CI and the production docs build each query the [latest official Zola release](https://github.com/getzola/zola/releases/latest).
 The shared setup action requires a stable version, one matching Linux x86-64
 archive and its GitHub SHA-256 digest. It verifies the download before extraction,
 logs the resolved version and digest and checks the executable's version.
@@ -106,23 +106,20 @@ the documentation artifact built from the same workflow revision and sets
 `DECLASS_DOCS_PREBUILT=1`; local runs normally leave that variable unset. Run the small
 site suite with `npm run test:docs -- --project=chromium` (or `firefox`/`webkit`).
 
-The configured base URL includes the GitHub Pages project prefix `/declass-css/`.
-To preview a future custom-domain build after asset preparation:
+The default build uses an example URL under `/declass-css/` to exercise subpath
+hosting. To preview a root URL after asset preparation:
 
 ```sh
 zola --root docs build --base-url https://docs.example.org/
 ```
 
-This changes generated URLs without publishing anything. The current
-[Pages workflow](@/development/releasing.md#documentation-delivery-and-redeployment)
-builds the website from the published tag.
+This changes generated URLs without publishing anything.
 
 ## Production documentation validation
 
 The production build assembles a host-independent static site for the
-[planned Azure Static Web Apps migration](@/development/architecture.md#a05-host-on-azure-static-web-apps).
-Local development and framework CI continue to use checkout CSS. The current
-Pages workflow follows its [published-tag process](@/development/releasing.md#documentation-delivery-and-redeployment).
+[Azure Static Web Apps deployment](@/development/releasing.md#documentation-delivery-and-redeployment).
+Local development and framework CI continue to use checkout CSS.
 
 From a trusted checkout at the exact reviewed main commit, install locked
 dependencies and provision managed Chromium and Zola. Fetch complete main
@@ -272,7 +269,7 @@ ref. Manual and reusable runs have separate concurrency groups.
 Static build, documentation build and browser jobs have a 60-minute execution
 limit. Browser installation has a 20-minute step limit. Edge uses one worker.
 Artifact aggregation and validation jobs have 15 minutes. Release draft
-preparation and Pages deployment have 30 minutes. GitHub-hosted runner queue
+preparation and Azure deployment have 30 minutes. GitHub-hosted runner queue
 delays occur before these execution limits apply. Runner acquisition failures
 and installation or job timeouts block validation. Tests retain the 30-second
 timeout and zero retries.

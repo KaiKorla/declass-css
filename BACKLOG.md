@@ -125,10 +125,10 @@ Azure Static Web Apps in A05. T10.4 is implemented with a hard-disabled Azure
 upload job. The maintainer reviewed T10.4 and reports the SWA resource and
 custom domain are provisioned. T10.5 passed non-deploying hosted production builds and queue checks.
 The protected documentation push at `55f08ef` also passed. Positive release relay
-and live deployment controls still need evidence. The first T10.6 upload was
-skipped after bootstrap authorization failed. The maintainer reviewed the
-one-time recovery check. The final cutover diff is ready for review, with the
-published Azure hold still in effect.
+and replacement deployments still need evidence. The signed T10.6 recovery
+push published the site to Azure. Independent verification matched both origins
+to the validated artifact, and the maintainer accepted that qualification.
+Cleanup and legacy retirement are prepared for maintainer review.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Build documentation from protected `main` using exclusively the
@@ -153,12 +153,12 @@ the production site. Mixed pushes with website inputs qualify.
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
 | T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
 | T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. A protected documentation push also passed. Positive release relay, deployment-job freshness and native deployment evidence remain open. |
-| T10.6 | Maintainer-approved cutover and handoff | The signed cutover push at `b86364d` failed before upload. The one-time recovery check is reviewed and the final cutover diff is prepared. The authorized failure remains the sole production deployment record. The signed recovery push and independent Azure verification are pending. Pages remains available. |
+| T10.6 | Maintainer-approved cutover and handoff | Maintainer accepted independent qualification of run `50128923696` and artifact `17149853288` on both Azure origins. Bootstrap and Pages job removal are prepared. Repository settings, the next unattended deployment and the positive stable release relay remain open. |
 
 The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
-owns deployment policy and acceptance cases. Current published-tag delivery
-through GitHub Pages continues until authorized cutover. Existing CSS release
-gates and manual qualification remain in force.
+owns deployment policy and acceptance cases. The signed cutover push verified
+Azure delivery. Pages retirement still requires a maintainer settings change.
+Existing CSS release gates and manual qualification remain in force.
 
 ## After T10 — technical milestones
 
@@ -196,6 +196,22 @@ before implementing simplifications.
   what evidence an alternative would need to retain.
 - Preserve release security, local usability and testability. Submit proposed
   simplifications for maintainer review before changing tools or policies.
+
+### T13 — Documentation UX and visual design
+
+**Status:** Planned. Implementation has not started.
+
+- Improve the documentation site's visual identity, landing page, typography,
+  spacing and visual hierarchy.
+- Review navigation and information architecture. Evaluate responsiveness and
+  accessibility across the landing page, guides and examples.
+- Improve examples so they demonstrate the capabilities of declass-css in
+  realistic documents.
+- Use declass-css as the primary styling foundation. Keep website-specific CSS
+  minimal and avoid unnecessary JavaScript. Prefer native HTML and CSS for
+  interactions they can support.
+- Keep documentation design work on the documentation delivery lifecycle.
+  Track any framework product change separately under the CSS release process.
 
 ## Later milestones
 
