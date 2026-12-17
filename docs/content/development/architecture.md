@@ -417,16 +417,18 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   authentication for that environment and plan. Prefer short-lived credentials
   and narrowly scoped permissions. Qualify the selected mechanism before enabling
   production and keep credential access in the deployment job. T10.4 uses the
-  app-scoped deployment token supported for deployment source Other. The Azure
-  job remains hard-disabled pending maintainer review of authentication and image
-  integrity at cutover. See the [setup and qualification guide](@/development/releasing.md#azure-static-web-apps-qualification-and-setup).
+  app-scoped deployment token supported for deployment source Other. The
+  maintainer trusts the official SHA-pinned Microsoft action and accepts the
+  mutable client image. The Azure job remains hard-disabled until explicit
+  T10.6 authorization.
+  See the [deployment client trust decision](@/development/releasing.md#accepted-deployment-client-trust).
 - Qualify the service's behavior for interrupted or ambiguous deployments, stale
   files and caching. Verify live canonical URLs, entry and error pages, MIME
   types, CSS and LICENSE hashes, and the expected file inventory before recording
   success. Retain the validated artifact and its provenance for recovery under
   A04's freshness and downgrade rules.
-- Keep the production base URL configurable. The provisioned custom domain
-  and native endpoint are recorded in the
+- Keep the production base URL configurable. The maintainer confirmed
+  `https://declass.korla.cloud/` as canonical. The native endpoint is recorded in the
   [qualification evidence](@/development/releasing.md#hosted-qualification-evidence).
   Qualify production routing before cutover. The SWA upload gate requires an
   HTTPS root URL.

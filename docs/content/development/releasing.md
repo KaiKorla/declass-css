@@ -303,63 +303,152 @@ and settings during qualification.
 
 ### Configure the production boundary
 
-1. Use the provisioned **Free** Azure Static Web App
-   (`Microsoft.Web/staticSites`) with **Other** deployment source. The maintainer
-   confirms the deployment authorization policy before cutover. The resource has
-   a native HTTPS endpoint and the bound custom domain `declass.korla.cloud`.
-   The design uses a static site without Azure Functions, Storage Accounts or
-   Azure Front Door.
-   [GitHub deployment source requirements](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/azure-static-web-app#prerequisites)
-2. Protect `main` under the existing repository rules. Create the GitHub
-   environment `documentation-production` with selected deployment branches
-   restricted to `main` and no deployment tags. Preserve maintainer review
-   and use the environment protection controls required for cutover. Allow the
-   reviewed, commit-pinned actions under the repository's Actions policy.
-   [Environment branch restrictions](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags)
-3. Put the dedicated SWA resource's upload token in the
-   `documentation-production` **environment secret**
-   `AZURE_STATIC_WEB_APPS_API_TOKEN`. Use the resource's **Manage deployment
-   token** control to obtain or rotate it. Scope it to the deployment action.
-   Keep the token out of repository-wide secrets, verification, release relay,
-   build steps and diagnostics.
-   [Deployment token management](https://learn.microsoft.com/en-us/azure/static-web-apps/deployment-token-management)
+Follow these steps after maintainer authorization for the settings. Keep the
+literal Azure upload hold in `docs.yml` through T10.5.
 
-| Setting | Scope | Purpose |
+1. In GitHub **Settings → Rules → Rulesets**, create an active branch ruleset
+   targeting `main`. Leave the bypass list empty. Enable **Require signed
+   commits**, **Require linear history**, **Block force pushes** and
+   **Restrict deletions**. Keep **Restrict updates** and **Require a pull
+   request before merging** off so the maintainer can push verified signed
+   fast-forward commits directly. Limit repository write access to trusted
+   maintainers. Review workflow and release-control changes before pushing.
+   [GitHub branch rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+2. Under this direct-push policy, keep **Require status checks to pass** off
+   for updates to `main`. The current CI check is triggered by arrival of
+   the commit on `main`, so making that check a pre-update requirement
+   would block a fresh direct push. Keep the **Required automated validation**
+   CI aggregate running after every push and review failures on their exact
+   commit. Azure upload still requires the dedicated production docs build,
+   verified stable release, immutable same-run artifact, environment approval
+   and final freshness checks. CSS publication still requires its exact-tag
+   extended CI and human acceptance. A mandatory pre-push check would need an
+   independently validated exact-SHA candidate flow and a separate policy
+   decision.
+   [GitHub required status checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging)
+3. In **Settings → Actions → General → Actions permissions**, retain the
+   selected-actions policy, every existing exact entry and the full-length SHA
+   requirement. Add this single entry:
+
+   ```text
+   Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1
+   ```
+
+   Keep the default workflow token read-only and use only explicit job-scoped
+   exceptions already in the workflows. Check that the selected-actions list
+   includes no broader Microsoft or Azure selector.
+   [GitHub Actions allowlist settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#allowing-select-actions-and-reusable-workflows-to-run)
+4. In **Settings → Secrets and variables → Actions → Variables**, add
+   `DOCS_BASE_URL` at repository scope. In **Settings → Environments**,
+   create `documentation-production`. Choose **Selected branches and tags**
+   and add a single **Branch** rule for `main`, with no tag rules. Add
+   the designated maintainer under **Required reviewers** and disable
+   administrative bypass of the environment rules. Enable **Prevent self-review**
+   when a second authorized person can approve. If the sole maintainer starts
+   the first run, leave that option off so that the required environment
+   approval remains available.
+   [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+5. Use the provisioned **Free** Azure Static Web App
+   (`Microsoft.Web/staticSites`) with **Other** deployment source and the app
+   deployment-token authorization policy. When separately authorized for
+   cutover, use the app's **Overview → Manage deployment token** control and
+   add the value only under **Settings → Environments →
+   documentation-production → Environment secrets**. Name it
+   `AZURE_STATIC_WEB_APPS_API_TOKEN`. Keep it out of repository and
+   organization secrets. The Azure job can remain token-free during T10.5.
+   [Azure token setup](https://learn.microsoft.com/en-us/azure/static-web-apps/deployment-token-management)
+
+| Setting | Scope | Verified or designated value |
 | --- | --- | --- |
-| `DOCS_BASE_URL` | GitHub repository variable | Exact HTTPS canonical base passed to Zola. The qualified custom-domain build uses `https://declass.korla.cloud/`. Confirm this value at cutover. The SWA upload gate requires a root URL until subpath routing is qualified. |
-| `DOCS_SWA_URL` | `documentation-production` environment variable | Exact native HTTPS root endpoint `https://jolly-tree-0d8d47f03.6.azurestaticapps.net/`. The reported Azure URL must match it. |
-| `DOCS_DEPLOYMENT_BASELINE` | `documentation-production` environment variable | Maintainer-reviewed minimum CSS identity in `vMAJOR.MINOR.PATCH/RELEASE_ID` form, established using existing deployment evidence at cutover. Keep it across deployments. |
-| `DOCS_BOOTSTRAP_RUN_ID` | `documentation-production` environment variable | Exact native Actions run ID authorized for the first upload when no earlier native Azure deployment record exists. Set it for the designated first run and remove it after bootstrap. |
+| `DOCS_BASE_URL` | Repository variable | `https://declass.korla.cloud/`, confirmed as canonical by the maintainer. |
+| `DOCS_SWA_URL` | `documentation-production` environment variable | `https://jolly-tree-0d8d47f03.6.azurestaticapps.net/`, the Azure-reported native endpoint. |
+| `DOCS_DEPLOYMENT_BASELINE` | `documentation-production` environment variable | `v1.0.0/485305451`, verified against the successful native Pages deployment and immutable release at `aceba48`. Keep this minimum across deployments. |
+| `DOCS_BOOTSTRAP_RUN_ID` | Temporary `documentation-production` environment variable | Leave unset throughout T10.5. At T10.6, use the numeric ID of the designated fresh `main` run at attempt 1, set it while the job awaits environment approval, and check its value before approving. Remove it immediately after successful bootstrap. Historic run IDs are outside this authorization. |
 
-The read-only build uses the built-in token with `contents: read` and
-`actions: read`. Only the isolated relay job receives `actions: write` to
-dispatch this same workflow from `main`. The Azure job uses `contents: read`,
-`actions: read` and `deployments: read` to recheck inputs. GitHub records the
-environment deployment status natively. The SWA action receives the environment
-secret and has no PR-comment token or OIDC permission.
+Set each variable only at its listed scope. Review these settings read-only
+during T10.5. Confirm environment-scoped variables are visible to the
+deployment step at the first authorized run, after environment approval.
+Before upload, confirm the recorded run ID, active native deployment status
+and absence of an earlier production deployment. If the first attempt fails
+or its result is ambiguous, inspect Azure and GitHub state before any new
+authorization. The freshness gate blocks when prior deployment evidence is
+ambiguous.
+[GitHub configuration variable timing](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#vars-context)
 
-### Authentication and client image
+### Accepted deployment client trust
 
-GitHub documents the app-specific deployment token for provisioning source
-**Other**. Microsoft documents a GitHub identity token option for GitHub-linked
-deployments, but its official action example still supplies the SWA deployment
-token, which the pinned action marks as required. The reviewed documentation
-does not establish an OIDC-only upload for **Other** with this action. T10.4
-implements the supported resource token path. The maintainer reviews persistent
-token use before enabling production.
-[Microsoft authentication configuration](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration?tabs=identity#security)
-· [Pinned Azure action inputs](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/action.yml)
+The maintainer trusts Microsoft as the deployment client publisher. Retain the
+official `Azure/static-web-apps-deploy` action at verified commit
+`4d27395796ac319302594769cfe812bd207490b1`. Its Dockerfile uses
+`mcr.microsoft.com/appsvc/staticappsclient:stable`. The commit pins the wrapper
+and action interface. Microsoft can update the client under the tag and the
+action provides no digest override. The maintainer accepts that residual risk.
+Keep the official action and review any proposed action SHA or publisher change
+before allowlisting it. This decision grants no publication authority.
+[Pinned Azure action](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/action.yml)
+· [Pinned Dockerfile](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/Dockerfile)
 
-The verified action commit `4d27395796ac319302594769cfe812bd207490b1` uses
-`mcr.microsoft.com/appsvc/staticappsclient:stable` in its Dockerfile. Registry
-headers and the fetched manifest bytes agreed on
-`sha256:c54976d8ae2afd77b24cb0bef15e7a24fc01ccc0b6ee2e2cfa0691e4a24518fd`
-during T10.4 review. That is an observation of a mutable tag. The official
-action has no input for overriding the base image digest, and the commit pin
-does not authenticate future image contents. Review the image actually resolved
-by the runner, its available provenance, and acceptance of this residual trust
-before enabling the Azure job. Keep the literal hold in place until T10.6.
-[Pinned Azure Dockerfile](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/Dockerfile)
+For deployment source **Other**, the supported path uses the resource's deployment
+token. The official action requires that input, and Microsoft's GitHub identity
+example also supplies it. There is no verified OIDC-only upload path for this
+setup.
+[Microsoft deployment authorization](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration?tabs=identity#security)
+
+- A compromised client could read or exfiltrate the app deployment token and
+  upload substituted site content. That could affect both public origins,
+  including the CSS copies and links served by the documentation site. It could
+  also change the deployment job's workspace and interfere with verification.
+  With the configured credentials, the expected Azure blast radius is this
+  Static Web App. The app token gives no authority over DNS or the GitHub
+  release repository. Keep the job isolated from other Azure credentials.
+- `production-build` uses `contents: read` and `actions: read`. Only the
+  fixed release relay has `actions: write` to dispatch the same workflow on
+  main. `deploy-azure` uses `contents: read`, `actions: read` and
+  `deployments: read` for artifact and freshness checks. Checkout does not
+  persist credentials. The upload action receives the app token and no
+  `repo_token` or OIDC credential. The repository token has no write scopes in
+  the Azure job. GitHub can still
+  expose ephemeral runner and artifact-service credentials to container
+  actions. Legacy Pages permissions remain in their separate job. CSS release
+  authority remains with the signed tag, strict extended release CI, the release
+  draft job and human publication of immutable GitHub assets.
+  [GitHub runner container handler](https://github.com/actions/runner/blob/main/src/Runner.Worker/Handlers/ContainerActionHandler.cs)
+- The main-only environment, maintainer approval, serialization, artifact
+  digests and freshness checks limit which inputs and credentials reach the
+  client. Public byte and MIME probes detect ordinary upload, routing and cache
+  failures. Those probes execute after the client in the same job. A malicious
+  client could tamper with the expected files, verifier or runner outputs, or
+  serve correct bytes during probes and publish different content later. Verify
+  suspected incidents out of band from a clean system against separately
+  retrieved known-good artifact evidence.
+- The observed Microsoft Container Registry manifest digest is
+  `sha256:c54976d8ae2afd77b24cb0bef15e7a24fc01ccc0b6ee2e2cfa0691e4a24518fd`.
+  Verify the manifest and configuration without a token and record the
+  runner-resolved digest when qualifying the client. A digest observation is
+  evidence for that point in time. Keep routine review of upstream action and
+  client changes, and use the exact allowlist entry for any separately approved
+  revision. Reconsider the trust decision on a publisher, registry, client
+  location, authentication or permission change, a security advisory,
+  unexplained image change or anomaly, credential exposure, or evidence that
+  verification can no longer bound the impact.
+
+### Token revocation and deployment recovery
+
+On suspected client compromise, suspend Azure uploads and preserve the run and
+deployment evidence. In Azure **Overview → Manage deployment token → Reset
+token**, invalidate the exposed app token. Remove its GitHub environment secret
+while investigating. Removing the GitHub secret alone leaves the old Azure
+token usable. Confirm the GitHub release assets, signed tags and workflows
+independently, and compare both site origins with the retained trusted artifact.
+
+Determine whether Azure accepted an upload before authorizing a fresh run.
+Resolve any ambiguous native deployment status with the maintainer. Rebuild
+or retrieve a known-good validated artifact that meets the stable CSS floor,
+and use a reviewed documentation revert on `main` if content recovery is
+needed. Supply the replacement token only in the environment after review and
+require a fresh authorized run. Verify the result from a clean context before
+restoring normal delivery.
+[Azure token reset procedure](https://learn.microsoft.com/en-us/azure/static-web-apps/deployment-token-management#reset-a-deployment-token)
 
 ### Operate and verify delivery
 
@@ -401,35 +490,22 @@ Run the fixture tests with
 | Hosted workflow startup | The docs push at `5f2595f` reached Actions but started zero jobs. The annotation rejects the SHA-pinned Azure action under the repository allowlist. The upload hold does not bypass this workflow-wide check, which also blocks legacy Pages jobs when Actions selects the new workflow revision. [Run 50098239643](https://github.com/KaiKorla/declass-css/actions/runs/50098239643) |
 | Repository controls | GitHub reported `main` as unprotected and returned no active rules for it. The authenticated API returned 404 for `documentation-production`, listed no repository Actions variables and showed no deployments in that environment. Keep the protected-main check and configure the required controls before hosted qualification. |
 | Azure resource and origins | An Azure CLI read showed the Free resource, no linked source repository or branch, and the bound custom domain. Public DNS resolved the custom hostname to the SWA endpoint. Both HTTPS roots returned 200 with certificate verification and no redirect. The guide route, released minified CSS and a nonexistent route returned 404 on both origins. The workflow's live verifier rejected the unpublished site on the guide-route HTTP failure. |
-| Exact production inputs | A local production build at `5f2595f` used the custom base URL and verified published v1.0.0 (release ID `485305451`) against successful native release attempt 1 at `aceba48`. The isolated CSS rebuild matched the release manifest. Zola checked 24 pages and 1,078 internal links/assets, and Chromium passed all five smoke cases. The local site digest was `f8eca7f5015cea5b4cd356544f12dde32006cba4e2fc78488ee635907a85a3e8`. [Native release attempt](https://github.com/KaiKorla/declass-css/actions/runs/49876018715/attempts/1) |
+| Exact production inputs | A local production build at `48bc294` used the canonical URL and verified published v1.0.0 (release ID `485305451`) against successful native release attempt 1 at `aceba48`. The isolated CSS rebuild matched the release manifest and the resulting artifact met the bootstrap minimum. Zola checked 24 pages and 1,082 internal links/assets, and Chromium passed all five smoke cases. The local site digest was `6315c9764dae1fc4070b601a09931a7545734228a63b5dd1236d0857c13b9ceb`. [Native release attempt](https://github.com/KaiKorla/declass-css/actions/runs/49876018715/attempts/1) |
 | Bootstrap evidence | The latest native Pages deployment record refers to v1.0.0 at `aceba48`. Use `v1.0.0/485305451` as the candidate minimum for maintainer review. Azure has no native production deployment history. |
-| Client image | Microsoft Container Registry served the recorded manifest by tag and by its full digest with byte equality. The manifest declares 15 layers and the hashed configuration identifies Linux amd64. The registry referrers list was empty and the standard digest-based signature tag returned 404. This verifies content addressing and availability of the manifest. Publisher attestation, a layer pull and execution were not verified. |
+| Client image | Anonymous Microsoft Container Registry requests verified the recorded manifest by tag and digest and hashed its Linux amd64 configuration. All 15 layer descriptors were reachable with matching lengths on HEAD requests. The registry referrers list was empty and the standard digest-based signature tag returned 404. Publisher attestation, layer byte verification and container execution remain unverified. |
 
-### Enforcing the deploy client digest
-
-| Option | Enforcement and approval implications |
-| --- | --- |
-| Upstream official action with a digest-pinned base | Preferred if Microsoft publishes a reviewed action commit whose Dockerfile uses a digest. Pin that action commit and its transitive image, and allowlist only the exact action revision. The reviewed current v1 commit has no digest override. [Official action Dockerfile](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/Dockerfile) |
-| Repository-owned Docker action using the Microsoft client image | Use a Dockerfile with a fixed `FROM mcr.microsoft.com/appsvc/staticappsclient@sha256:…` and a narrowly reviewed wrapper for the official entrypoint and inputs. Docker enforces the selected manifest. The vendor image's default entrypoint is `benv`, so a bare digest substitution for the official action would also need explicit entrypoint and input handling. This preserves GitHub Actions and the Microsoft client. Replacing the official action requires maintainer authorization, licensing review if copying code, and no-token runner qualification of the wrapper, exit status, output contract and input isolation. [GitHub Docker actions](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax#runs-for-docker-container-actions) · [Docker image digests](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier) · [Official entrypoint](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/entrypoint.sh) |
-| Microsoft SWA CLI | Microsoft supports uploading prebuilt files with the CLI. This avoids the dependency on the action's image. Pinning the CLI package alone leaves the client binary dynamic. Version 2.0.10 resolves binary metadata remotely even when it has a local cache, with a default stable selector. Qualify an enforced independently reviewed binary checksum and a failure path that cannot run a replacement client before considering this route. Any switch requires approval and a pinned dependency closure. [CLI deployment](https://learn.microsoft.com/en-us/azure/static-web-apps/static-web-apps-cli-deploy) · [v2.0.10 client selection](https://github.com/Azure/static-web-apps-cli/blob/v2.0.10/src/core/deploy-client.ts) |
-| Allowlist the current action and keep its mutable base | Restores workflow startup if the maintainer approves the exact action SHA. Registry checks and inspection provide observed evidence without binding the runner's later build to those bytes. This path requires explicit acceptance of mutable-image risk before any secret-bearing upload. |
-
-If enforceable pinning is required and an upstream pin is unavailable, the
-repository-owned Docker action is the smallest candidate to review. Keep the
-current upload hold while the maintainer decides. A no-token check for any
-approved adapter should prove that the correct digest is pulled, a deliberately
-wrong digest fails before execution, and the wrapper can be exercised without
-calling the upload endpoint.
+The maintainer selected the official action and accepted its mutable client
+dependency. The recorded digest is for token-free inspection and incident
+comparison. There is no repository-owned deployment client to maintain.
 
 ### Remaining hosted qualification
 
-1. The maintainer must establish effective `main` protection and the required CI
-   check, set `DOCS_BASE_URL` for the production build, and approve a deployment
-   client path. For the existing action path, add only the exact
-   `Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1`
-   allowlist entry. Keep the SHA pin requirement. Confirm the production
-   environment and restrict its deployment branch to `main`. Keep the token
-   scoped there when configured.
+1. Apply the [production boundary settings](#configure-the-production-boundary)
+   with the exact allowlist entry, active signed-direct-push rules and
+   configured main-only environment. Inspect the official Linux amd64 client
+   on an approved runner without a deployment token or any upload. Verify and
+   record the runner-resolved image digest. Registry metadata inspection is
+   complete. Container execution in a Linux Docker runner is still open.
 2. With the Azure hold still present, inspect a fresh `main` dispatch with both
    inputs empty and a documentation-input push. Require a verified build,
    same-run artifact ID and digest, matching provenance, and both publication
@@ -439,7 +515,8 @@ calling the upload endpoint.
    requires new stable-publication evidence. Do not publish or rerun a legacy
    deployment to manufacture a qualification event.
 3. Before any authorized T10.6 upload, confirm the deploy client and image trust,
-   canonical URL, baseline and one-run bootstrap settings. Capture the native
+   confirmed canonical URL, verified baseline and designated one-run bootstrap
+   ID. Capture the native
    deployment status and job linkage, verify both published origins and their
    released CSS and LICENSE bytes, then check stale routes and caching. Keep
    partial upload, ambiguous failure recovery and end-to-end deployment behavior
@@ -451,15 +528,13 @@ Apply these settings with explicit maintainer authorization.
 
 1. Start the empty destination with the approved snapshot as its root commit on
    `main` and select that branch under **Settings → Branches**. Under **Settings → Rules → Rulesets**
-   (or branch protection), protect `main` with reviewed pull requests and the
-   **Required automated validation** aggregate check. Enable **Require linear
-   history** and **Require signed commits**, block force pushes, and enforce the
-   rules for maintainers too. Require reviews for workflows and release helpers.
-   Disable merge commits and use signed squash merges with a reviewed
-   [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
-   message. Verify the root and resulting squash commit signatures on GitHub.
-   Verify the exact aggregate check name in a reviewed CI run before making it
-   required.
+   (or branch protection), follow the
+   [approved direct-push settings](#configure-the-production-boundary) for
+   `main`. Enforce signed commits and linear history for maintainers and review
+   workflow and release-control changes. Keep the CI aggregate **Required
+   automated validation** after each push and verify the exact-tag extended
+   aggregate before publication. Verify commit signatures on GitHub and use
+   [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
 2. Restrict creation of release tags to trusted maintainers. Prevent updates
    and deletion and enable immutable releases **before** publication. Require
    signing keys whose tag signatures GitHub can verify. Review the signer and
