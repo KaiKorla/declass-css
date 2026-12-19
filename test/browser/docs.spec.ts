@@ -60,6 +60,16 @@ test('documentation loads its expected standalone CSS under the configured path 
   }));
   expect(presentationHooks).toEqual([]);
 
+  const icon = page.locator('link[rel="icon"]');
+  await expect(icon).toHaveAttribute('href', `${base}favicon.svg`);
+  const homeLink = page.getByRole('banner').getByRole('link', { name: 'declass-css', exact: true });
+  const logo = homeLink.locator('img');
+  await expect(logo).toHaveAttribute('alt', '');
+  await expect(logo).toHaveAttribute('src', `${base}favicon.svg`);
+  const logoAsset = await page.request.get(`${base}favicon.svg`);
+  expect(logoAsset.ok()).toBe(true);
+  expect(logoAsset.headers()['content-type']).toContain('image/svg+xml');
+
   const stylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
   expect(stylesheets).toEqual([`${base}assets/declass.min.css`, `${base}site.css`]);
   for (const stylesheet of stylesheets) {

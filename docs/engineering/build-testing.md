@@ -105,6 +105,10 @@ the explorer, and wraps long code listings at narrow widths. Token documentation
 uses native definition lists. The standalone examples load only the framework
 stylesheet and keep their own document landmarks.
 
+`docs/static/favicon.svg` is the canonical Semantic Fusion logo. Zola copies
+it to the existing favicon route for both the browser icon and the masthead.
+The repository README references the same file.
+
 Playwright builds the site before starting its fixture server. CI instead downloads
 the documentation artifact built from the same workflow revision and sets
 `DECLASS_DOCS_PREBUILT=1`; local runs normally leave that variable unset. Run the small

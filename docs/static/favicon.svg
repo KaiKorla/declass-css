@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <title>declass-css</title>
-  <rect width="32" height="32" rx="6" fill="#245ca6"/>
-  <text x="16" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="700" fill="white">d</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="19" fill="#59378e"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 19 Q22 19 22 32 V40 Q22 50 12 50 Q22 50 22 60 V68 Q22 81 35 81" stroke-width="6"/>
+    <path d="M57 25 L83 50 L57 75" stroke-width="6"/>
+    <path d="M49 32 L41 68" stroke-width="5"/>
+  </g>
 </svg>

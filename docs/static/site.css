@@ -46,6 +46,31 @@ pre, pre code, pre samp {
     margin: 0;
   }
 
+  :where(body > header > a:has(> img)) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--declass-space-2);
+  }
+
+  :where(body > footer > p) {
+    font-size: var(--declass-font-size-sm);
+  }
+
+  :where(body > footer > p + p) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--declass-space-1) var(--declass-space-4);
+  }
+
+  /* A block link gives the native marker the first text line as its baseline. */
+  :where(body > aside > nav li > a) {
+    display: block;
+  }
+
+  :where(#native-coverage + table tbody td:first-child) {
+    overflow-wrap: normal;
+  }
+
   :where(body > header > nav > ul) {
     column-gap: var(--declass-space-2);
     padding-inline-start: 0;

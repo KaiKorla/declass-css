@@ -1,4 +1,4 @@
-# declass-css
+# <img src="docs/static/favicon.svg" alt="" width="32" height="32"> declass-css
 
 Semantic HTML first. Completely classless. Native CSS.
 

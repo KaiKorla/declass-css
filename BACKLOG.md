@@ -169,9 +169,9 @@ Existing CSS release gates and manual qualification remain in force.
 ### T13 — Documentation content, information architecture, usability and visual design
 
 **Status:** The maintainer accepted T13.1, T13.2 and T13.4. T13.3 is
-implemented for review. The maintainer approved the general T13.5 design
-direction. The layout, navigation, homepage, Theme Explorer and footer
-refinements are implemented and await maintainer acceptance and browser checks.
+implemented for review. The maintainer approved the T13.5 documentation
+design and selected Semantic Fusion as the visual identity. The final branding
+and visual refinements await maintainer acceptance and browser checks.
 T13 precedes T11 and T12. Remaining T10 qualification, production settings
 discrepancies and Pages retirement stay open.
 
@@ -187,7 +187,7 @@ scriptless core navigation and minimal site CSS.
 | T13.2 | Publication boundary and information architecture | Accepted. Engineering guides live outside Zola publication inputs, consumer routes remain, and the approved indexes and primary navigation are in place. [Navigation capability assessment](docs/engineering/navigation-capabilities.md). |
 | T13.3 | Consumer guides, API and releases | Implemented for review. Public guides describe v1.0.0 behavior, distinguish tested capabilities from native gaps, and direct release downloads and checksums to GitHub Releases. Existing routes and useful fragments are retained. |
 | T13.4 | Examples | Accepted. Four standalone examples share their source with the copyable listings. Root and subpath builds, links and source consistency pass locally. Native browser interaction and print review remain open. |
-| T13.5 | Navigation, usability and visual design | Open. Shared page chrome, contextual navigation, the homepage example and compact explorer controls are implemented. Maintainer visual and interaction review and exact-revision browser smoke are pending. [Earlier WebKit keyboard evidence](docs/engineering/browser-qualification.md#theme-explorer-radio-group-boundary). |
+| T13.5 | Navigation, usability and visual design | Open. The canonical Semantic Fusion SVG serves the favicon, masthead and README. The contextual list, elements table and footer refinements are implemented. Maintainer visual review, including the logo at 16, 24, 32 and 48 px, and exact-revision browser smoke are pending. [Earlier WebKit keyboard evidence](docs/engineering/browser-qualification.md#theme-explorer-radio-group-boundary). |
 | T13.6 | Readiness review | Review generated root/subpath outputs, link and smoke results, native/manual observations and remaining issues. Maintainer acceptance ends T13. Production delivery and repository visibility remain separate decisions. |
 
 ## After T13 — technical milestones
