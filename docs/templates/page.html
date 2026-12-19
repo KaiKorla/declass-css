@@ -7,25 +7,8 @@
   <header>
     <h1>{{ page.title }}</h1>
     {% if page.description %}<p>{{ page.description }}</p>{% endif %}
+    {% if show_contents %}<p><a href="#page-contents">On this page</a></p>{% endif %}
   </header>
-  {% if page.toc and (not review_anchor or page.toc | length > 1) %}
-  <nav aria-label="On this page">
-    {% if review_anchor %}
-    <p><strong>On this page</strong></p>
-    {% else %}
-    <details>
-      <summary>On this page</summary>
-    {% endif %}
-      <ol>
-        {% for heading in page.toc %}
-        <li><a href="#{{ heading.id }}">{{ heading.title }}</a>
-          {% if heading.children %}<ol>{% for child in heading.children %}<li><a href="#{{ child.id }}">{{ child.title }}</a></li>{% endfor %}</ol>{% endif %}
-        </li>
-        {% endfor %}
-      </ol>
-    {% if not review_anchor %}</details>{% endif %}
-  </nav>
-  {% endif %}
   {{ page.content | replace(from='href="' ~ site_origin ~ '/', to='href="/') | replace(from='src="' ~ site_origin ~ '/', to='src="/') | safe }}
 </article>
 {% endblock content %}

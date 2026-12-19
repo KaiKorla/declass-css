@@ -4,13 +4,15 @@
   <section>
     <h2>{{ example.title }}</h2>
     <p><a href="{{ example.permalink | replace(from=site_origin, to='') }}">Open the {{ example.extra.label }}</a></p>
-    {{ example.content | replace(from='href="' ~ site_origin ~ '/', to='href="/') | safe }}
     {% if example.extra.source is defined %}
+    {{ example.content | replace(from='href="' ~ site_origin ~ '/', to='href="/') | safe }}
     {% set source = load_data(path="templates/examples/" ~ example.extra.source ~ ".html", format="plain") %}
     <details>
       <summary>Copy {{ example.extra.label }} HTML</summary>
       <pre><code>{{ source | escape | safe }}</code></pre>
     </details>
+    {% else %}
+    <p>{{ example.description }}</p>
     {% endif %}
   </section>
   {% endfor %}

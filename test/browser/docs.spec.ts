@@ -121,7 +121,13 @@ for (const width of [320, 768]) {
     await expect(gettingStarted).toHaveAttribute('aria-current', 'page');
     await expect(page).toHaveURL(url => url.pathname === `${base}getting-started/`);
     await expect(page.locator('h1')).toHaveText(/getting started/i);
-    const contents = page.getByRole('navigation', { name: 'On this page', exact: true });
+    const jump = page.getByRole('link', { name: 'On this page', exact: true });
+    await expect(jump).toBeVisible();
+    await expect(jump).toHaveAttribute('href', '#page-contents');
+    await jump.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#page-contents$/);
+    const contents = page.locator('body > aside').getByRole('navigation', { name: 'On this page', exact: true });
     const sectionLink = contents.getByRole('link').first();
     await expect(sectionLink).toBeVisible();
     await expect(contents.locator('details')).toHaveCount(0);
@@ -226,7 +232,9 @@ test('documentation print media preserves readable content and light native cont
   await expect(page.locator('body > header')).toBeHidden();
   await expect(page.locator('body > footer')).toBeHidden();
   await expect(page.locator('body > header > a[href="#main-content"]')).toBeHidden();
-  const navigation = page.locator('main nav');
+  await expect(page.locator('main a[href="#page-contents"]')).toBeHidden();
+  await expect(page.locator('body > aside')).toBeHidden();
+  const navigation = page.locator('body > aside nav');
   await expect(navigation).toHaveCount(1);
   for (const landmark of await navigation.all()) await expect(landmark).toBeHidden();
   await expect(page.locator('pre').first()).toHaveCSS('white-space', 'pre-wrap');

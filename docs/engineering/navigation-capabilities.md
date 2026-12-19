@@ -89,5 +89,6 @@ destinations. An optional social list goes between the primary variants.
 </header>
 ```
 
-The site currently uses the simple wrapping header and in-flow page contents.
-Both are available through the existing framework and native HTML.
+The site uses the wrapping header and the framework's contextual outer
+aside. At narrow widths, a link near the page title jumps to the contents
+in its normal document order. See [documentation website testing](build-testing.md#documentation-website).

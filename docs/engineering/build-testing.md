@@ -91,11 +91,19 @@ and a logical heading hierarchy. Templates supply each page's heading; body cont
 starts at the next heading level. Keep any genuine documentation-layout CSS separate
 from framework source and explain its purpose.
 
-The site uses the framework's wrapping header navigation and native `details`
-for page contents. The only rules in `docs/static/site.css` wrap long preformatted examples
-at narrow widths. Token documentation uses native definition lists so identifiers,
-defaults and explanations retain the full reading width. Framework code blocks,
-tables and definition lists keep their existing defaults.
+The shared documentation templates use the framework's wrapping primary
+navigation and body Grid. An exact route uses `aria-current="page"` and a
+child route marks its primary section with `aria-current="location"`. The
+shared template assigns the existing flat guide and reference routes to their
+sections. On pages with multiple content sections, the table of contents sits
+in the framework's outer aside from `60rem`. Below that width a link near
+the title jumps to the same contents after the article. The print stylesheet
+hides the aside and the site stylesheet hides the jump link in print.
+
+`docs/static/site.css` aligns the page regions, compacts site chrome and
+the explorer, and wraps long code listings at narrow widths. Token documentation
+uses native definition lists. The standalone examples load only the framework
+stylesheet and keep their own document landmarks.
 
 Playwright builds the site before starting its fixture server. CI instead downloads
 the documentation artifact built from the same workflow revision and sets

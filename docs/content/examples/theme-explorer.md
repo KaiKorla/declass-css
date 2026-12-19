@@ -9,10 +9,7 @@ label = "Theme Explorer"
 review_anchor = "theme-explorer-page"
 +++
 
-The [Themes guide](@/themes.md) describes the framework's theme attributes.
-Use the radios here to change the preview. Tab between groups and use the
-arrow keys to move within a group. If an arrow stops at the end of a group,
-use the opposite arrow to move back.
+Tab between radio groups and use the arrow keys to select an option.
 
 <section id="theme-explorer" aria-labelledby="explorer-options">
   <h2 id="explorer-options">Preview options</h2>
@@ -25,10 +22,10 @@ use the opposite arrow to move back.
 
   <fieldset>
     <legend>Accent palette</legend>
-    <label><input id="explorer-blue" type="radio" name="explorer-palette"> Blue</label>
-    <label><input id="explorer-green" type="radio" name="explorer-palette"> Green</label>
-    <label><input id="explorer-violet" type="radio" name="explorer-palette" checked> Violet</label>
-    <label><input id="explorer-orange" type="radio" name="explorer-palette"> Orange</label>
+    <label><input id="explorer-blue" type="radio" name="explorer-palette"> <span data-palette="blue">Blue</span></label>
+    <label><input id="explorer-green" type="radio" name="explorer-palette"> <span data-palette="green">Green</span></label>
+    <label><input id="explorer-violet" type="radio" name="explorer-palette" checked> <span data-palette="violet">Violet</span></label>
+    <label><input id="explorer-orange" type="radio" name="explorer-palette"> <span data-palette="orange">Orange</span></label>
   </fieldset>
 
   <section id="theme-preview" aria-labelledby="explorer-preview" data-mode="light" data-palette="violet">
@@ -46,10 +43,20 @@ use the opposite arrow to move back.
   </section>
 </section>
 
-## How selection works
+<span id="how-selection-works"></span>
 
-Example CSS uses `:has()` and `:checked` to apply the selected mode and the
-v1.0.0 hue and chroma values to the preview. The framework derives accent
-and focus colors at the preview's palette boundary. The outer page and radio
-controls keep the documentation theme. The radio labels wrap above the preview, and a small border and
-padding mark its edge. The choices apply to this page only.
+## Use a theme in your HTML
+
+Set the attributes on `html` for the whole page or on an existing region to
+theme it independently. This example gives just the trail notes a dark mode
+and green accents.
+
+```html
+<section data-mode="dark" data-palette="green">
+  <h2>Trail notes</h2>
+  <p>The upper gravel path is dry.</p>
+</section>
+```
+
+In the explorer, CSS applies the selected mode and palette only to the
+preview. See the [Themes guide](@/themes.md) for inheritance and customization.

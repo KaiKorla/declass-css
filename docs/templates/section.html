@@ -4,7 +4,11 @@
 {% block canonical %}<link rel="canonical" href="{{ section.permalink }}">{% endblock canonical %}
 {% block content %}
 <article{% if review_anchor %} id="{{ review_anchor }}"{% endif %}>
-  <header><h1>{{ section.title }}</h1>{% if section.description %}<p>{{ section.description }}</p>{% endif %}</header>
+  <header>
+    <h1>{{ section.title }}</h1>
+    {% if section.description %}<p>{{ section.description }}</p>{% endif %}
+    {% if show_contents %}<p><a href="#page-contents">On this page</a></p>{% endif %}
+  </header>
   {{ section.content | replace(from='href="' ~ site_origin ~ '/', to='href="/') | replace(from='src="' ~ site_origin ~ '/', to='src="/') | safe }}
   {% block section_pages %}{% endblock section_pages %}
 </article>

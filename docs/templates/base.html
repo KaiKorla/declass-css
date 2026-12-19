@@ -1,9 +1,15 @@
 {%- set review_anchor = "" -%}
+{%- set headings = [] -%}
 {%- if page is defined -%}
   {%- set review_anchor = page.extra.review_anchor | default(value="") -%}
+  {%- set headings = page.toc -%}
 {%- elif section is defined -%}
   {%- set review_anchor = section.extra.review_anchor | default(value="") -%}
+  {%- if section.path != '/' -%}
+    {%- set headings = section.toc -%}
+  {%- endif -%}
 {%- endif -%}
+{%- set show_contents = headings | length > 1 -%}
 <!doctype html>
 <html lang="{{ lang }}" data-mode="light" data-palette="violet">
 <head>
@@ -21,14 +27,24 @@
 <body>
   <header>
     <a href="#main-content">Skip to main content</a>
-    <a href="{{ get_url(path='@/_index.md') | replace(from=site_origin, to='') }}"><strong>declass-css</strong></a>
+    {% set home = get_url(path='@/_index.md') %}
+    <a href="{{ home | replace(from=site_origin, to='') }}"{% if current_url is defined and current_url == home %} aria-current="page"{% endif %}><strong>declass-css</strong></a>
     <nav aria-label="Primary">
       <ul>
         {% set paths = ["@/getting-started.md", "@/guides/_index.md", "@/reference/_index.md", "@/examples/_index.md"] %}
         {% set labels = ["Get started", "Guides", "Reference", "Examples"] %}
+        {# Existing flat routes keep their URLs and belong to one primary section. #}
+        {% set guide_pages = ["elements.md", "layout-media.md", "themes.md", "internationalization.md", "print.md", "accessibility.md"] %}
+        {% set reference_pages = ["tokens.md", "compatibility.md", "limitations.md", "philosophy.md"] %}
         {% for path in paths %}
         {% set url = get_url(path=path) %}
-        <li><a href="{{ url | replace(from=site_origin, to='') }}"{% if current_url is defined and current_url == url %} aria-current="page"{% endif %}>{{ labels[loop.index0] }}</a></li>
+        <li><a href="{{ url | replace(from=site_origin, to='') }}"
+          {%- if current_url is defined and current_url == url %} aria-current="page"
+          {%- elif page is defined and (
+            (path == "@/guides/_index.md" and page.relative_path in guide_pages)
+            or (path == "@/reference/_index.md" and page.relative_path in reference_pages)
+            or (path == "@/examples/_index.md" and "examples/_index.md" in page.ancestors)
+          ) %} aria-current="location"{% endif %}>{{ labels[loop.index0] }}</a></li>
         {% endfor %}
         <li><a href="{{ config.extra.repository_url }}">GitHub</a></li>
       </ul>
@@ -37,11 +53,32 @@
   <main id="main-content" tabindex="-1">
     {% block content %}{% endblock content %}
   </main>
+  {% if show_contents %}
+  <aside>
+    <nav aria-labelledby="page-contents">
+      <h2 id="page-contents" tabindex="-1">On this page</h2>
+      <ol>
+        {% for heading in headings %}
+        <li><a href="#{{ heading.id }}">{{ heading.title }}</a>
+          {% if heading.children %}
+          <ol>
+            {% for child in heading.children %}
+            <li><a href="#{{ child.id }}">{{ child.title }}</a></li>
+            {% endfor %}
+          </ol>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </nav>
+  </aside>
+  {% endif %}
   <footer>
-    <p>A human-directed, AI-assisted open-source project. Built with Zola and declass-css.</p>
+    <p>A human-directed, AI-assisted open-source project.</p>
     {% set release = load_data(path="release.json", required=false) %}
     {% if release %}<p>Framework CSS <a href="{{ config.extra.repository_url }}/releases/tag/{{ release.tag }}">{{ release.tag }}</a></p>{% endif %}
-    <p><a href="{{ get_url(path='assets/LICENSE') | replace(from=site_origin, to='') }}">MIT License</a> · <a href="{{ config.extra.repository_url }}/releases">GitHub Releases</a></p>
+    <p><a href="{{ get_url(path='assets/LICENSE') | replace(from=site_origin, to='') }}">MIT License</a></p>
+    <p><a href="{{ config.extra.repository_url }}/releases">GitHub Releases</a></p>
     <p><a href="{{ get_url(path='@/accessibility.md') | replace(from=site_origin, to='') }}">Accessibility</a></p>
   </footer>
 </body>
