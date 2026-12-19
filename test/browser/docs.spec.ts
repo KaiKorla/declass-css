@@ -101,9 +101,11 @@ for (const width of [320, 768]) {
     await page.keyboard.press('Enter');
     await expect(page.locator('main#main-content')).toBeFocused();
 
-    const conditions = page.getByText('The upper gravel path is dry.', { exact: false });
+    const example = page.getByRole('region', { name: 'Rendered result', exact: true });
+    const details = example.locator(':scope > details');
+    const conditions = details.getByText('The upper gravel path is dry.', { exact: true });
     await expect(conditions).toBeHidden();
-    const disclosure = page.locator('summary').filter({ hasText: 'Conditions at the footbridge' });
+    const disclosure = details.locator(':scope > summary').filter({ hasText: /^Conditions at the footbridge$/ });
     await disclosure.focus();
     await page.keyboard.press('Enter');
     await expect(conditions).toBeVisible();
