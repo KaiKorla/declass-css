@@ -1,45 +1,27 @@
 +++
 title = "Supported HTML elements"
-description = "Practical native document, form, disclosure and overlay examples."
+description = "Document elements, native controls, tables and overlays."
 template = "page.html"
 weight = 30
 +++
 
 ## Native coverage
 
-- Documents: `html`, `body`, `main`, landmarks, sections, articles, asides, figures,
-  captions, and responsive media.
-- Text: headings, paragraphs, links, lists, definition lists, quotations, emphasis,
-  abbreviations, edits, highlights, subscripts, superscripts, and native text semantics.
-  Elements without dedicated rules retain their browser defaults.
-- Code: `code`, `pre`, `kbd`, and `samp`; preformatted blocks retain whitespace and
-  their own horizontal overflow behavior.
-- Forms: labels, buttons, common input types, textareas, selects, native choice/range/file
-  controls, fieldsets, legends, output, datalist suggestions, grouped options, and multiple
-  selection. Rich choice labels retain normal inline text flow. Valid alternative
-  label/form associations do not require a framework-specific wrapper convention.
-- Data and interaction: native tables/captions, `details`/`summary`, `progress`, `meter`,
-  dialogs, and elements with the native `popover` attribute.
+| Content | What declass-css styles |
+| --- | --- |
+| Documents | Headings, paragraphs, links, lists, descriptions, quotations, text annotations, figures and captions |
+| Code | `code`, `kbd`, `samp` and scrollable `pre` blocks that retain whitespace on screen |
+| Forms | Labels, fieldsets, legends, buttons, common inputs, selects, textareas and output |
+| Data | Tables with native formatting and header associations, `progress` and `meter` |
+| Interaction | `details` and `summary`, native `dialog`, and elements with `popover` |
 
-Dialog/popover presentation is progressive enhancement. The browser owns hidden/open
-state, top-layer placement, dismissal, and modality. Surface styling does not force
-hidden elements to display or recreate native behavior. The demo opens its dialog using
-native `commandfor` / `command="show-modal"` and closes it with `form method="dialog"`.
-Popover buttons use `popovertarget`. Declarative invoker support varies; see the
-[browser limitations](@/compatibility.md) for executed interaction checks and browser limits.
-
-Inline `code`, `kbd`, and `samp` pair their neutral surface with a matching foreground,
-including inside buttons. Nested keyboard notation and preformatted transcripts inherit
-the surrounding code size instead of repeatedly shrinking.
-
-ARIA supplies real accessible names and states. It does not request a card, sidebar,
-scrolling container, or other presentation. Navigation lists keep their structure and
-markers; tables keep the native table formatting model.
+Elements without dedicated styling use their browser defaults and ordinary
+inheritance. See the [layout guide](@/layout-media.md) for landmarks and media.
 
 ## Label native controls
 
-Use normal label and fieldset relationships; no framework wrapper is required.
-Provide a real application endpoint when using a form in your own site.
+Associate every control with a label. Use a fieldset and legend for related
+choices. This form expects a real `/contact` endpoint when used on your site.
 
 ```html
 <form action="/contact" method="post">
@@ -53,57 +35,67 @@ Provide a real application endpoint when using a form in your own site.
 </form>
 ```
 
-Required fields receive invalid-state styling after user interaction via native
-`:user-invalid`; an authored nonempty `aria-invalid` value other than `false` also
-receives a boundary. CSS does not provide, clear or announce an error explanation.
-Readonly fields use a dashed border and alternate surface; disabled controls retain
-native disabled behavior.
+The stylesheet marks inputs, selects and textareas that match native
+`:user-invalid` or have a nonempty `aria-invalid` value other than `false`.
+Provide associated text for custom errors and clear the state when corrected.
+Readonly inputs and textareas use a dashed border and alternate surface.
+Disabled controls retain native disabled behavior.
 
 ## Use native disclosures and measurements
 
+Use `summary` as the first child of `details`. The browser handles activation
+and open state. Show essential measurement values as text alongside native
+indicators, including for print.
+
 ```html
 <details>
-  <summary>What does the stylesheet include?</summary>
-  <p>Typography, native forms, scoped colors and print defaults.</p>
+  <summary>Download status</summary>
+  <label for="download-progress">Download progress</label>
+  <progress id="download-progress" value="60" max="100">60%</progress>
+  <p>60% downloaded.</p>
 </details>
-<label for="download-progress">Download progress</label>
-<progress id="download-progress" value="60" max="100">60%</progress>
-<p>60% downloaded.</p>
 ```
-
-Preserve visible essential measurement values, including in print. Native painting
-and announcements vary; a static value does not establish live-update behavior.
 
 ## Keep tabular structure
 
+Use a caption to identify the table and header cells to convey row and column
+relationships.
+
 ```html
 <table>
-  <caption>Example reading list</caption>
-  <thead><tr><th scope="col">Document</th><th scope="col">Status</th></tr></thead>
-  <tbody><tr><th scope="row">Introduction</th><td>Ready to read</td></tr></tbody>
+  <caption>Reading list</caption>
+  <thead>
+    <tr><th scope="col">Document</th><th scope="col">Status</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Introduction</th><td>Ready to read</td></tr>
+  </tbody>
 </table>
 ```
 
-Tables retain native formatting and header associations. Deliberately provide an
-accessible overflow region for genuinely wide data; a role or `tabindex` does not
-create scrolling. See [responsive layout](@/layout-media.md).
+If a table needs to scroll, see
+[wide-content containment](@/layout-media.md#deliberate-wide-content-containment).
 
 ## Progressive native overlays
 
+The browser owns opening, dismissal and focus behavior. A modal dialog and a
+nonmodal popover have different interaction models. Keep essential information
+reachable if an invoker is unsupported.
+
 ```html
-<button commandfor="help-dialog" command="show-modal">Open help</button>
+<button type="button" commandfor="help-dialog" command="show-modal">Open help</button>
 <dialog id="help-dialog" aria-labelledby="help-title">
   <h2 id="help-title">Help</h2>
-  <p>The browser owns modal behavior.</p>
+  <p>Enter the email address where you want to receive replies.</p>
   <form method="dialog"><button>Close help</button></form>
 </dialog>
-<button popovertarget="more-help">More information</button>
-<aside id="more-help" popover>
-  <p>This popover is nonmodal supplementary information.</p>
-  <button popovertarget="more-help" popovertargetaction="hide">Close information</button>
-</aside>
+
+<button type="button" popovertarget="extra-help">More information</button>
+<div id="extra-help" popover>
+  <p>You can change your email address later.</p>
+  <button type="button" popovertarget="extra-help" popovertargetaction="hide">Close information</button>
+</div>
 ```
 
-Declarative dialog invokers have their own browser requirements; styling cannot make
-an unsupported command work. A popover does not imply trapped focus or a dialog
-announcement. Check [compatibility](@/compatibility.md) and real keyboard behavior.
+Check [compatibility](@/compatibility.md) and test opening, moving focus,
+closing and returning to the document in your target browsers.

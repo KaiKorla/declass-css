@@ -1,70 +1,39 @@
 +++
 title = "Known limitations"
-description = "The deliberate boundaries of a native classless stylesheet."
+description = "What declass-css leaves to the browser and page author."
 template = "page.html"
 weight = 110
 +++
 
 ## A document foundation
 
-The implemented stylesheet supplies readable document defaults rather than an
-application layout system. The body Grid uses five independently configurable widths and pairs main with
-a physical-right outer aside at desktop widths.
-Nested asides stay ordinary content. Card styling follows the documented
-article-list structure. Arbitrary columns, sticky toolbars and full-height shells
-remain application layout. The direct header-navigation convention is
-deliberately small and overridable. Responsive header navigation uses the documented landmark order. Print follows semantic landmarks and native disclosure state. See
-[current layout behavior](@/layout-media.md) and [print limits](@/print.md). General-purpose
-application layout remains the consuming site's responsibility.
-
-Wide tables and code need deliberate, accessible overflow containment. A landmark,
-ARIA role or `tabindex` is not a scrolling instruction. Extremely long content,
-replaced elements and unusual token values require review in the actual layout.
+The framework provides [document layout patterns](@/layout-media.md), including
+an optional outer aside. Supply your own application shells, arbitrary column
+layouts, sticky toolbars and behavior for custom widgets. For wide tables,
+provide [a scrollable region](@/layout-media.md#deliberate-wide-content-containment)
+where the data requires it.
 
 ## Native behavior remains native
 
-The stylesheet does not implement persistence, submission services, validation logic,
-custom widgets or application focus management. CSS-only demo choices are not
-persisted by the framework, although native form-state restoration can vary.
-Native dialogs, popovers, disclosures, controls and embedded documents retain their
-browser-owned behavior and separate capability requirements.
-
-An iframe document owns its own styles and does not inherit the parent's token
-cascade. Media box fitting and loaded metadata do not establish playback,
-codec availability, usable native controls or accessible alternatives. Fonts,
-language dictionaries and ruby/shaping behavior depend on the platform.
+Your application owns submission, persistence, error messages and any custom
+focus management. Browsers own native controls, dialogs and popovers. An
+embedded document has its own stylesheet and accessibility requirements.
 
 ## Token inheritance has boundaries
 
-All [53 tokens](@/tokens.md) are public, including warning, info and space-12
-values without current framework consumers. Private grid calculations are outside the public token API.
-
-Inherited aliases resolve at their declaration boundary. Arbitrarily overriding a
-primitive on a descendant does not recompute a previously inherited alias. Some
-typography is consumed at the document root/body; a descendant token change does not
-resize an ancestor or recompute an already inherited font. [Scoped palettes](@/themes.md)
-explicitly rebind their documented accent aliases. Print deliberately overrides some
-consuming properties independently of screen token values.
+Set tokens where the consuming rules apply. See
+[customization and inheritance](@/tokens.md#customization-and-inheritance)
+for root-only properties and palette alias behavior.
 
 ## Browser and accessibility evidence is bounded
 
-Modern CSS support is required; there are no legacy-color fallbacks or runtime
-polyfills. Compiler targets and passing automated tests are not a complete support
-matrix. Keep unresolved [browser findings](@/compatibility.md) visible, including
-Firefox iframe keyboard entry and managed-WebKit reverse modal traversal.
-
-Native code scrolling, platform control painting, real zoom, actual OS preferences,
-screen-reader speech and every user-flow combination need
-[manual accessibility review](@/accessibility.md). DOM assertions, viewport emulation
-and sampled contrast ratios cannot establish WCAG conformance.
+Check [browser compatibility](@/compatibility.md) for tested behavior and
+known gaps. Conformance depends on your content, customization and complete
+user flows. Use the [accessibility checklist](@/accessibility.md) when testing.
 
 ## Print and international content need review
 
-[Print rules](@/print.md) provide fragmentation hints rather than guaranteed pagination.
-Native graphics or closed/top-layer content may be absent; essential values need
-visible alternatives. Inspect complete native previews for the chosen browser,
-paper and settings.
-
-[International content](@/internationalization.md) uses native language/direction
-handling. Automatic hyphenation is optional and dictionary-dependent; vertical writing
-and exhaustive language/bidi cases remain outside established coverage.
+Review [print output](@/print.md) in the target browsers. Font coverage,
+shaping and optional hyphenation depend on the platform. The
+[internationalization guide](@/internationalization.md) covers horizontal
+left-to-right and right-to-left documents.

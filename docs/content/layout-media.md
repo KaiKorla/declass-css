@@ -1,187 +1,83 @@
 +++
 title = "Responsive layout and media"
-description = "Page layout, independent region widths and native media sizing."
+description = "Document regions, article collections, navigation and media sizing."
 template = "page.html"
 weight = 60
 +++
 
 ## Document layout and navigation
 
-Body is a full-page CSS Grid. Below `60rem`, main and an optional direct body
-aside occupy separate, centered rows inside the common content region. At
-`60rem` and above, a visible ordinary `main` immediately followed by an ordinary
-`aside` forms a centered pair. Main sits on the physical left and the aside on
-the physical right in both LTR and RTL. Text direction and DOM/focus order are
-unchanged. A missing or HTML-hidden aside reserves no column. Nested asides stay
-in normal flow.
+The body uses a page grid with a centered content region. An ordinary,
+visible `main` immediately followed by an ordinary `aside` can form a
+two-column layout. A missing or HTML-hidden aside leaves room for main to use
+the content region.
 
-Available page width is the body width minus both gutters. The content region
-is capped at `--declass-content-width` (default `75rem`) and at that available
-width. With a desktop pair, the grid sets aside the existing
-`--declass-space-8` gap (normally `2rem`) and the requested aside width
-(default `15rem`). Main takes the remaining width up to
-`--declass-main-width` (default `100%`). Unused width from a smaller main cap
-is shared between the two outer tracks, centering the whole pair.
-
-In a desktop pair, main and the outer aside both use `--declass-space-8`
-as block margins. Their outer top edges align, and both boxes clear the
-header and footer by at least that spacing. Stacked or single main keeps
-block padding, and a stacked aside keeps its block margins.
-
-Header and footer boxes span to the viewport edges, including any consumer
-backgrounds. Their inner widths are independently capped by
-`--declass-nav-width` and `--declass-footer-width` (both default `100%`).
-Both percentages resolve against the available width after gutters. The fluid
-gutter defaults to `clamp(1rem, 3vw, 2rem)` and keeps header, footer and page
-content inset. Nav inside a header is normal document content.
-The global footer centers its text. Article-local footers keep their inherited
-alignment.
+A direct list in a direct body-header `nav` wraps across the available
+width. It keeps its list semantics and markers. Ordinary contents lists and
+sidebar navigation stay in document flow. Use
+[responsive header navigation](#responsive-navigation) if you need a
+disclosure at narrow widths.
 
 ### Width configuration limits
 
-Main accepts a nonnegative CSS length or `100%`. With `100%`, main uses the
-remaining space beside the aside and gap on desktop, or the full common
-region when stacked or alone. Aside accepts a nonnegative CSS length.
-Navigation, content and footer accept lengths and percentages. Their
-percentages resolve against the available page width after gutters. These
-restrictions describe supported token values. CSS does not validate assignments.
+The content region cannot exceed the page width after gutters. At desktop
+widths, the gap and outer aside are allocated before main. A small content
+cap or a large aside can leave very little room for main. Check the actual
+content at your expected widths.
 
-The breakpoint uses viewport width. A narrow content cap or oversized aside
-can leave little or zero room for main at desktop width. The gap and aside
-track are bounded by the common region, but their contents can still overflow
-very small tracks. Choose compatible widths and inspect the actual content.
-The screen layout assumes one ordinary main and at most one outer aside directly
-after it. Extra body elements, including a skip link, get a full row inside the
-gutters. Grid item margins do not collapse with each other.
-
-Native `dialog` and `[popover]` elements retain their own positioning and an
-independent internal `70ch` maximum. Print returns the landmarks to block flow
-in document order and releases the screen-only widths and gutters.
-
-An ordinary list directly inside document-header navigation wraps on screen.
-Its markers and list semantics are preserved. Tables of contents and ordinary
-sidebar navigation stay in document flow. Links keep their focus indicator
-and a minimum block size of `--declass-control-size`.
-See [tag clouds](#tag-clouds-in-the-outer-sidebar) for counted sidebar lists.
-The [responsive header structure](#responsive-navigation) opts into disclosures.
-Print omits header navigation and keeps [document content](@/print.md).
-
-```html
-<header>
-  <a href="/">Website</a>
-  <nav aria-label="Main navigation">
-    <ul>
-      <li><a href="/docs">Documentation</a></li>
-    </ul>
-  </nav>
-</header>
-<main>
-  <article>
-    <h1>A readable document</h1>
-    <nav aria-label="Contents">
-      <ul>
-        <li><a href="#intro">Introduction</a>
-          <ul><li><a href="#details">Details</a></li></ul>
-        </li>
-      </ul>
-    </nav>
-    <section id="intro"><h2>Introduction</h2><p>Opening text.</p>
-      <section id="details"><h3>Details</h3><p>Further reading.</p></section>
-    </section>
-  </article>
-</main>
-```
-
-Customize widths and spacing through inherited tokens in your own stylesheet:
-
-```css
-:root {
-  --declass-nav-width: 100%;
-  --declass-content-width: 75rem;
-  --declass-main-width: 70ch;
-  --declass-aside-width: 15rem;
-  --declass-footer-width: 100%;
-  --declass-gutter: clamp(1rem, 4vw, 3rem);
-  --declass-space-8: 2.5rem;
-}
-```
-
-Spacing tokens also affect other framework elements. A descendant token override affects
-that region's consumers; it cannot resize an ancestor. Set shared widths on `:root`
-or `body`.
-Ordinary unlayered author CSS can override the defaults.
-
-HTML semantics alone do not determine arbitrary columns,
-sticky headers, full-height applications, toolbar alignment, or whether a header
-navigation is intended as a contents list. The current conservative direct-header
-convention is overridable; more deeply wrapped site navigation stays vertical. Heading levels never assign layout
-roles. Arbitrarily deep lists, oversized replaced content, and extreme consumer token
-values still need author review. Logical properties support RTL flow without changing
-DOM or keyboard order. See [browser compatibility](@/compatibility.md) for coverage limits.
+Set page-wide widths on `:root` or `body`. See [layout tokens](@/tokens.md#borders-focus-geometry-and-layout)
+for supported values. Dialogs and popovers have a separate `70ch` maximum
+and use the gutter for viewport clearance.
 
 <span id="approved-v1-0-layout-target"></span>
 
 ## Page structure
 
-Use this structure:
+Use direct body landmarks in document order. Omit the outer aside when you have
+no supplementary content. A nested aside stays in its surrounding content flow.
 
 ```html
 <body>
-  <!-- Optional skip link -->
-  <header>...</header>
-  <main>...</main>
-  <aside>...</aside> <!-- Optional outer sidebar -->
-  <footer>...</footer>
+  <header><p>Field notes</p></header>
+  <main>
+    <h1>River trail</h1>
+    <p>Observations from the spring walk.</p>
+  </main>
+  <aside>
+    <h2>Further reading</h2>
+    <p><a href="plants.html">Plants along the trail</a></p>
+  </aside>
+  <footer><p>Maintained by the trail group.</p></footer>
 </body>
 ```
 
-Only `body > aside` represents the optional outer layout column. An `aside` inside
-`main` remains supplementary content within the normal content flow. No additional
-layout wrapper is required around main and the outer aside. Headings retain their
-content hierarchy; semantic elements and accessible names must not be chosen merely
-to trigger presentation.
-
 ### Tag clouds in the outer sidebar
 
-A navigation-only outer aside can present a compact tag cloud. Use a named
-navigation landmark, an ordinary unordered list and a `data` element inside
-each link to give the visible post count a machine-readable value.
+An outer aside whose only element child is a `nav` can display a compact
+counted list. Its direct unordered list wraps when it contains a list item with
+a direct link containing a direct `data[value]` child. Use `data` for actual
+counts. Ordinary lists without this markup stay in flow. A navigation-only
+outer aside is omitted in [print](@/print.md#what-prints).
 
 ```html
-<aside aria-label="Topics">
-  <nav aria-label="Article tags">
+<aside>
+  <nav aria-label="Article topics">
     <ul>
-      <li><a href="/tags/css/">CSS <data value="12">(12)</data></a></li>
-      <li><a href="/tags/html/">HTML <data value="10">(10)</data></a></li>
+      <li><a href="plants.html">Plants <data value="12">(12)</data></a></li>
+      <li><a href="trails.html">Trails <data value="10">(10)</data></a></li>
     </ul>
   </nav>
 </aside>
 ```
 
-On screen, a direct list in the aside's sole navigation landmark wraps when
-it contains a link with a direct `data[value]` child. The links keep their
-native focus and the list keeps its list semantics. Ordinary sidebar lists
-without this counted-link structure keep document flow. A category directory
-or another list with identical machine-readable link metadata also matches.
-CSS cannot determine the subject of a link from that structure. The
-[print rules](@/print.md) omit the navigation-only aside.
-
 ### Content and article collections
 
-Two fundamental content layouts are supported: single content (an article,
-documentation page, About page, legal notice or similar document) and a content
-collection (multiple articles or other listed content). Choose elements for their
-meaning. A standalone page can place content directly in `main`; it does not require
-an `article` wrapper. A collection does not make every listed item an article.
-
-The framework styles `main > ul > li > article` as a screen card collection. Author
-each list item with one article as its only content. A list with empty items
-or items containing other elements, such as a mix of articles and links,
-stays in ordinary flow. Ordered lists, nested lists and standalone articles
-also keep their ordinary styles. CSS cannot detect bare text as an element
-child. If a list mixes bare-text items and articles, the text items keep
-their markers and span the row, while articles still appear as cards.
-An identically structured direct-main article list is treated as a collection.
+A document can put content directly in `main`. For a collection of articles,
+use a direct unordered list in `main` with one `article` per item. On screen,
+declass-css presents matching items as cards. Empty items or additional element
+children prevent the collection layout. Bare-text items retain their markers
+and span the row when mixed with matching article items. Nested and ordered
+lists stay in ordinary flow.
 
 ```html
 <main>
@@ -189,143 +85,79 @@ An identically structured direct-main article list is treated as a collection.
   <ul>
     <li>
       <article>
-        <h2>Exploring a local park</h2>
-        <p>A guide to three walking routes.</p>
-        <footer><a href="park.html">Read the park guide</a></footer>
-      </article>
-    </li>
-    <li>
-      <article>
-        <h2>Places to read</h2>
-        <p>A short list of quiet spots around town.</p>
-        <footer><a href="reading.html">Read the quiet spots guide</a></footer>
+        <h2>River trail</h2>
+        <p>Notes from the spring walk.</p>
+        <footer><a href="river.html">Read the river trail notes</a></footer>
       </article>
     </li>
   </ul>
 </main>
 ```
 
-The preferred and maximum card width is 18 times the base font-size token.
-Grid uses `auto-fill` to fit as many tracks of that width as the list allows
-and keeps unused tracks in sparse collections. A desktop aside and its gap
-reduce the space available to main, so lists can fit different numbers of
-columns at the same viewport. Each track keeps the preferred width while it
-fits. If the list is narrower than one track, a single column shrinks to the
-available width.
-Tracks and incomplete rows align to inline-start, on the left in LTR and on
-the right in RTL. Surplus space stays at inline-end. Gaps, card surfaces,
-borders and padding use the existing tokens. Cards in a row share a height,
-and article footers sit at the bottom of their cards. Native links and DOM
-order are preserved.
-
-An optional image can precede the heading. Authors supply meaningful alternative
-text and intrinsic dimensions when known. On screen, a direct card image fills
-the card's content width in a 16:9 frame with `object-fit: cover` and the small
-radius token. Choose images whose subject can withstand cropping. An omitted
-image reserves no space. Card item markers are transparent on screen, with the
-native list-style type retained. Other list items keep visible markers. Print
-uses ordinary list flow and the general image containment rules.
+The grid fits tracks up to 18 times the base font-size token, shrinking a
+single track if needed. Unused tracks remain reserved, and cards align to
+inline-start. An optional direct card image fills a 16:9 frame with
+`object-fit: cover`. Choose an image that can be cropped. Cards in a row
+share a height and their footers sit at the bottom. Print restores ordinary
+list flow and image containment.
 
 ### Responsive navigation
 
-Responsive navigation uses separate named primary and social navigation landmarks. In the
-document header, put the optional linked logo first, then the inline primary
-list, the optional social list, and the mobile primary disclosure. Only one
-primary landmark is rendered at a time. This order keeps keyboard traversal
-consistent with the visible controls at both widths. Social links sit at inline
-end and remain visible in both layouts.
+In a direct body header, place the inline primary `nav > ul` first among
+navigation landmarks. An optional social list goes next. Place the mobile
+primary `nav` last, with direct `details` containing a `summary` immediately
+followed by a `ul`. An optional linked logo can precede the navigation.
 
-| Viewport width | Primary | Social |
-| --- | --- | --- |
-| Above `68rem` | Inline list next to the logo | Inline list at the right in LTR |
-| At or below `68rem` | Hamburger at the far right in LTR | Inline list immediately before the hamburger |
+The inline primary list appears above `68rem`. At or below `68rem` it is
+hidden and the disclosure appears. The optional social list stays visible.
+Keep both primary lists synchronized and mark only the active destination
+with `aria-current="page"`.
 
 ```html
 <header>
   <a href="#main-content">Skip to main content</a>
-  <a href="/"><img src="logo.svg" width="56" height="40" alt="Example home"></a>
   <nav aria-label="Primary">
-    <ul><li><a href="/guides/">Guides</a></li></ul>
-  </nav>
-  <nav aria-label="Social profiles">
-    <ul><li><a href="https://example.org/profile">Example profile</a></li></ul>
+    <ul><li><a href="guides.html">Guides</a></li></ul>
   </nav>
   <nav aria-label="Primary">
     <details>
-      <summary aria-label="Menu">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" fill="none"/>
-        </svg>
-      </summary>
-      <ul><li><a href="/guides/">Guides</a></li></ul>
+      <summary>Menu</summary>
+      <ul><li><a href="guides.html">Guides</a></li></ul>
     </details>
   </nav>
 </header>
 <main id="main-content" tabindex="-1">
-  <h1>Example</h1>
+  <h1>Field notes</h1>
 </main>
 ```
 
-Generate both primary lists from the same data, including current-page state.
-Render social links once. Keep lists flat and supply accessible names for the
-hamburger summary and any icon-only links. The marker is hidden on the
-hamburger summary, which retains native disclosure behavior and keyboard focus.
-The first header link to an actual `main#main-content` appears when focused.
-
-On screen, document-header navigation links use the foreground token and omit underlines.
-Hover uses the alternate surface token. The current-page link uses
-`aria-current="page"`, the accent and on-accent colors, the small radius and
-bold text. Hover leaves that current-page treatment in place. Body links
-keep their underlines. Header links and the summary use the control-size
-token in both dimensions, which defaults to 44px at a 16px root size.
-Keep text contrast at 4.5:1 or higher and check the visible focus outline
-when customizing the colors.
-
-The default layout fits three or four social icons at typical mobile widths.
-Additional links can wrap, and the trigger stays at inline-end. The open panel
-starts directly below the header in both reading directions. It fits its links
-up to `24rem`, wraps long labels, and uses the space between the gutters on
-narrow screens. For a header at the viewport's top edge, the panel uses the
-space left by the rendered header and scrolls internally when the list is taller.
-The header stays the positioning container when made sticky. Its rendered height
-sets the panel's top offset, and the dynamic viewport height sets the space
-available for scrolling. The panel uses this same positioning at every height.
-The inactive primary variant uses `display: none`. An open disclosure retains
-its state across the breakpoint. Use the summary to close it. Native disclosure
-behavior does not guarantee Escape, outside-click dismissal or focus transfer
-when a focused variant becomes hidden.
+Header links have a distinct current-page style and omit the ordinary link
+underline. The recognized first-child skip link becomes visible on focus.
+The open disclosure panel sits below the header, wraps long links and can
+scroll in a short viewport. Its available height is calculated for a header at
+the top of the viewport. The browser retains the open state across widths.
+Use the summary to close it. Check focus after resizing, since the hidden
+variant does not transfer focus automatically.
 
 ### Independent region configuration
 
-Header/navigation region width, overall content-region width, main-content width,
-outer-sidebar width and footer width are independently configurable through the five width tokens. No sidebar-position token is exposed.
-The overall content region contains `main` and the optional outer `aside`; it is a
-layout concept, not a required HTML wrapper.
-
-For example, the header/navigation and footer may each be 100% wide while the content
-region is 60%. Actual region widths and background presentation are separate concerns:
-a full-width background does not by itself make a region's content box full width.
-These percentages illustrate independence; they are not defaults. Layouts must remain
-responsive and avoid unnecessary overflow when requested widths or intrinsic content
-cannot fit together.
-
-See the [width configuration limits](#width-configuration-limits)
-for supported values and unusually narrow regions.
+Set the inner header, shared content region, main, outer aside and inner
+footer widths through the [width tokens](@/tokens.md#borders-focus-geometry-and-layout).
+The header and footer backgrounds span the page. Their inner width
+percentages use the space after gutters.
 
 ### Outer sidebar and order
 
-The optional outer aside can contain supplementary material such as tag
-navigation, related content or author information. It appears on the physical
-right in the desktop pair, with main first in DOM, stacked and print order.
-Its [print treatment](@/print.md#approved-v1-0-print-target) depends
-on navigation semantics and content.
+Below `60rem` main and the outer aside stack in document order. At `60rem`
+and above the outer aside sits physically to the right in both LTR and RTL.
+Keep main first in the DOM for reading, keyboard and stacked order. Use the
+aside for material that remains supplementary when it follows the article.
 
 ## Deliberate wide-content containment
 
-Keep the native table inside a named region only when the content needs horizontal
-scrolling. The region's ID identifies this authored table; its ARIA name provides
-context and its `tabindex` makes the scrolling target reachable. Consumer CSS supplies
-the actual overflow behavior.
+Keep wide data in a native table. If it needs horizontal scrolling, wrap it
+in a named region with a keyboard focus stop and apply overflow in your
+stylesheet.
 
 ```html
 <h2 id="reading-list-title">Reading list</h2>
@@ -334,7 +166,7 @@ the actual overflow behavior.
   <table>
     <caption>Documents and publication details</caption>
     <thead><tr><th scope="col">Document</th><th scope="col">Publication</th></tr></thead>
-    <tbody><tr><th scope="row">An example</th><td>Complete publication details</td></tr></tbody>
+    <tbody><tr><th scope="row">Field notes</th><td>Spring edition</td></tr></tbody>
   </table>
 </div>
 ```
@@ -343,71 +175,36 @@ the actual overflow behavior.
 #reading-list-scroll { overflow-x: auto; }
 ```
 
-Do not add focusable scroll regions to content that has no overflow need. Check
-keyboard entry/exit, native horizontal scrolling and visible focus with your actual
-table at narrow widths and real zoom.
+Use a focusable region where scrolling is needed. Verify keyboard scrolling and
+visible focus at narrow widths and real zoom.
 
 ## Native media and embeds
 
-Images, video, inline SVG, and canvas are bounded by their containing block and use an
-automatic block size. They keep their native inline participation; small images are not
-expanded to fill a line. The [screen card preview](@/layout-media.md#content-and-article-collections)
-is the exception to the general proportional sizing rule. Supply correct intrinsic `width` and `height`
-attributes where applicable so the browser can reserve the intended ratio before loading.
-The automatic height supports proportional shrinking; use your own scoped CSS when an
-explicitly different viewport or deliberate cropping is required.
+Images, video, SVG and canvas can shrink to the containing width. Their block
+size is automatic, and small images can stay inline. Native audio, iframes,
+embeds and objects are width-bounded and retain their authored heights or
+browser defaults. A frame's child document has its own CSS and theme.
 
-`picture` and `source` keep native source selection and need no separate framework
-layout rule. A `figure` remains an ordinary content grouping: media can wrap naturally,
-and its `figcaption` retains the existing spacing, smaller type, and local muted color.
-Multiple media items do not implicitly become a grid or a card.
-Native auto-layout tables may need author sizing when wide media contributes to
-intrinsic column widths; percentage media bounds alone do not define a table layout.
-
-Audio uses native controls with a maximum width. Browser control layouts may collapse
-or omit individual controls in very narrow spaces; outer sizing alone does not prove
-that every native control is usable. Video keeps native posters, controls, sources, and
-`track` behavior. CSS does not supply media content or a custom player.
-
-`iframe`, `embed`, and `object` are width-bounded without resetting authored heights or
-assigning a video ratio. Unspecified dimensions retain browser defaults; their content
-does not tell the framework which document viewport is appropriate. Use native dimension
-attributes or your own scoped CSS for application-specific layouts. Embedded documents
-own their CSS, theme configuration, scrolling, and accessibility; parent custom properties
-do not automatically style their contents.
-
-The semantic demo in `examples/demo.html` includes local media examples. Authors must
-provide suitable alternative text, meaningful iframe titles, transcripts, captions and
-subtitles, accessible embedded content, and appropriate loading/autoplay choices. Media
-rules add no filters or global SVG fill/stroke overrides; artwork using `currentColor`
-still follows inherited text color as authored. Use a sensible SVG `viewBox`, and choose
-content that remains readable on its surrounding surface. CSS alone cannot establish
-accessible media content.
-
-Print keeps image-like content within width/height limits with containment rather than
-cropping. A constrained portrait box may contain unused space while preserving the
-rendered image ratio. Document embeds retain their configured viewport height; oversized
-embeds may need author print CSS or meaningful fallback content. Video, audio, canvas,
-and interactive documents may not reproduce their live state on paper. Inspect print
-preview rather than assuming a blank viewport or missing native control is a CSS failure.
+The browser selects sources in `picture` and handles audio and video playback,
+captions and controls. In print, visual media uses containment, while a live
+player or embedded document may not reproduce its screen state.
 
 ## Reserve intrinsic image dimensions
 
+Give images accurate `width` and `height` where known so the browser can
+reserve space before they load. Write alternative text and captions for the
+actual image.
+
 ```html
 <figure>
-  <img src="landscape.svg" width="960" height="480"
-       alt="Circle, triangle and bars in the complete landscape image">
-  <figcaption>A responsive image retains its intrinsic proportions.</figcaption>
+  <img src="river.jpg" width="960" height="640"
+       alt="A footbridge crossing the river beside the trail">
+  <figcaption>The crossing at the east end of the trail.</figcaption>
 </figure>
 ```
 
-Supply media files from your own site and choose accurate alternative text for their
-purpose. The framework does not fetch or bundle example content for consumers.
-
 ## Review actual media and layout
 
-For playback, decoding, iframe focus and native controls, use the
-[manual media/layout protocol](@/accessibility.md#media-layout-and-international-content).
-Test narrow widths, nested lists and target spacing, hidden boundaries, overflowing
-content and custom widths. A document-width assertion alone does not prove that every
-focus edge or native control is visible and usable.
+Check playback and control access with your actual media. Check long links,
+narrow regions, and keyboard focus with custom widths and
+[international content](@/internationalization.md).

@@ -1,88 +1,78 @@
 +++
 title = "Getting started"
-description = "Link one stylesheet and write ordinary semantic HTML."
+description = "Load declass-css and create a minimal HTML page."
 template = "page.html"
 weight = 10
 +++
 
 ## Choose a delivery form
 
-Copy a reviewed `declass.css` or `declass.min.css` build beside your HTML. The readable
-and minified sheets are standalone alternatives; link one of them once per page.
-Consumers need no package installation, runtime JavaScript or compilation.
+Download `declass.css` or `declass.min.css` from
+[GitHub Releases](https://github.com/KaiKorla/declass-css/releases), the source
+for release downloads and `SHA256SUMS`. Both files are complete standalone
+stylesheets. Choose the readable or minified file and link it once.
+
+Save this as `index.html` beside `declass.css` and open it in a browser. If you
+downloaded the minified file, change the stylesheet link to `declass.min.css`.
 
 ```html
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>A readable document</title>
-    <link rel="stylesheet" href="declass.css">
-  </head>
-  <body>
-    <header><h1>A readable document</h1></header>
-    <main>
-      <article>
-        <h2>Start with the content</h2>
-        <p>Ordinary elements, styled without classes.</p>
-        <label for="name">Your name</label>
-        <input id="name" name="name" autocomplete="name">
-      </article>
-    </main>
-    <footer><p>Built with semantic HTML.</p></footer>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Field notes</title>
+  <link rel="stylesheet" href="declass.css">
+</head>
+<body>
+  <main>
+    <h1>Field notes</h1>
+    <p>A short record of plants observed on the river trail.</p>
+  </main>
+</body>
 </html>
 ```
 
-Download the standalone CSS, LICENSE and SHA256SUMS from
-[GitHub Releases](https://github.com/KaiKorla/declass-css/releases).
+The page uses the framework's default type, spacing and color mode. If it shows
+browser defaults, check that the stylesheet filename and path match the file
+you saved.
 
 ## Load native modules directly
 
-Alternatively, use source from the matching Git tag. Copy the entire nine-file `src/` directory with the root MIT
-`LICENSE` and link its entry point:
+To use source from a release tag, keep the full nine-file `src/` directory and
+link its entry point instead of the standalone stylesheet:
 
 ```html
 <link rel="stylesheet" href="src/semantic.css">
 ```
 
-Keep the eight neighboring modules and relative paths intact. Include the
-root MIT notice when
-redistributing the modules. Do not load a standalone
-sheet and the modular entry point together. Both delivery forms include themes and
-print rules; there is no separate print stylesheet to install.
+Keep the eight imported files next to `semantic.css` and retain the root
+`LICENSE` when redistributing the source. The entry point provides the
+[loading and cascade contract](@/reference/_index.md#loading-and-cascade).
+Both delivery forms include themes and print styles.
 
 ## Customize with author CSS
 
-Load your own stylesheet after the framework and override public tokens:
+Load your stylesheet after declass-css:
 
 ```html
 <link rel="stylesheet" href="declass.css">
 <link rel="stylesheet" href="site.css">
 ```
 
-All 53 public `--declass-` tokens and their defaults are documented in
-[token reference](@/tokens.md). Override tokens in an author stylesheet after the framework:
+For example, set the maximum width of `main` in `site.css`:
 
 ```css
 :root {
-  --declass-content-width: 75rem;
-  --declass-main-width: 70ch;
-  --declass-radius-md: 0.375rem;
-  --declass-accent-hue: 155;
-  --declass-accent-chroma: 0.10;
+  --declass-main-width: 65ch;
 }
 ```
 
-Colors use `light-dark()` / `oklch()` pairs. Set related colors coherently and
-remeasure contrast after customization; alias rebinding and inheritance are local
-to documented boundaries. Unlayered normal author CSS overrides normal framework
-rules. Do not copy the optional demo theme-control stylesheet into consuming pages.
+See the [token reference](@/tokens.md) for supported values, defaults and
+inheritance rules.
 
 ## Plan for real content
 
-Set the document language, provide labels and alternatives, and keep a logical heading
-hierarchy. Use [native elements](@/elements.md), [scoped themes](@/themes.md) and
-[layout guidance](@/layout-media.md) as needed. Review [browser requirements](@/compatibility.md)
-and [accessibility guidance](@/accessibility.md) with your actual content.
+Use [native HTML elements](@/elements.md) for structure and interaction.
+Review [browser requirements](@/compatibility.md) and use the
+[accessibility checklist](@/accessibility.md) with your content.

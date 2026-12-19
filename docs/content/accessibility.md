@@ -1,70 +1,60 @@
 +++
 title = "Accessibility"
-description = "Native semantics, visible focus and manual validation of complete user flows."
+description = "Framework behavior and accessibility checks for page authors."
 template = "page.html"
 weight = 90
 +++
 
 ## Foundation and author responsibility
 
-The implemented foundation targets applicable WCAG 2.2 AA requirements without claiming
-full conformance. Content, native control painting, and complete user flows still need testing.
-Consumers remain responsible for correct HTML, text alternatives, content and custom
-theme choices. The following focus/control descriptions cover current styling.
+declass-css keeps native element semantics and supplies visible focus styles,
+fluid document layout and reduced-motion rules. Focus outlines have a backing
+that uses the local background token. Radios also show the outline on focus
+so it remains visible during arrow-key navigation. The stylesheet leaves
+forced-color adjustment available to the browser.
 
-Keyboard focus uses a visible outline with a backing from the local background token.
-The backing extends beyond the outline by the border width, retaining a contrasting
-keyline when focus crosses a theme boundary without changing layout or focus-token values.
-Radios also retain it on `:focus`, since native arrow navigation can omit `:focus-visible`
-in WebKit. This also shows the indicator on pointer-focused radios. Labels, disabled
-behavior, disclosure markers, and native control appearance remain intact. Links stay
-underlined. Print removes transient focus outlines and shadows.
-
-Untouched required fields are not immediately painted as errors. Native `:user-invalid`
-and nonempty `aria-invalid` values other than `false` receive an error boundary;
-associated text must explain the error. CSS does not announce or clear validation errors.
-
-Controls have generous minimum heights where feasible. WCAG AA minimum target size is
-24 CSS pixels with exceptions; the 44-pixel height goal is not a universal target-size
-guarantee. Inline links and isolated choice controls need contextual review.
-
-Content width, typography, and gutters are fluid. Wide tables need deliberate overflow
-containment and a keyboard-accessible target, as the demo illustrates. A region role or
-`tabindex` does not imply scrolling. Overflowing code samples should have an appropriate
-accessible name and keyboard focus.
-
-Reduced-motion rules restrict author animation and transitions. Browser-owned animation,
-including an indeterminate progress indicator, follows native implementation and still
-needs preference testing. Forced-color adjustment remains available; native controls and
-real outlines are preserved. Test actual preferences and assistive technology with your content.
+Authors provide meaningful headings, labels, alternatives, error messages and
+input flows. Review contrast and target size on the rendered page, especially
+after changing tokens. The control-size token supplies a minimum for some
+controls and navigation links. Check inline links and isolated choice controls
+in context. Page-level WCAG conformance requires assessment of the complete
+content and interactions.
 
 ## Manual validation record
 
-Record browser, OS, input method, preferences, zoom and what worked in the
-complete flow. Test after changing content or theme settings.
+Record what you checked with each browser, operating system, input method and
+preference setting. Repeat relevant checks after changing content or styling.
 
 ## Keyboard and native controls
 
-Check skip links, focus order and visibility, form labels and errors, and access
-to scrollable content. Open and close disclosures, popovers and dialogs using
-the keyboard. Check where focus goes when an overlay closes.
+- Follow the skip link and Tab through the page in both directions. Check
+  that focus stays visible and unobscured.
+- Open and close disclosures, dialogs and popovers. Check where focus goes
+  when they close.
+- Verify labels, error text and recovery from invalid input. Check keyboard
+  access to wide tables and scrollable code.
 
 ## Zoom, reflow and text spacing
 
-Check real browser zoom and larger text. Look for clipped content, unreachable
-controls and page-level horizontal scrolling.
+Use browser zoom and larger text. Check that long words, headings, tables and
+controls remain readable and operable without page-level horizontal scrolling.
+Give content that genuinely needs horizontal space
+[its own scrollable region](@/layout-media.md#deliberate-wide-content-containment).
 
 ## Platform preferences and painted contrast
 
-Check light and dark schemes, forced colors and reduced motion where supported.
-Check text, states and focus against their actual backgrounds.
+Check text, states and focus against their actual backgrounds in light and dark
+modes. Test forced colors and reduced motion where available. Browser-owned
+animation, such as an indeterminate progress indicator, may behave differently
+from author animation.
 
 ## Assistive technology
 
-Use a screen reader with the browsers and platforms your readers use. Check
-navigation, label and error announcements, table headers and disclosure state.
+Use a screen reader with your target browsers. Check landmarks, heading order,
+labels, table headers, disclosure state and form error announcements.
 
 ## Media, layout and international content
 
-Check playback, alternatives, captions, embedded frame access, mixed-direction
-text and font coverage with actual content.
+Provide appropriate alternatives, captions or transcripts, and meaningful
+titles for embedded documents. Test keyboard access to embeds, actual playback,
+and text with mixed languages or directions.

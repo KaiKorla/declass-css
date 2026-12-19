@@ -5,139 +5,115 @@ template = "page.html"
 weight = 50
 +++
 
-The project exposes **53** public custom properties with source defaults
-in `src/tokens.css`. The modular and standalone stylesheets expose
-the same API; the readable and minified build must retain their behavior. The reference
-describes native source defaults; compiler serialization may differ without changing
-their CSS meaning. Whitespace in multiline defaults below is collapsed for readability.
-
-Each definition gives the native source default and its intended customization.
-Names, values and explanations remain in normal document flow at narrow widths.
+declass-css exposes 53 public CSS custom properties in both stylesheet
+delivery forms. This page lists the v1.0.0 source defaults and the rules that
+use each token.
 
 ## Customization and inheritance
 
-Put overrides in an author stylesheet loaded after the framework. Normal unlayered CSS
-overrides normal framework declarations. Use valid CSS values of the type described
-below; CSS does not validate token assignments when they are declared. An incompatible
-value can invalidate the property that consumes it.
+Declare overrides in your [author stylesheet](@/reference/_index.md#loading-and-cascade).
+Use a value that the consuming CSS property accepts. A custom property can
+hold a value that becomes invalid when the rule uses it.
 
 ```css
 :root {
-  --declass-content-width: 75rem;
-  --declass-main-width: 70ch;
+  --declass-main-width: 65ch;
   --declass-font-sans: system-ui, sans-serif;
-  --declass-space-8: 2.5rem;
-}
-
-section[data-palette="green"] {
-  --declass-accent-hue: 165;
-  --declass-accent-chroma: 0.10;
 }
 ```
 
-All tokens are ordinary inherited custom properties. A local override affects only
-properties that consume that token on the element or its descendants. It cannot resize
-an ancestor, and inherited computed properties such as `font-family` and `line-height`
-are not recomputed just because a descendant changes a token. Set the corresponding
-CSS property in your own stylesheet when a region needs that behavior. Root overrides
-are the default customization path.
+Set document-wide tokens on `:root`. A regional override affects rules that
+read the token in that region. Properties already computed on an ancestor
+inherit their computed values. For example, changing a font token on a
+section does not recompute the document font on `html`. Set `font-family`
+on the section if it needs its own font.
 
-`data-mode="auto|light|dark"` selects the receiving region's color scheme. Each
-`light-dark(light, dark)` color below follows that scheme. `auto` uses the system/browser
-preference, even inside a forced-mode ancestor. `data-palette="blue|green|violet|orange"`
-changes only the accent primitives and rebinds three dependent aliases. Other tokens
-inherit through palette and mode boundaries without new declarations. Theme selectors
-do not reset consumer typography, layout, spacing, or non-accent color tokens.
-
-Print deliberately substitutes black text, transparent surfaces, restrained borders,
-and light native controls at the property level. Token values remain available, but
-screen color, spacing, heading-size, control-size, and reading-width customization does
-not guarantee the same printed result. See [print support](@/print.md).
+Color mode selects the branch in `light-dark(light, dark)`. Palette boundaries
+redeclare the [accent aliases](#accent-primitives-and-dependent-aliases).
+[Print styles](@/print.md) override many consuming properties while the token
+values remain available.
 
 ## Neutral, status, and highlight colors
 
-These 14 tokens accept complete CSS colors. The defaults follow mode independently of
-the selected accent palette. Override related foreground/background/border pairs
-coherently and verify contrast, including hover, focus, disabled states, and scoped modes.
-An ordinary descendant color-token override only affects rules that actually consume it;
-it does not by itself apply a new foreground or background to an arbitrary container.
+Use complete CSS colors for these 14 tokens. The default colors follow the
+mode independently of the accent palette. Check foreground, surface and
+border contrast together after an override.
 
-`--declass-color-bg`
+`--declass-color-bg` <span id="--declass-color-bg"></span>
 :   **Default:** `light-dark(oklch(99% 0.003 255), oklch(18% 0.012 255))`
 
-    Document and explicit mode-boundary background; also the focus indicator backing. Keep compatible with foreground and focus colors.
+    Document and explicit mode-boundary background. Also backs the focus outline.
 
-`--declass-color-fg`
+`--declass-color-fg` <span id="--declass-color-fg"></span>
 :   **Default:** `light-dark(oklch(25% 0.018 255), oklch(93% 0.008 255))`
 
-    Primary text and control text. Coordinate with base and raised surfaces.
+    Document and mode-boundary text, editable control text, inline code and overlay text. Also used for ordinary header links.
 
-`--declass-color-muted`
+`--declass-color-muted` <span id="--declass-color-muted"></span>
 :   **Default:** `light-dark(oklch(45% 0.018 255), oklch(75% 0.015 255))`
 
-    Secondary text, captions, placeholders, and document footer text. Maintain readable text contrast.
+    Table and figure captions, placeholders and global footer text.
 
-`--declass-color-surface`
+`--declass-color-surface` <span id="--declass-color-surface"></span>
 :   **Default:** `light-dark(oklch(100% 0 0), oklch(23% 0.014 255))`
 
-    Editable controls and native overlay surfaces. Pair with foreground and strong borders.
+    Editable controls, overlays, article cards, the counted sidebar and the responsive navigation panel. Also backs the focused header skip link.
 
-`--declass-color-surface-alt`
+`--declass-color-surface-alt` <span id="--declass-color-surface-alt"></span>
 :   **Default:** `light-dark(oklch(95% 0.008 255), oklch(27% 0.016 255))`
 
-    Code, readonly fields, and table header/footer surfaces. Keep text readable on this surface.
+    Code, readonly fields, table headers and footers, and highlighted header navigation states. Also used behind counted sidebar links.
 
-`--declass-color-border`
+`--declass-color-border` <span id="--declass-color-border"></span>
 :   **Default:** `light-dark(oklch(82% 0.012 255), oklch(43% 0.018 255))`
 
-    General separators and content borders. Tune separately from interactive control boundaries.
+    General separators and borders, including document landmarks, tables and code blocks.
 
-`--declass-color-border-strong`
+`--declass-color-border-strong` <span id="--declass-color-border-strong"></span>
 :   **Default:** `light-dark(oklch(54% 0.018 255), oklch(65% 0.018 255))`
 
-    Editable-control, keyboard-key, and overlay borders. Preserve distinguishable control boundaries.
+    Borders for editable controls, keyboard keys and overlays.
 
-`--declass-color-on-accent`
+`--declass-color-on-accent` <span id="--declass-color-on-accent"></span>
 :   **Default:** `light-dark(oklch(99% 0 0), oklch(16% 0.012 255))`
 
-    Button text on accent and accent-hover fills, and current-page header link text on the accent fill. Recheck both fills when changing a palette. This token is not recomputed by palette changes.
+    Text on accent-filled buttons and current-page header links. Check contrast against both the accent and hover colors; palette attributes leave this value inherited.
 
-`--declass-color-success`
+`--declass-color-success` <span id="--declass-color-success"></span>
 :   **Default:** `light-dark(oklch(42% 0.10 155), oklch(80% 0.10 155))`
 
-    Inserted text (`ins`) and available success semantics. Do not rely on color alone to convey meaning.
+    Inserted text (`ins`). Also available to author CSS.
 
-`--declass-color-warning`
+`--declass-color-warning` <span id="--declass-color-warning"></span>
 :   **Default:** `light-dark(oklch(43% 0.09 75), oklch(83% 0.12 75))`
 
-    Public warning color available to consumer CSS; no current framework rule consumes it. Set explanatory content independently.
+    Warning color for author CSS. The framework has no default consumer for this token.
 
-`--declass-color-danger`
+`--declass-color-danger` <span id="--declass-color-danger"></span>
 :   **Default:** `light-dark(oklch(43% 0.15 25), oklch(80% 0.10 25))`
 
-    Deleted text (`del`) and invalid-control borders. Coordinate with surfaces and explanatory error text.
+    Deleted text (`del`) and invalid-control borders. Pair error styling with an explanation.
 
-`--declass-color-info`
+`--declass-color-info` <span id="--declass-color-info"></span>
 :   **Default:** `light-dark(oklch(43% 0.10 235), oklch(80% 0.10 235))`
 
-    Public informational color available to consumer CSS; no current framework rule consumes it. It does not create an information component.
+    Information color for author CSS. The framework has no default consumer for this token.
 
-`--declass-color-mark-bg`
+`--declass-color-mark-bg` <span id="--declass-color-mark-bg"></span>
 :   **Default:** `light-dark(oklch(93% 0.09 90), oklch(35% 0.055 90))`
 
-    Highlighted text (`mark`) background. Customize with its foreground.
+    Highlighted text (`mark`) background.
 
-`--declass-color-mark-fg`
+`--declass-color-mark-fg` <span id="--declass-color-mark-fg"></span>
 :   **Default:** `light-dark(oklch(26% 0.025 90), oklch(95% 0.04 90))`
 
-    Highlighted text (`mark`) foreground. Customize with its background.
+    Highlighted text (`mark`) foreground.
 
 
 ## Accent primitives and dependent aliases
 
-These five public tokens are configuration points, including the three aliases; an alias
-is not an internal-only variable. Root defaults are blue. Palette attributes set the
-following primitives at their boundary:
+The root defaults to the blue accent palette. Each palette attribute declares
+its own hue and chroma:
 
 | Palette | `--declass-accent-hue` | `--declass-accent-chroma` |
 | --- | --- | --- |
@@ -147,247 +123,248 @@ following primitives at their boundary:
 | `orange` | `50` | `0.13` |
 
 
-`--declass-accent-hue`
+`--declass-accent-hue` <span id="--declass-accent-hue"></span>
 :   **Default:** `255`
 
-    OKLCH hue number. Change with chroma on the root or a palette boundary to alter accents; neutrals and statuses retain their own colors. Palette attributes set their own local value.
+    OKLCH hue as a number. Change it with chroma at the root or a palette boundary.
 
-`--declass-accent-chroma`
+`--declass-accent-chroma` <span id="--declass-accent-chroma"></span>
 :   **Default:** `0.14`
 
-    OKLCH chroma number. Adjust with hue and check gamut and contrast. Palette attributes set their own local value.
+    OKLCH chroma as a nonnegative number. Check gamut and contrast after changes.
 
-`--declass-color-accent`
+`--declass-color-accent` <span id="--declass-color-accent"></span>
 :   **Default:** `light-dark(oklch(43% var(--declass-accent-chroma) var(--declass-accent-hue)), oklch(80% var(--declass-accent-chroma) var(--declass-accent-hue)))`
 
-    Links, buttons, quotation borders, and native accent-color. Accepts a complete color override; coordinate with button text and hover color.
+    Links, buttons, current-page header links, quotation borders and native accent color. Accepts a complete CSS color override.
 
-`--declass-color-accent-hover`
+`--declass-color-accent-hover` <span id="--declass-color-accent-hover"></span>
 :   **Default:** `light-dark(oklch(36% var(--declass-accent-chroma) var(--declass-accent-hue)), oklch(86% var(--declass-accent-chroma) var(--declass-accent-hue)))`
 
-    Hover/active links and buttons. Accepts a complete color override and must stay readable against its backgrounds and button text.
+    Hover and active colors for ordinary links and buttons. Header links have separate state rules. Accepts a complete CSS color override.
 
-`--declass-focus-color`
+`--declass-focus-color` <span id="--declass-focus-color"></span>
 :   **Default:** `var(--declass-color-accent)`
 
-    Visible keyboard-focus outline. Accepts a complete color override; inspect it against adjacent surfaces and the `--declass-color-bg` backing.
+    Focus outline color. Check it against adjacent colors and the `--declass-color-bg` backing.
 
 
-The accent, accent-hover, and focus aliases are declared on the root and every recognized
-palette boundary. They resolve their `var()` dependencies at that declaration boundary.
-A complete root alias override inherits through ordinary and mode-only descendants.
-A descendant palette boundary explicitly declares the default aliases again, so apply
-your complete alias override there too when desired. A hue/chroma override on an
-arbitrary descendant without a palette attribute does not recompute an inherited alias.
+The root and each recognized palette boundary declare the accent, accent-hover
+and focus aliases. Their `var()` dependencies resolve where those aliases are
+declared. Complete alias overrides on the root inherit through mode-only
+regions. A nested palette declares the aliases again. Override them on that
+palette boundary if it needs custom values.
 
-Mode changes select the light/dark branch without changing hue/chroma. An explicit
-single-color override remains that same color in either mode; use `light-dark()` when
-you want separate colors. Changing only `--declass-color-accent` does not automatically create
-a matching hover color. A local focus-color override affects the local focus rule;
-a local accent override affects native accent-color where a rule sets that property.
+Set hue and chroma on the root for a document-wide change, or on an element
+with a recognized palette to change that region:
+
+```css
+section[data-palette="green"] {
+  --declass-accent-hue: 165;
+  --declass-accent-chroma: 0.12;
+}
+```
+
+A hue or chroma override on an ordinary descendant leaves inherited aliases
+as they are. Changing the accent alias alone leaves the hover alias as it is.
+A single-color override stays the same in both modes. Use `light-dark()` for
+a different color in each mode.
 
 ## Typography
 
-These 14 defaults are independent of mode and palette. Use valid font stacks, font-size
-values, or unitless line-height numbers as indicated. The chosen system fonts vary by
-platform; the framework bundles no font files.
+Use a font stack, a font-size value or a unitless line-height number as
+indicated. System fonts vary by platform.
 
-`--declass-font-sans`
+`--declass-font-sans` <span id="--declass-font-sans"></span>
 :   **Default:** `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
 
-    Sans-serif stack primitive. Root changes feed `--declass-font-body`; a descendant change alone does not recompute the inherited body alias.
+    Sans-serif stack used by `--declass-font-body` where that alias is declared.
 
-`--declass-font-mono`
+`--declass-font-mono` <span id="--declass-font-mono"></span>
 :   **Default:** `ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace`
 
-    Font stack consumed by `code`, `kbd`, `pre`, and `samp`. A regional override applies to those descendants.
+    Font stack for `code`, `kbd`, `pre` and `samp`.
 
-`--declass-font-body`
+`--declass-font-body` <span id="--declass-font-body"></span>
 :   **Default:** `var(--declass-font-sans)`
 
-    Body-font alias consumed by `font-family` on `html`; controls inherit the resulting font. Root customization changes document typography. For a region, also set its `font-family`.
+    Font stack used by `font-family` on `html`. Controls inherit the resulting font.
 
-`--declass-font-size-base`
+`--declass-font-size-base` <span id="--declass-font-size-base"></span>
 :   **Default:** `clamp(1rem, 0.95rem + 0.25vw, 1.125rem)`
 
-    Font size consumed on `body`. Root customization changes the document base; a descendant override alone cannot change the ancestor body's size.
+    Font size on `body` and the basis for article card track width. Use a length or a calculation that resolves to a length for both consumers.
 
-`--declass-font-size-sm`
+`--declass-font-size-sm` <span id="--declass-font-size-sm"></span>
 :   **Default:** `0.875em`
 
-    Relative size for `small`, captions, and figure captions. Keep small text readable; a regional override affects those consumers.
+    Font size for `small`, table and figure captions, and counted sidebar links.
 
-`--declass-font-size-h1`
+`--declass-font-size-h1` <span id="--declass-font-size-h1"></span>
 :   **Default:** `clamp(2rem, 1.5rem + 2vw, 3rem)`
 
-    Level-one heading size. Accepts a valid font-size value, including fluid CSS functions.
+    Font size for `h1`.
 
-`--declass-font-size-h2`
+`--declass-font-size-h2` <span id="--declass-font-size-h2"></span>
 :   **Default:** `clamp(1.75rem, 1.5rem + 1vw, 2.25rem)`
 
-    Level-two heading size. Customize the visual hierarchy without changing semantic heading levels.
+    Font size for `h2`.
 
-`--declass-font-size-h3`
+`--declass-font-size-h3` <span id="--declass-font-size-h3"></span>
 :   **Default:** `clamp(1.5rem, 1.375rem + 0.5vw, 1.75rem)`
 
-    Level-three heading size. A regional override affects matching headings.
+    Font size for `h3`.
 
-`--declass-font-size-h4`
+`--declass-font-size-h4` <span id="--declass-font-size-h4"></span>
 :   **Default:** `1.25rem`
 
-    Level-four heading size. A regional override affects matching headings.
+    Font size for `h4`.
 
-`--declass-font-size-h5`
+`--declass-font-size-h5` <span id="--declass-font-size-h5"></span>
 :   **Default:** `1.125rem`
 
-    Level-five heading size. A regional override affects matching headings.
+    Font size for `h5`.
 
-`--declass-font-size-h6`
+`--declass-font-size-h6` <span id="--declass-font-size-h6"></span>
 :   **Default:** `1rem`
 
-    Level-six heading size. A regional override affects matching headings.
+    Font size for `h6`.
 
-`--declass-line-height-body`
+`--declass-line-height-body` <span id="--declass-line-height-body"></span>
 :   **Default:** `1.6`
 
-    Unitless document line height consumed on `html` and inherited. For a local change, also set `line-height` on the region.
+    Unitless line height declared on `html` and inherited through the document.
 
-`--declass-line-height-heading`
+`--declass-line-height-heading` <span id="--declass-line-height-heading"></span>
 :   **Default:** `1.2`
 
-    Unitless heading line height. A regional override affects matching headings.
+    Unitless line height for headings.
 
-`--declass-line-height-code`
+`--declass-line-height-code` <span id="--declass-line-height-code"></span>
 :   **Default:** `1.5`
 
-    Unitless `pre` line height. Change with long-code readability in mind.
+    Unitless line height for `pre`.
 
 
 ## Spacing
 
-These eight tokens are mode/palette independent and accept CSS lengths. They inherit
-into local consumers, so changing a step can affect several element types. Prefer
-nonnegative values and inspect wrapping, zoom, and focus clearance after customization.
-Print supplies separate spacing for many of these elements.
+Use nonnegative CSS lengths. Each step can affect several elements where the
+value inherits. Check wrapping and focus clearance after changing spacing.
 
-`--declass-space-1`
+`--declass-space-1` <span id="--declass-space-1"></span>
 :   **Default:** `0.25rem`
 
-    Tight list, mark, color-input, choice-label, and navigation-row spacing.
+    Small gaps or padding for list items, highlights, choice labels, color inputs and narrow navigation.
 
-`--declass-space-2`
+`--declass-space-2` <span id="--declass-space-2"></span>
 :   **Default:** `0.5rem`
 
-    Small control padding, label gaps, choice spacing, and inline-region spacing.
+    Label gaps and padding for controls, summaries and navigation links.
 
-`--declass-space-3`
+`--declass-space-3` <span id="--declass-space-3"></span>
 :   **Default:** `0.75rem`
 
-    Labels, control inline padding, table cells, and disclosure spacing.
+    Label margins, editable-control inline padding, table-cell padding and disclosure spacing.
 
-`--declass-space-4`
+`--declass-space-4` <span id="--declass-space-4"></span>
 :   **Default:** `1rem`
 
-    Paragraph/list spacing, standard padding, and smaller landmark spacing.
+    Paragraph and heading spacing, fieldset and code padding, and spacing inside landmarks.
 
-`--declass-space-6`
+`--declass-space-6` <span id="--declass-space-6"></span>
 :   **Default:** `1.5rem`
 
-    Forms, fieldsets, figures, code/table margins, lists, quotations, and overlay padding.
+    Common spacing for indented lists, forms, figures, tables, code and article cards.
 
-`--declass-space-8`
+`--declass-space-8` <span id="--declass-space-8"></span>
 :   **Default:** `2rem`
 
-    Main/document-landmark padding, section/article/aside margins, heading spacing, and header-navigation column gaps.
+    Page-region spacing, the gap between main and the outer aside, heading spacing and header navigation column gaps.
 
-`--declass-space-12`
+`--declass-space-12` <span id="--declass-space-12"></span>
 :   **Default:** `3rem`
 
-    Public larger spacing step available to consumer CSS; no current framework rule consumes it.
+    Larger spacing step for author CSS. The framework has no default consumer for this token.
 
-`--declass-space-16`
+`--declass-space-16` <span id="--declass-space-16"></span>
 :   **Default:** `4rem`
 
-    Largest spacing step. Also caps the image size of the linked logo in responsive navigation.
+    Maximum block and inline size of the linked logo image in responsive navigation, subject to available width.
 
 
 ## Borders, focus geometry, and layout
 
-These twelve tokens are mode/palette independent. Geometry accepts CSS lengths.
-Supported width values are listed per token below. Math functions are supported
-when their result is a supported type for the token. Gutter also accepts fluid
-lengths. Inheritance is local to the rule consuming
-the value: changing a token on a descendant cannot resize an ancestor. Set page-wide
-widths on `:root` or `body`. Only gutter, not a page-width token, affects overlay clearance.
+Use CSS lengths for geometry and the value types specified below for region
+widths. Math functions work when they resolve to a supported type. Set
+page-wide widths on `:root` or `body`. The gutter also sets clearance for
+native overlays.
 
-`--declass-radius-sm`
+`--declass-radius-sm` <span id="--declass-radius-sm"></span>
 :   **Default:** `0.25rem`
 
-    Text-code, editable-control, and button corner radius. Use a nonnegative radius.
+    Corner radius for inline code, editable controls, buttons and header navigation links.
 
-`--declass-radius-md`
+`--declass-radius-md` <span id="--declass-radius-md"></span>
 :   **Default:** `0.5rem`
 
-    Code-block, fieldset, and overlay corner radius. Use a nonnegative radius.
+    Corner radius for code blocks, fieldsets, overlays, article cards and the responsive navigation panel.
 
-`--declass-border-width`
+`--declass-border-width` <span id="--declass-border-width"></span>
 :   **Default:** `1px`
 
-    Common border thickness and focus-backing extension. Keep boundaries discernible and recheck control sizing.
+    Common border thickness. Also contributes to the focus backing extent.
 
-`--declass-focus-width`
+`--declass-focus-width` <span id="--declass-focus-width"></span>
 :   **Default:** `3px`
 
-    Keyboard-focus outline width and backing extent. Avoid suppressing the visible indicator.
+    Focus outline thickness. Also contributes to the focus backing extent.
 
-`--declass-focus-offset`
+`--declass-focus-offset` <span id="--declass-focus-offset"></span>
 :   **Default:** `3px`
 
-    Keyboard-focus outline offset and backing extent. Check clipping and neighboring controls when changing it.
+    Space between the focused element and its outline. Also contributes to the focus backing extent.
 
-`--declass-control-size`
+`--declass-control-size` <span id="--declass-control-size"></span>
 :   **Default:** `2.75rem`
 
-    Minimum block size for applicable controls, navigation links, summaries, and wrapping choice labels. Also sets the minimum inline size of header navigation links and the responsive summary. It does not set every native control's size or guarantee every target's area.
+    Minimum block size for applicable controls, wrapping choice labels, navigation links and summaries. Also sets a minimum inline size for header links and the responsive summary.
 
-`--declass-nav-width`
+`--declass-nav-width` <span id="--declass-nav-width"></span>
 :   **Default:** `100%`
 
-    Requested inner header width as a nonnegative length or percentage. Percentages use the available page width after gutters. The header background spans the full page.
+    Requested inner header width as a nonnegative length or percentage of page width after gutters. The header background spans the page.
 
-`--declass-content-width`
+`--declass-content-width` <span id="--declass-content-width"></span>
 :   **Default:** `75rem`
 
-    Maximum common region for main and the optional outer aside as a nonnegative length or percentage. Percentages use the available page width after gutters. The region is capped by that width and the body remains full width.
+    Maximum shared region for main and the outer aside as a nonnegative length or percentage of page width after gutters.
 
-`--declass-main-width`
+`--declass-main-width` <span id="--declass-main-width"></span>
 :   **Default:** `100%`
 
-    Maximum requested main width as a nonnegative length or `100%`. With `100%`, main fills the space left by the aside and gap on desktop, or the entire common region when stacked or alone.
+    Requested maximum main width as a nonnegative length or `100%`. At `100%`, main uses the space left by the aside and gap on desktop, or the full content region when stacked or alone.
 
-`--declass-aside-width`
+`--declass-aside-width` <span id="--declass-aside-width"></span>
 :   **Default:** `15rem`
 
-    Requested width of a direct body aside as a nonnegative length. The desktop track is capped by the common region minus the gap. On narrow screens the aside is centered and capped by the common region. Nested asides are unaffected.
+    Requested outer aside width as a nonnegative length. Desktop caps it at the shared width minus the gap. A stacked aside is capped by the available content region.
 
-`--declass-footer-width`
+`--declass-footer-width` <span id="--declass-footer-width"></span>
 :   **Default:** `100%`
 
-    Requested inner footer width as a nonnegative length or percentage. Percentages use the available page width after gutters. The footer background spans the full page.
+    Requested inner footer width as a nonnegative length or percentage of page width after gutters. The footer background spans the page.
 
-`--declass-gutter`
+`--declass-gutter` <span id="--declass-gutter"></span>
 :   **Default:** `clamp(1rem, 3vw, 2rem)`
 
-    Body and chrome content insets and overlay viewport clearance. Keep enough room at narrow widths and high zoom.
+    Space beside the body content and chrome, and viewport clearance for overlays. Accepts a nonnegative length or a fluid length expression.
 
 
-## Public API and stability review
+<span id="public-api-and-stability-review"></span>
 
-All 53 names above are public, including the currently unconsumed warning, info and
-space-12 tokens. They remain available for consumer styles. Private desktop layout calculations do not add public tokens.
-Demo-only selectors, test probes, individual rule structure, and exact platform-native
-control geometry are implementation details rather than additional token APIs.
+## Public configuration
 
-The public theme attributes and their accepted values are documented in the
-[usage guide](@/themes.md). The entry point owns the named layer
-order; consuming internal modules individually omits that supported loading contract.
+All 53 tokens are available to author CSS. The warning color, info color and
+space-12 step have no framework consumers. See also the
+[theme attributes](@/themes.md#color-mode-and-palette) and the
+[loading and cascade reference](@/reference/_index.md#loading-and-cascade).

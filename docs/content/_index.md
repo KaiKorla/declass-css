@@ -1,6 +1,6 @@
 +++
 title = "declass-css"
-description = "Semantic HTML first. Completely classless. Native CSS."
+description = "A classless stylesheet for semantic HTML documents."
 template = "section.html"
 page_template = "page.html"
 sort_by = "weight"
@@ -8,28 +8,25 @@ sort_by = "weight"
 
 ## Native CSS for semantic HTML
 
-declass-css gives ordinary documents readable typography, native forms, scoped themes
-and print defaults. Write meaningful HTML, link one stylesheet and keep browser-native
-behavior. Consumers need no JavaScript runtime, package manager or build step.
+declass-css styles articles, reference pages and other HTML documents. Link one
+stylesheet for typography, native controls, responsive page regions, themes and
+print styles. Your page needs no framework classes, JavaScript runtime or build
+step.
 
-[Get started](@/getting-started.md) with a complete HTML example, then explore
-[supported elements](@/elements.md) and [themes](@/themes.md).
+[Get started](@/getting-started.md) with a complete HTML page.
 
 ## Build on the document
 
-- Semantic elements describe content; they do not request cards, grids or sidebars.
-- Completely classless styling keeps presentation out of the markup vocabulary.
-- [53 public design tokens](@/tokens.md) let author styles customize existing rules.
-- [Responsive layout and media](@/layout-media.md), [international text](@/internationalization.md)
-  and [print styling](@/print.md) retain browser-native capabilities.
-- [Accessibility](@/accessibility.md) depends on authored content and tested user flows.
+Use headings, landmarks and native controls to express the structure and behavior
+of your page. Customize the stylesheet with [design tokens](@/tokens.md) and
+[theme attributes](@/themes.md). The [design philosophy](@/philosophy.md) explains
+where the framework's document defaults end and your own layout begins.
 
 <span id="guides"></span>
 
 ## Find your next step
 
-Browse the [guides](@/guides/_index.md), look up the
-[public reference](@/reference/_index.md) or start with an
-[example](@/examples/_index.md).
-Check [browser compatibility](@/compatibility.md) and
-[known limitations](@/limitations.md) for your application.
+- [Guides](@/guides/_index.md) for authoring and testing a document
+- [Reference](@/reference/_index.md) for loading, customization and supported markup
+- [Examples](@/examples/_index.md) for copyable HTML patterns
+- [Browser compatibility](@/compatibility.md) for requirements and known limits
