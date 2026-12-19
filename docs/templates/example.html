@@ -1,0 +1,6 @@
+{%- set source = load_data(path="templates/examples/" ~ page.extra.source ~ ".html", format="plain") -%}
+{%- set site_origin = config.base_url | regex_replace(pattern="^(https?://[^/]+).*$", rep="$1") -%}
+{%- set stylesheet = get_url(path="assets/declass.min.css") | replace(from=site_origin, to="") -%}
+{%- set canonical = '<link rel="canonical" href="' ~ page.permalink ~ '">' -%}
+{{- source | replace(from='href="declass.min.css"', to='href="' ~ stylesheet ~ '"') | replace(from="<head>", to="<head>
+  " ~ canonical) | safe -}}

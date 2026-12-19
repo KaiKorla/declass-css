@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-mode="light" data-palette="violet">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trail survey sign-up preview</title>
+  <link rel="stylesheet" href="declass.min.css">
+</head>
+<body>
+  <header><p>Willow Loop trail survey</p></header>
+  <main>
+    <h1>Trail survey sign-up preview</h1>
+    <p>Try the controls with sample details. This practice form has no submit
+      button and does not send a registration.</p>
+
+    <form autocomplete="off">
+      <fieldset>
+        <legend>Volunteer details</legend>
+        <label for="volunteer">Name (required)</label>
+        <input id="volunteer" type="text" required>
+
+        <label for="email">Email address (required)</label>
+        <input id="email" type="email" required>
+      </fieldset>
+
+      <fieldset>
+        <legend>Survey preferences</legend>
+        <label for="session">Preferred session</label>
+        <select id="session">
+          <option value="">Choose a session</option>
+          <option>Saturday morning</option>
+          <option>Sunday afternoon</option>
+        </select>
+
+        <label><input type="checkbox"> I can bring a spare notebook</label>
+
+        <label for="notes">Access or equipment notes (optional)</label>
+        <textarea id="notes" rows="4"></textarea>
+      </fieldset>
+
+      <button type="reset">Reset practice answers</button>
+    </form>
+  </main>
+  <footer><p>Willow Loop volunteer trail group</p></footer>
+</body>
+</html>

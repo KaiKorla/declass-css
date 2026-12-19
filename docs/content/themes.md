@@ -20,6 +20,9 @@ region. A valid mode sets the region's base foreground, background and native
 color scheme. A palette changes accents and their dependent focus color.
 A palette-only region retains the surrounding mode and surface.
 
+Try all four accent palettes and both modes in the
+[Theme Explorer](@/examples/theme-explorer.md).
+
 ## Live scoped example
 
 The outer region sets dark mode and a violet accent palette. The nested region

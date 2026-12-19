@@ -4,3 +4,83 @@ pre, pre code, pre samp {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+@media screen {
+  /* Align the masthead and reading column on the documentation pages under review. */
+  :where(body:has(> main > article:is(#introduction, #getting-started, #token-reference, #theme-explorer-page))) {
+    --declass-nav-width: 68ch;
+    --declass-main-width: 68ch;
+    --declass-footer-width: 68ch;
+  }
+
+  /* Main already provides vertical breathing room around these articles. */
+  :where(#introduction, #getting-started, #token-reference, #theme-explorer-page) {
+    margin-block: 0;
+  }
+
+  /* Keep the brand and existing wrapping list together in a compact masthead. */
+  :where(body > header) {
+    --declass-space-8: var(--declass-space-3);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--declass-space-2) var(--declass-space-4);
+  }
+
+  :where(body > header > nav, body > header > nav > ul, body > header > nav > ul > li) {
+    margin: 0;
+  }
+
+  :where(body > header > nav > ul) {
+    padding-inline-start: 0;
+  }
+
+  /* Keep the native list type while removing the painted separators. */
+  :where(body > header > nav > ul > li)::marker {
+    color: transparent;
+  }
+
+  /* Give the homepage heading its own scale without resizing guide headings. */
+  :where(#introduction > header) {
+    --declass-font-size-h1: clamp(2.25rem, 1.65rem + 3vw, 4.25rem);
+  }
+
+  /* Leave the full reading width available for long token defaults. */
+  :where(#token-reference dd) {
+    margin-inline-start: 0;
+  }
+}
+
+/* The explorer overrides only the preview. Palette primitives match v1.0.0;
+   the framework recomputes aliases at the preview's violet palette boundary. */
+:where(#theme-preview) {
+  padding: var(--declass-space-4);
+  border: var(--declass-border-width) solid var(--declass-color-border);
+}
+
+@media screen {
+  /* Let the native options wrap so the preview stays close to the radios. */
+  :where(#theme-explorer > fieldset > label) {
+    display: inline-block;
+    margin-inline-end: var(--declass-space-3);
+  }
+
+  :where(#theme-explorer:has(#explorer-dark:checked) #theme-preview) {
+    color-scheme: only dark;
+  }
+
+  :where(#theme-explorer:has(#explorer-blue:checked) #theme-preview) {
+    --declass-accent-hue: 255;
+    --declass-accent-chroma: 0.14;
+  }
+
+  :where(#theme-explorer:has(#explorer-green:checked) #theme-preview) {
+    --declass-accent-hue: 155;
+    --declass-accent-chroma: 0.10;
+  }
+
+  :where(#theme-explorer:has(#explorer-orange:checked) #theme-preview) {
+    --declass-accent-hue: 50;
+    --declass-accent-chroma: 0.13;
+  }
+}

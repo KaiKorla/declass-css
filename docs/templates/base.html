@@ -1,9 +1,15 @@
+{%- set review_anchor = "" -%}
+{%- if page is defined -%}
+  {%- set review_anchor = page.extra.review_anchor | default(value="") -%}
+{%- elif section is defined -%}
+  {%- set review_anchor = section.extra.review_anchor | default(value="") -%}
+{%- endif -%}
 <!doctype html>
-<html lang="{{ lang }}" data-mode="auto">
+<html lang="{{ lang }}" data-mode="light" data-palette="violet">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>{% block title %}{{ config.title }}{% endblock title %}</title>
   <meta name="description" content="{% block description %}{{ config.description }}{% endblock description %}">
   {% set site_origin = config.base_url | regex_replace(pattern="^(https?://[^/]+).*$", rep="$1") %}
@@ -13,9 +19,9 @@
   {% block canonical %}{% endblock canonical %}
 </head>
 <body>
-  <p><a href="#main-content">Skip to main content</a></p>
   <header>
-    <p><strong><a href="{{ get_url(path='@/_index.md') | replace(from=site_origin, to='') }}">declass-css</a></strong> · Documentation</p>
+    <a href="#main-content">Skip to main content</a>
+    <a href="{{ get_url(path='@/_index.md') | replace(from=site_origin, to='') }}"><strong>declass-css</strong></a>
     <nav aria-label="Primary">
       <ul>
         {% set paths = ["@/getting-started.md", "@/guides/_index.md", "@/reference/_index.md", "@/examples/_index.md"] %}

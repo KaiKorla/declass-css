@@ -164,11 +164,13 @@ Existing CSS release gates and manual qualification remain in force.
 
 ### T13 — Documentation content, information architecture, usability and visual design
 
-**Status:** The maintainer accepted T13.1 and T13.2. T13.3 is implemented for
-maintainer review. The repository is private pending documentation quality
-review. Repository visibility remains a separate maintainer decision. T13
-precedes T11 and T12. Remaining T10 qualification, protection and Pages
-retirement stay open.
+**Status:** The maintainer accepted T13.1, T13.2 and T13.4. T13.3 is
+implemented for review. The T13.5 revision adds light and violet defaults, a compact
+masthead and the Theme Explorer. The representative pages await another
+maintainer visual review.
+Site-wide rollout awaits that review. Repository visibility remains a separate
+maintainer decision. T13 precedes T11 and T12. Remaining T10 qualification,
+protection and Pages retirement stay open.
 
 **Goal:** Give readers a clear path from choosing a stylesheet to building,
 customizing and checking a semantic document. Keep public API and release guidance
@@ -181,8 +183,8 @@ scriptless core navigation and minimal site CSS.
 | T13.1 | Documentation content audit | Accepted. Inventoried generated pages, templates and assets and proposed a public hierarchy, page dispositions and implementation order. [Audit for maintainer review](docs/t13-content-audit.md). |
 | T13.2 | Publication boundary and information architecture | Accepted. Engineering guides live outside Zola publication inputs, consumer routes remain, and the approved indexes and primary navigation are in place. [Navigation capability assessment](docs/engineering/navigation-capabilities.md). |
 | T13.3 | Consumer guides, API and releases | Implemented for review. Public guides describe v1.0.0 behavior, distinguish tested capabilities from native gaps, and direct release downloads and checksums to GitHub Releases. Existing routes and useful fragments are retained. |
-| T13.4 | Examples | After T13.3 review, publish reviewed, realistic examples and matching copyable source. Check author tasks, native interactions, narrow layouts, accessibility and rights. |
-| T13.5 | Navigation, usability and visual design | Review representative designs before implementation. Check scriptless navigation, responsive reading, keyboard paths, light/dark modes, zoom/reflow and print. |
+| T13.4 | Examples | Accepted. Four standalone examples share their source with the copyable listings. Root and subpath builds, links and source consistency pass locally. Native browser interaction and print review remain open. |
+| T13.5 | Navigation, usability and visual design | Second iteration implemented for visual review. Confirm the compact masthead, reading layout, light defaults, scoped Theme Explorer, keyboard behavior, reflow and print before broader rollout. |
 | T13.6 | Readiness review | Review generated root/subpath outputs, link and smoke results, native/manual observations and remaining issues. Maintainer acceptance ends T13. Production delivery and repository visibility remain separate decisions. |
 
 ## After T13 — technical milestones

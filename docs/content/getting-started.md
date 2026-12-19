@@ -1,8 +1,11 @@
 +++
 title = "Getting started"
-description = "Load declass-css and create a minimal HTML page."
+description = "Link one stylesheet, then open a complete HTML page."
 template = "page.html"
 weight = 10
+
+[extra]
+review_anchor = "getting-started"
 +++
 
 ## Choose a delivery form
@@ -12,8 +15,11 @@ Download `declass.css` or `declass.min.css` from
 for release downloads and `SHA256SUMS`. Both files are complete standalone
 stylesheets. Choose the readable or minified file and link it once.
 
-Save this as `index.html` beside `declass.css` and open it in a browser. If you
-downloaded the minified file, change the stylesheet link to `declass.min.css`.
+1. Save the stylesheet in your project folder.
+2. Copy the following into `index.html` in the same folder.
+3. Open `index.html` in a browser.
+
+If you chose the minified file, change the stylesheet link to `declass.min.css`.
 
 ```html
 <!doctype html>

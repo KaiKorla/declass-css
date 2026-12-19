@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { colors, setTheme } from '../helpers/colors';
+import { colors, palettes, setTheme } from '../helpers/colors';
 
 // Inspection through Playwright remains available; the actual document context
 // cannot execute page scripts, including while using links and native details.
@@ -48,6 +48,8 @@ test('documentation loads its expected standalone CSS under the configured path 
   expect(response?.status()).toBe(200);
   await expect(page.getByRole('main')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'violet');
   await expect(page.locator('script, style, [style]')).toHaveCount(0);
   const presentationHooks = await page.locator('*').evaluateAll(elements => elements.flatMap(element => {
     const problems = [...element.attributes].filter(attribute => attribute.name.startsWith('on') || /^\s*javascript:/i.test(attribute.value))
@@ -99,6 +101,13 @@ for (const width of [320, 768]) {
     await page.keyboard.press('Enter');
     await expect(page.locator('main#main-content')).toBeFocused();
 
+    const conditions = page.getByText('The upper gravel path is dry.', { exact: false });
+    await expect(conditions).toBeHidden();
+    const disclosure = page.locator('summary').filter({ hasText: 'Conditions at the footbridge' });
+    await disclosure.focus();
+    await page.keyboard.press('Enter');
+    await expect(conditions).toBeVisible();
+
     const primary = page.getByRole('navigation', { name: 'Primary', exact: true });
     const links = primary.getByRole('link');
     await expect(links).toHaveText(['Get started', 'Guides', 'Reference', 'Examples', 'GitHub']);
@@ -113,15 +122,14 @@ for (const width of [320, 768]) {
     await expect(page).toHaveURL(url => url.pathname === `${base}getting-started/`);
     await expect(page.locator('h1')).toHaveText(/getting started/i);
     const contents = page.getByRole('navigation', { name: 'On this page', exact: true });
-    const sectionLink = contents.locator('a').first();
-    await expect(sectionLink).toBeHidden();
-    const summary = contents.getByText('On this page', { exact: true });
-    await summary.focus();
-    await page.keyboard.press('Enter');
+    const sectionLink = contents.getByRole('link').first();
     await expect(sectionLink).toBeVisible();
+    await expect(contents.locator('details')).toHaveCount(0);
+    await sectionLink.focus();
+    await expect(sectionLink).toBeFocused();
     const fragment = await sectionLink.getAttribute('href');
     expect(fragment).toMatch(/^#.+/);
-    await sectionLink.click();
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`${fragment}$`));
     await expect(page.locator(fragment!)).toBeVisible();
     await expect(page.locator('pre').first()).toHaveCSS('white-space', 'pre-wrap');
@@ -156,6 +164,48 @@ test('documentation supports light and dark roots with independently nested scop
   }
 });
 
+test('Theme Explorer changes only the preview with native radio keyboard input @platform', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(`${base}examples/theme-explorer/`);
+  const root = page.locator('html');
+  const preview = page.locator('#theme-preview');
+  const light = page.getByRole('radio', { name: 'Light' });
+  const dark = page.getByRole('radio', { name: 'Dark' });
+  const violet = page.getByRole('radio', { name: 'Violet' });
+  await expect(light).toBeChecked();
+  await expect(violet).toBeChecked();
+  const defaults = await colors(root);
+  expect(defaults.dark).toBe(false);
+  expect(defaults.hue).toBe(palettes.violet);
+  const initialPreview = await colors(preview);
+
+  await light.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(dark).toBeChecked();
+  await expect(dark).toBeFocused();
+  await expect(dark).toHaveCSS('outline-style', 'solid');
+  expect((await colors(preview)).dark).toBe(true);
+
+  await violet.focus();
+  for (const [label, palette] of [['Orange', 'orange'], ['Blue', 'blue'], ['Green', 'green'], ['Violet', 'violet']] as const) {
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('radio', { name: label })).toBeChecked();
+    const themed = await colors(preview);
+    expect(themed.hue).toBe(palettes[palette]);
+    expect(themed.dark).toBe(true);
+    expect(themed.tokens.accent).not.toEqual(initialPreview.tokens.accent);
+  }
+
+  expect(await colors(root)).toEqual(defaults);
+  await expect(preview.getByRole('link')).toBeVisible();
+  await expect(preview.getByRole('button', { name: 'Reset practice fields' })).toBeVisible();
+  await expect(preview.getByRole('textbox', { name: 'Survey note' })).toHaveCSS('color-scheme', /dark/);
+  await expect(preview.getByRole('progressbar', { name: 'Survey progress' })).toBeVisible();
+  const viewport = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth }));
+  expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
+});
+
 test('documentation print media preserves readable content and light native controls @platform', async ({ page }) => {
   await page.goto(`${base}themes/`);
   await setTheme(page, 'dark', 'violet');
@@ -167,7 +217,7 @@ test('documentation print media preserves readable content and light native cont
   await expect(page.locator('#theme-example-input')).toHaveValue('Scoped Green Dark');
   await expect(page.locator('body > header')).toBeHidden();
   await expect(page.locator('body > footer')).toBeHidden();
-  await expect(page.locator('body > p > a[href="#main-content"]')).toBeHidden();
+  await expect(page.locator('body > header > a[href="#main-content"]')).toBeHidden();
   const navigation = page.locator('main nav');
   await expect(navigation).toHaveCount(1);
   for (const landmark of await navigation.all()) await expect(landmark).toBeHidden();

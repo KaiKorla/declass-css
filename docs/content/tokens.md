@@ -1,13 +1,16 @@
 +++
 title = "Design tokens"
-description = "All 53 public custom properties, source defaults and inheritance boundaries."
+description = "Find a token by purpose, then check its value and where it applies."
 template = "page.html"
 weight = 50
+
+[extra]
+review_anchor = "token-reference"
 +++
 
-declass-css exposes 53 public CSS custom properties in both stylesheet
-delivery forms. This page lists the v1.0.0 source defaults and the rules that
-use each token.
+Both stylesheet delivery forms expose the same 53 public tokens. Each entry
+lists its v1.0.0 default and the rules that use it. Use a section link above
+or search the page for a token name.
 
 ## Customization and inheritance
 
