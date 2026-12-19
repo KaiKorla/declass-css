@@ -1,16 +1,11 @@
-+++
-title = "Native Firefox modal focus qualification"
-description = "Standalone reproduction and native-browser evidence requirements for reverse modal traversal."
-template = "page.html"
-weight = 35
-+++
+# Native Firefox modal focus qualification
 
 ## Managed-browser findings
 
 The project pins Playwright 1.64.1. Isolated comparisons on newer managed Firefox
 releases pass iframe entry and fail the strict reverse-modal assertion. Native
 Firefox 159 remains unverified. The
-[compatibility guide](@/compatibility.md#managed-firefox-upgrade-comparisons)
+[compatibility guide](browser-qualification.md#managed-firefox-upgrade-comparisons)
 describes the observed transitions.
 
 ## Standalone reproduction
@@ -115,7 +110,7 @@ of browser UI and assistive technology separate from BiDi recordings.
 Keep the existing reverse-modal assertion. A proposed classification needs the
 exact runtime and platform, trusted sequence, matching CSS-free controls,
 background inertness, recovery and explicit maintainer approval. The
-[iframe guard](@/compatibility.md#firefox-iframe-keyboard-entry) applies only to
+[iframe guard](browser-qualification.md#firefox-iframe-keyboard-entry) applies only to
 the pinned managed iframe failure. Native Firefox accessibility and other
 manual release gates remain open.
 

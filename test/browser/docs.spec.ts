@@ -99,17 +99,26 @@ for (const width of [320, 768]) {
     await page.keyboard.press('Enter');
     await expect(page.locator('main#main-content')).toBeFocused();
 
-    const navigation = page.getByRole('navigation', { name: 'Documentation', exact: true });
-    const gettingStarted = navigation.locator(`a[href="${base}getting-started/"]`);
-    await expect(gettingStarted).toBeHidden();
-    await navigation.getByText('Browse documentation', { exact: true }).click();
-    await expect(gettingStarted).toBeVisible();
+    const primary = page.getByRole('navigation', { name: 'Primary', exact: true });
+    const links = primary.getByRole('link');
+    await expect(links).toHaveText(['Get started', 'Guides', 'Reference', 'Examples', 'GitHub']);
+    const destinations = ['getting-started/', 'guides/', 'reference/', 'examples/'];
+    for (const [index, destination] of destinations.entries()) {
+      await expect(links.nth(index)).toHaveAttribute('href', `${base}${destination}`);
+    }
+    await expect(links.last()).toHaveAttribute('href', 'https://github.com/KaiKorla/declass-css');
+    const gettingStarted = primary.getByRole('link', { name: 'Get started', exact: true });
     await gettingStarted.click();
+    await expect(gettingStarted).toHaveAttribute('aria-current', 'page');
     await expect(page).toHaveURL(url => url.pathname === `${base}getting-started/`);
     await expect(page.locator('h1')).toHaveText(/getting started/i);
     const contents = page.getByRole('navigation', { name: 'On this page', exact: true });
-    await contents.getByText('On this page', { exact: true }).click();
-    const sectionLink = contents.getByRole('link').first();
+    const sectionLink = contents.locator('a').first();
+    await expect(sectionLink).toBeHidden();
+    const summary = contents.getByText('On this page', { exact: true });
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(sectionLink).toBeVisible();
     const fragment = await sectionLink.getAttribute('href');
     expect(fragment).toMatch(/^#.+/);
     await sectionLink.click();
@@ -160,7 +169,7 @@ test('documentation print media preserves readable content and light native cont
   await expect(page.locator('body > footer')).toBeHidden();
   await expect(page.locator('body > p > a[href="#main-content"]')).toBeHidden();
   const navigation = page.locator('main nav');
-  await expect(navigation).toHaveCount(2);
+  await expect(navigation).toHaveCount(1);
   for (const landmark of await navigation.all()) await expect(landmark).toBeHidden();
   await expect(page.locator('pre').first()).toHaveCSS('white-space', 'pre-wrap');
   await expect(page.locator('script')).toHaveCount(0);

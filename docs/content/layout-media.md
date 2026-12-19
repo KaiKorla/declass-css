@@ -1,14 +1,9 @@
 +++
 title = "Responsive layout and media"
-description = "Stacked page Grid, independent region widths, pending layout targets and native media sizing."
+description = "Page layout, independent region widths and native media sizing."
 template = "page.html"
 weight = 60
 +++
-
-This page separates the implemented T04.9a–e layout from the remaining v1.0 target.
-The [architecture specification](@/development/architecture.md) owns logical layers,
-T01/T03/T04 boundaries and unresolved qualification risks. Media guidance below
-describes current behavior.
 
 ## Document layout and navigation
 
@@ -113,11 +108,8 @@ Customize widths and spacing through inherited tokens in your own stylesheet:
 
 Spacing tokens also affect other framework elements. A descendant token override affects
 that region's consumers; it cannot resize an ancestor. Set shared widths on `:root`
-or `body`. `--declass-content-width` intentionally changed from the old `70ch`
-body/overlay measure; see the [migration note](@/tokens.md#page-width-migration-t04-9a).
-Ordinary unlayered
-selectors can override the defaults, including
-`body > header > nav > ul { display: block; }` for vertical header navigation.
+or `body`.
+Ordinary unlayered author CSS can override the defaults.
 
 HTML semantics alone do not determine arbitrary columns,
 sticky headers, full-height applications, toolbar alignment, or whether a header
@@ -125,44 +117,13 @@ navigation is intended as a contents list. The current conservative direct-heade
 convention is overridable; more deeply wrapped site navigation stays vertical. Heading levels never assign layout
 roles. Arbitrarily deep lists, oversized replaced content, and extreme consumer token
 values still need author review. Logical properties support RTL flow without changing
-DOM or keyboard order. See the [release checklist](@/development/releasing.md) for recorded
-results and [browser compatibility](@/compatibility.md) for coverage limits.
+DOM or keyboard order. See [browser compatibility](@/compatibility.md) for coverage limits.
 
-### Manual Safari foundation qualification
+<span id="approved-v1-0-layout-target"></span>
 
-**PENDING MANUAL SAFARI VALIDATION.** From the repository root, open
-`test/page-layout.html` with Safari's File > Open File. The fixture uses only local
-modular CSS and media, with no scripts or presentation hooks. Do not infer native
-Safari, real zoom, accessibility or pagination results from static checks.
+## Page structure
 
-Use Web Inspector's Styles pane to add temporary `:root` overrides; removing them
-or reloading restores defaults. Edit the live DOM only, leaving fixture files intact.
-
-| Check | Expected foundation behavior |
-| --- | --- |
-| 320px and a desktop viewport wider than 75rem plus gutters | No page-level horizontal overflow. Main and aside stack below 60rem and sit side by side at and above it. Header/footer reach both edges, with content inset by the gutter. |
-| Header and footer clearance | The desktop main and aside boxes align at their top edges, one `--declass-space-8` below the header. Both leave at least that much clearance before the footer. On narrow screens, check that the stacked aside keeps its margins. |
-| Set nav/footer to 100%, content to 60rem and main to 40rem | The desktop pair is centered as a group. Changing only nav or footer width changes that region’s inner width. |
-| Set content to 60%, main to 100% and aside to 12rem | The common region is 60% of the available page width after gutters. On desktop, main fills the space left by the aside and gap. Below 60rem, main fills the region and the aside stacks, capped by the region. |
-| Remove the direct body aside in Inspector, then reload | Main is centered and can use the full content region up to its cap. The nested aside stays ordinary main content. |
-| Long text, code and image | Text wraps; wide code scrolls within its focusable region; image shrinks proportionally. Check keyboard entry/exit and visible focus. |
-| Real zoom and enlarged default text | Check 200%/400% zoom and text enlargement for reflow, reachable controls and unobscured focus. Also set `dir="rtl"` on html: the aside stays on the physical right on desktop and follows main in keyboard order. |
-| Dialog and popover | Use native buttons; compare before/after content-width changes (25rem/90rem). Overlay width stays independent, bounded by 70ch and available space. Check close/Escape, focus return, scrolling and narrow-width clearance. |
-| Nonmodal dialog | Close the modal first, then add `open` to the dialog in Inspector; compare the same content-width changes and remove `open` afterward. |
-| Print preview | With restrictive region widths, verify ordinary full-width document flow, main before aside, global chrome and navigation omitted, meaningful document content retained, and closed overlays still closed. Inspect actual page breaks. |
-
-If Safari lacks native dialog command buttons, record that capability separately;
-the maintainer may invoke `document.querySelector('dialog').showModal()` in Web
-Inspector solely as a test harness. This does not add JavaScript to the fixture or
-establish declarative-command support. Record Safari/macOS versions, settings and
-observed failures using the [manual validation record](@/accessibility.md#manual-validation-record).
-
-## Approved v1.0 layout target
-
-T04.9a implements the stacked foundation and T04.9b adds the desktop pair and
-edge-to-edge header/footer boxes. T04.9c adds semantic article cards, and T04.9d
-adds responsive header navigation.
-The supported page structure is:
+Use this structure:
 
 ```html
 <body>
@@ -213,7 +174,7 @@ collection (multiple articles or other listed content). Choose elements for thei
 meaning. A standalone page can place content directly in `main`; it does not require
 an `article` wrapper. A collection does not make every listed item an article.
 
-T04.9c styles `main > ul > li > article` as a screen card collection. Author
+The framework styles `main > ul > li > article` as a screen card collection. Author
 each list item with one article as its only content. A list with empty items
 or items containing other elements, such as a mix of articles and links,
 stays in ordinary flow. Ordered lists, nested lists and standalone articles
@@ -265,21 +226,9 @@ image reserves no space. Card item markers are transparent on screen, with the
 native list-style type retained. Other list items keep visible markers. Print
 uses ordinary list flow and the general image containment rules.
 
-**Manual Safari checks remain pending.** Open `test/article-cards.html` locally
-and compare a wide viewport, 320px and real zoom at 200% and 400%. In LTR and RTL,
-compare card widths and inline-start alignment in the one-, two- and four-card
-lists. At the same desktop viewport, toggle `hidden` on the fixture's outer
-aside and check that the column count can change while card widths stay the
-same. Check column reflow, full-width 16:9 crops, standalone image proportions,
-long text containment, footer alignment within each row and visible keyboard
-focus in document order. Confirm that only card items lose their visible markers.
-With VoiceOver, check that the collection and its items are announced as a list. In
-Print Preview check list order and pagination, including each footer link and
-the illustrated and text-only entries.
-
 ### Responsive navigation
 
-T04.9d uses separate named primary and social navigation landmarks. In the
+Responsive navigation uses separate named primary and social navigation landmarks. In the
 document header, put the optional linked logo first, then the inline primary
 list, the optional social list, and the mobile primary disclosure. Only one
 primary landmark is rendered at a time. This order keeps keyboard traversal
@@ -346,28 +295,10 @@ its state across the breakpoint. Use the summary to close it. Native disclosure
 behavior does not guarantee Escape, outside-click dismissal or focus transfer
 when a focused variant becomes hidden.
 
-**Manual Safari checks remain pending.** Open
-`test/responsive-navigation.html` locally. Test just below, at and above
-`68rem`, at 320px with four icons, and at actual Safari page zoom of 100%, 200%,
-250%, 300% and 400% where available. Record the effective CSS viewport and
-check which navigation variant it selects. On narrow screens, check that
-only the hamburger icon appears, social links stay visible, and the panel stays
-compact at wider widths and inside the gutters at narrow widths. Repeat in RTL
-and with a wrapped header in a short viewport. Confirm the panel touches the
-bottom of the header and scrolls within the remaining height. Tab or use Safari's
-link-navigation keys to check order, visible focus and access to the last menu
-link. Check hover, current-page
-contrast in both variants, and that ordinary content links keep their underlines.
-Open and close with
-keyboard and touch. Resize with a focused menu link and record where focus
-moves. With VoiceOver confirm named landmarks, the summary's expanded state,
-and absence of hidden links. In Print Preview verify that global navigation is absent.
-
 ### Independent region configuration
 
 Header/navigation region width, overall content-region width, main-content width,
-outer-sidebar width and footer width must be independently configurable, preferably
-through the five approved CSS Custom Properties. No sidebar-position token is exposed.
+outer-sidebar width and footer width are independently configurable through the five width tokens. No sidebar-position token is exposed.
 The overall content region contains `main` and the optional outer `aside`; it is a
 layout concept, not a required HTML wrapper.
 
@@ -378,8 +309,7 @@ These percentages illustrate independence; they are not defaults. Layouts must r
 responsive and avoid unnecessary overflow when requested widths or intrinsic content
 cannot fit together.
 
-T04.9a established these names and defaults. T04.9b adds desktop allocation
-without a new token. See the [width configuration limits](#width-configuration-limits)
+See the [width configuration limits](#width-configuration-limits)
 for supported values and unusually narrow regions.
 
 ### Outer sidebar and order
@@ -388,9 +318,7 @@ The optional outer aside can contain supplementary material such as tag
 navigation, related content or author information. It appears on the physical
 right in the desktop pair, with main first in DOM, stacked and print order.
 Its [print treatment](@/print.md#approved-v1-0-print-target) depends
-on navigation semantics and content, not on a sidebar type. T04's
-[open questions](@/development/architecture.md#t04-open-questions-and-qualification)
-include RTL placement, disclosure feasibility and sizing conflicts.
+on navigation semantics and content.
 
 ## Deliberate wide-content containment
 

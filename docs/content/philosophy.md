@@ -32,7 +32,7 @@ native user-interface behavior or establish accessibility conformance by itself.
 Low-specificity `:where()` selectors and named cascade layers make ordinary author CSS
 useful. Unlayered normal author declarations override normal framework declarations.
 Important-layer precedence is reversed, so preserve intentional hidden-content and
-motion protections. See [architecture](@/development/architecture.md) for the contract.
+motion protections. See the [public reference](@/reference/_index.md#loading-and-cascade).
 
 The [53 public tokens](@/tokens.md) customize existing rules. Their names, defaults,
 alias boundaries and inheritance are part of the public interface. Use
@@ -43,19 +43,8 @@ alias boundaries and inheritance are part of the public interface. Use
 The implemented default is a full-page body Grid with a centered content region,
 independent region widths, with stacked regions on narrow screens and an optional desktop aside.
 Direct document header navigation has a conservative wrapping-list convention.
-Cards, desktop columns and more specialized layouts remain outside this foundation.
+The [layout guide](@/layout-media.md) covers the supported article collections,
+responsive navigation and optional outer aside.
 
-The approved v1.0 direction adds limited, predictable layouts for blogs and technical
-documentation: semantic article collections, responsive navigation and an optional
-outer sidebar beside main. It remains classless and requires no artificial layout wrappers or
-presentation attributes. Those remaining features are not implemented yet; their behavior and
-deferred technical decisions are separated in the [layout guide](@/layout-media.md).
-A general-purpose application layout system, fixed toolbars and application-specific
-scroll containers remain outside that target.
-
-## Human-directed development
-
-AI-assisted contributions are welcome and use the same quality standards as other
-work. Human maintainers make architecture, security, licensing, acceptance and release
-decisions. Using AI is optional; material assistance is disclosed with the submitted
-work. See [contributor guidance](@/development/contributing.md).
+General-purpose application layout, arbitrary columns and fixed toolbars remain
+the responsibility of the consuming site.

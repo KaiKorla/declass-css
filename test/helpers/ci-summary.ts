@@ -117,7 +117,7 @@ try {
   lines.push(`Test infrastructure/report defect: ${error instanceof Error ? error.message : String(error)}`, '');
 }
 lines.push('Expected browser failures remain failed capabilities; their precise browser/automation/OS cause may be unresolved.',
-  'Native Safari keyboard verification, assistive technology, real zoom/preferences, native print review and all other manual gates in docs/content/development/releasing.md remain unverified.', '');
+  'Native Safari keyboard verification, assistive technology, real zoom/preferences, native print review and all other manual gates in docs/engineering/releasing.md remain unverified.', '');
 const summary = `${lines.join('\n')}\n`;
 mkdirSync('test-results', { recursive: true });
 writeFileSync('test-results/ci-summary.md', summary);

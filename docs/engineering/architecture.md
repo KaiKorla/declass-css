@@ -1,9 +1,4 @@
-+++
-title = "Architecture and delivery"
-description = "Implemented contracts, approved v1.0 architecture and deferred layout qualification."
-template = "page.html"
-weight = 10
-+++
+# Architecture and delivery
 
 declass-css is a deliberately simple, opinionated, strictly classless CSS framework,
 primarily for blogs and technical documentation. Consumers need no JavaScript,
@@ -21,11 +16,11 @@ describe that existing implementation.
 
 | Concern | Implemented behavior | Approved target and owning guidance |
 | --- | --- | --- |
-| Page regions | Full-page body Grid; five independent width tokens; physical-right desktop aside and stacked narrow layout; nested content stays in flow | [layout](@/layout-media.md#approved-v1-0-layout-target) |
-| Content | Responsive cards for direct-main semantic article lists | T01.2/T01.3: [single content and collections](@/layout-media.md#content-and-article-collections) |
-| Header navigation | Inline social links and a primary disclosure on mobile | T01.4; [navigation](@/layout-media.md#responsive-navigation) |
-| Printing | Global chrome and navigation omitted; main and meaningful outer-aside content retained | T01.7: document-focused output with meaningful sidebar content after main; [print target](@/print.md#approved-v1-0-print-target) |
-| Accessibility | Existing focus, motion, color and native-control protections; qualification remains incomplete | T01.8: WCAG 2.2 AA qualification across both logical layers; [accessibility target](@/accessibility.md#approved-v1-0-accessibility-target) |
+| Page regions | Full-page body Grid; five independent width tokens; physical-right desktop aside and stacked narrow layout; nested content stays in flow | [layout](../content/layout-media.md#approved-v1-0-layout-target) |
+| Content | Responsive cards for direct-main semantic article lists | T01.2/T01.3: [single content and collections](../content/layout-media.md#content-and-article-collections) |
+| Header navigation | Inline social links and a primary disclosure on mobile | T01.4; [navigation](../content/layout-media.md#responsive-navigation) |
+| Printing | Global chrome and navigation omitted; main and meaningful outer-aside content retained | T01.7: document-focused output with meaningful sidebar content after main; [print target](../content/print.md#approved-v1-0-print-target) |
+| Accessibility | Existing focus, motion, color and native-control protections; qualification remains incomplete | T01.8: WCAG 2.2 AA qualification across both logical layers; [accessibility target](accessibility-qualification.md#approved-v10-accessibility-target) |
 | Public tokens | 53 public `--declass-` tokens; T03 namespace migration plus approved T04.9a width API | Four width additions and intentional content-width meaning/default change; see task boundaries below |
 
 ## Approved v1.0 logical architecture
@@ -67,7 +62,7 @@ of the implemented stylesheet unless explicitly marked as target behavior.
 tokens has changed from `--sf-<suffix>` to `--declass-<suffix>`, with behavior,
 suffixes, defaults, consumers and alias/palette inheritance preserved. There are no
 backward-compatibility aliases; consuming styles must migrate declarations and
-references together with the stylesheet. See the [breaking-change guidance](@/tokens.md#breaking-namespace-migration).
+references together with the stylesheet. See the [breaking-change guidance](pre-v1-token-history.md#breaking-namespace-migration).
 T01 established the architecture without changing source; T03 changes only names.
 At the T03 boundary, `--declass-content-width` retained its body/overlay meaning.
 The separately approved T04.9a change below supersedes that sizing contract.
@@ -77,29 +72,29 @@ the existing content-width token changed to a `75rem` common-region maximum,
 independently centered regions, an optional stacked outer aside, an internal `70ch`
 overlay cap and minimal print flow/sizing restoration. There is no position token,
 two-column rule, new module or navigation redesign. Native Safari validation remains
-pending; the [manual checklist](@/layout-media.md#manual-safari-foundation-qualification)
+pending; the [manual checklist](layout-qualification.md#manual-safari-foundation-qualification)
 does not constitute runtime evidence.
 
 **T04.9b** adds a centered desktop pair at a viewport breakpoint of `60rem`,
 physical-right aside placement, and edge-to-edge header/footer boxes. The public
-tokens and cascade layers stay the same. See [layout](@/layout-media.md) for sizing
+tokens and cascade layers stay the same. See [layout](../content/layout-media.md) for sizing
 and manual Safari checks.
 
 **T04.9c** adds screen-only cards to qualifying semantic article lists using the
-existing structure layer and tokens. See [article collections](@/layout-media.md#content-and-article-collections)
+existing structure layer and tokens. See [article collections](../content/layout-media.md#content-and-article-collections)
 for selector boundaries and manual checks.
 
-**T04.9d** adds [responsive navigation](@/layout-media.md#responsive-navigation)
+**T04.9d** adds [responsive navigation](../content/layout-media.md#responsive-navigation)
 using two variants of primary navigation and one persistent social list.
 
-**T04.9e** implements [document-first print](@/print.md) with semantic navigation
+**T04.9e** implements [document-first print](../content/print.md) with semantic navigation
 filtering, retained article metadata and ordinary page flow. Native pagination
 and assistive-technology qualification remain open. Any new public configuration requires the normal human API review. An unresolved feasibility
 conflict must be reported with alternatives, not resolved by silently changing a
 binding decision, adding markup hooks or requiring JavaScript.
 
 **T04.9f** consolidates the consumer integration and qualifies the offline build.
-Use the [integration matrix](@/development/integration-qualification.md) to record
+Use the [integration matrix](integration-qualification.md) to record
 native Safari, Firefox and Chromium results before release.
 
 ## T04 open questions and qualification
@@ -129,8 +124,8 @@ The ordering and overflow assessments follow WCAG's
 [focus-order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and
 [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) guidance; these references
 do not establish that a proposed layout passes. Follow the existing
-[automated and manual protocols](@/accessibility.md) and retain unresolved
-[browser limitations](@/compatibility.md) and [human release gates](@/development/releasing.md).
+[automated and manual protocols](accessibility-qualification.md) and retain unresolved
+[browser limitations](../content/compatibility.md) and [human release gates](releasing.md).
 
 ## Loading and cascade
 
@@ -165,9 +160,9 @@ The framework does not infer layout or scrolling from ARIA roles or `tabindex`.
 
 ## Public configuration
 
-The [token reference](@/tokens.md) defines all 53 `--declass-` names/defaults, including the currently
+The [token reference](../content/tokens.md) defines all 53 `--declass-` names/defaults, including the currently
 unconsumed warning, info and space-12 tokens. Desktop grid calculations use private custom properties outside the public namespace. Theme attributes and alias inheritance are
-documented in [themes and scoped theming](@/themes.md).
+documented in [themes and scoped theming](../content/themes.md).
 
 Keep token names/defaults, theme values and supported loading/layer order compatible.
 Changes require human authorization and a documented compatibility review. Individual
@@ -186,7 +181,7 @@ maintainer toolchain.
 Each standalone sheet embeds the complete canonical MIT License as an important
 comment. A notice-only packaging step follows the compiler and copies `LICENSE`
 alongside the sheets; it does not transform CSS. The
-[licensing guide](@/development/licensing.md) defines notice delivery and asset rights.
+[licensing guide](licensing.md) defines notice delivery and asset rights.
 
 The CLI target list is Chrome 123, Firefox 121 and Safari 17.5, recorded directly in
 the package scripts. It controls compiler transformations; it does not establish
@@ -218,8 +213,8 @@ Byte counts do not establish faster rendering or CSSOM memory use. Ordinary serv
 gzip/Brotli remains available without checked-in compressed sidecars or a separate
 size-reporting tool. The local test server serves uncompressed files.
 
-For developer commands see [build and testing guide](@/development/build-testing.md); for supported modern CSS
-and native-browser limits see [browser compatibility](@/compatibility.md).
+For developer commands see [build and testing guide](build-testing.md); for supported modern CSS
+and native-browser limits see [browser compatibility](../content/compatibility.md).
 
 ## T10 documentation deployment architecture
 
@@ -227,7 +222,7 @@ A01–A05 define the approved direction after v1.0.0. The documentation website
 will migrate to Azure Static Web Apps.
 GitHub remains authoritative for source, CSS releases, validation and supply-chain
 provenance. Production still follows the
-[current delivery workflow](@/development/releasing.md#documentation-delivery-and-redeployment)
+[current delivery workflow](releasing.md#documentation-delivery-and-redeployment)
 until a maintainer authorizes cutover.
 
 ### Current implementation and gaps
@@ -324,7 +319,7 @@ See [path filter behavior](https://docs.github.com/en/actions/reference/workflow
    from the trusted main commit. Stage only the verified downloaded stylesheets
    and LICENSE in the framework asset directory. Use the configured production
    base URL at the root or a subpath and run the
-   [production documentation checks](@/development/build-testing.md#production-documentation-validation).
+   [production documentation checks](build-testing.md#production-documentation-validation).
    Development and framework CI continue to build with checkout CSS.
 6. Retain the validated, hosting-independent static directory and its evidence.
    Record the docs SHA, CSS tag/commit/release ID and tag object, release
@@ -353,7 +348,7 @@ and [token-triggered dispatch](https://docs.github.com/en/actions/how-tos/write-
 **Queue.** All eligible main production runs share one workflow-level, repository
 deployment concurrency group, including verification, validation and publication.
 Keep `cancel-in-progress: false`. Use `queue: max` to avoid newer pending requests
-displacing valid work. In the [hosted overlap test](@/development/releasing.md#hosted-qualification-evidence),
+displacing valid work. In the [hosted overlap test](releasing.md#hosted-qualification-evidence),
 two pending requests waited while the active build completed. GitHub's default
 retains only one pending run and replaces it on arrival. The extended queue is bounded
 and orders by entry into the group, independent of event chronology. No build
@@ -388,7 +383,7 @@ verified artifact and confirmed Azure endpoint. Use native deployment evidence
 and consider the expected site digest in a validated, durable record; GitHub
 workflow SHA and a cached public page alone cannot establish the live CSS
 version. The configured baseline comes from the historic Pages deployment.
-The [first Azure deployment](@/development/releasing.md#t10-6-cutover-evidence)
+The [first Azure deployment](releasing.md#t106-cutover-evidence)
 established the native success record. Each subsequent deployment requires the
 preceding successful Azure record, including its trusted Actions job.
 Missing or ambiguous evidence blocks automated publication. Git, Releases and
@@ -427,7 +422,7 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   mutable client image. The signed cutover established the first success
   record. Azure publication requires native deployment history, the exact
   validated artifact and the environment token.
-  See the [deployment client trust decision](@/development/releasing.md#accepted-deployment-client-trust).
+  See the [deployment client trust decision](releasing.md#accepted-deployment-client-trust).
 - Qualify the service's behavior for interrupted or ambiguous deployments, stale
   files and caching. Verify live canonical URLs, entry and error pages, MIME
   types, CSS and LICENSE hashes, and the expected file inventory before recording
@@ -435,7 +430,7 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   A04's freshness and downgrade rules.
 - Keep the production base URL configurable. The maintainer confirmed
   `https://declass.korla.cloud/` as canonical. The native endpoint is recorded in the
-  [qualification evidence](@/development/releasing.md#hosted-qualification-evidence).
+  [qualification evidence](releasing.md#hosted-qualification-evidence).
   Qualify production routing before cutover. The SWA upload gate requires an
   HTTPS root URL.
 

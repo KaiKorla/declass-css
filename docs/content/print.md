@@ -15,9 +15,11 @@ the screen theme. Code stays readable when syntax highlighting supplies inline
 colors. Paper size, orientation, margins and background graphics remain user
 choices.
 
-## Approved v1.0 print target
+<span id="approved-v1-0-print-target"></span>
 
-T01.7 is implemented as document-first print and Save as PDF. The body's global
+## What prints
+
+The body's global
 header and footer, semantic navigation and recognized skip links are omitted.
 This includes social navigation and article TOCs authored as `nav`. Place a
 document's title and metadata inside `main` when they belong on paper.
@@ -43,9 +45,7 @@ card surfaces and preview crops are released. Images and meaningful footer links
 remain, including links on text-only entries. Headings, captions and article
 metadata receive keep-with-content hints. Long cards, paragraphs, code and
 tables can span pages. Code retains indentation while wrapping, images use
-containment, and table headers request repetition where supported. The fixture
-`examples/print.html` includes a mixed outer aside, article metadata, long
-code, media, forty table rows and native controls.
+containment, and table headers request repetition where supported.
 
 ### Native disclosure state
 
@@ -58,50 +58,12 @@ graphics may be omitted. Include visible text for essential values.
 
 ## Browser print limitations
 
-Firefox reports no native `orphans`/`widows` support
-([Mozilla bug 137367](https://bugzilla.mozilla.org/show_bug.cgi?id=137367)). Tests attach
-each unsupported capability and retain strict supported-print assertions. Computed
-fragmentation hints in any engine do not establish actual pagination.
-
-Playwright generates PDFs only in Chromium. A4/Letter generation in Firefox and
-WebKit is explicitly skipped; a valid PDF signature does not establish its content.
-
-Historical native WebKit PDFs showed orphan headings, nonrepeated table headers, a
-short footer-only page, and form/definition boundaries splitting across pages. Native
-progress/meter graphics were absent on reviewed pages, so essential values need
-visible text. These observations require current native review; no wrapper, duplicate
-header or behavior workaround was added. Open top-layer printing and every
-native-control painting case remain unverified. CSS chooses no paper size or margins.
+Fragmentation and repeated table headers depend on the browser. Firefox lacks
+native support for the orphans and widows hints. Native graphics and overlay
+printing vary. Include visible text for essential values.
 
 ## Native print pagination
 
-Use actual previews and saved output for the fixtures in the
-[integration qualification matrix](@/development/integration-qualification.md),
-on A4 and Letter in light/dark and
-nested themes, backgrounds disabled and ordinary user margins. Record browser, paper,
-scale/margins and settings; review every saved page and content geometry.
-
-Check all 40 rows through `PRINT-TABLE-END-040`, repeated headers where supported,
-code through `PRINT-CODE-END` with indentation/wrapping, heading keeps, image/caption
-bounds and all end markers. Inspect current/disabled form values, open/closed details,
-progress/meter and top-layer content. Check gaps, truncation, missing text, cropped
-controls, RTL table column order, shaping/ruby and page breaks.
-Check that global chrome, TOCs and navigation-only sidebars are absent,
-and that the mixed supplement and its reference appear after main. Confirm the
-article time, footer and `PRINT-ARTICLE-END`, as well as linked citations and
-ordinary article lists. In Safari, use actual Print Preview and Save as PDF on
-the consumer homepage, a listing or taxonomy term, an article with a TOC and
-a representative static page. Check A4 and Letter with ordinary margins,
-including a long article or legal page. Record any clipping, orphan headings
-and missing table headers. Native header repetition and keep hints vary even
-when computed styles are correct.
-Print-media emulation checks styling, not pagination. Review generated Chromium PDF
-content and native Firefox/Safari output; the retired native WebKit text/row/geometry
-extraction is now manual. Leave these gates open until evidence is reviewed.
-
-## Preserve an honest review record
-
-Follow the [manual validation record](@/accessibility.md#manual-validation-record).
-Keep native previews and saved-page review separate from print-media CSS assertions,
-source/build parity and historical sampled PDFs. Full acceptance remains a human
-[release decision](@/development/releasing.md).
+Use Print Preview with the browsers, paper sizes and margins your readers use.
+Check for missing text, clipped content, detached headings and unreadable tables
+or code. Check saved PDFs as well as print-media styling.

@@ -15,8 +15,7 @@ article-list structure. Arbitrary columns, sticky toolbars and full-height shell
 remain application layout. The direct header-navigation convention is
 deliberately small and overridable. Responsive header navigation uses the documented landmark order. Print follows semantic landmarks and native disclosure state. See
 [current layout behavior](@/layout-media.md) and [print limits](@/print.md). General-purpose
-application layout remains the consuming site's responsibility. T04 feasibility and
-accessibility questions remain open in the [architecture](@/development/architecture.md#t04-open-questions-and-qualification).
+application layout remains the consuming site's responsibility.
 
 Wide tables and code need deliberate, accessible overflow containment. A landmark,
 ARIA role or `tabindex` is not a scrolling instruction. Extremely long content,
@@ -69,10 +68,3 @@ paper and settings.
 [International content](@/internationalization.md) uses native language/direction
 handling. Automatic hyphenation is optional and dictionary-dependent; vertical writing
 and exhaustive language/bidi cases remain outside established coverage.
-
-## Publication remains a human decision
-
-The maintainer has authorized the MIT License, but no release or documentation site
-is published by this work. Humans must close the [release gates](@/development/releasing.md),
-verify contribution/example-asset rights and notices, and approve publication. Git tags identify the release and
-its corresponding documentation; there is no independent documentation version.

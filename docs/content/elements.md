@@ -11,8 +11,7 @@ weight = 30
   captions, and responsive media.
 - Text: headings, paragraphs, links, lists, definition lists, quotations, emphasis,
   abbreviations, edits, highlights, subscripts, superscripts, and native text semantics.
-  The fixture includes `dfn`, `q`, `var`, and `bdi`; elements without dedicated rules
-  retain their browser defaults.
+  Elements without dedicated rules retain their browser defaults.
 - Code: `code`, `pre`, `kbd`, and `samp`; preformatted blocks retain whitespace and
   their own horizontal overflow behavior.
 - Forms: labels, buttons, common input types, textareas, selects, native choice/range/file

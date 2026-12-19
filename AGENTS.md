@@ -8,7 +8,7 @@ own architecture, security, licensing, code acceptance and releases.
 ## Work within the project
 
 - Start with [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant
-  [architecture](docs/content/development/architecture.md), [development](docs/content/development/build-testing.md) and
+  [architecture](docs/engineering/architecture.md), [development](docs/engineering/build-testing.md) and
   [compatibility](docs/content/compatibility.md) guidance.
 - Prefer semantic HTML first, completely classless styling and native CSS. Consumers
   need no JavaScript runtime, dependencies or required build step.
@@ -47,7 +47,7 @@ own architecture, security, licensing, code acceptance and releases.
 
 - Use Playwright Test and strict TypeScript for automated validation; retain existing
   tests, fixtures and the independent CSS integrity check. Follow
-  [build and testing guide](docs/content/development/build-testing.md) for commands and appropriate profiles.
+  [build and testing guide](docs/engineering/build-testing.md) for commands and appropriate profiles.
 - Run build reproducibility (`npm run build:check`), type checking, static tests and
   the independent Shell/AWK source audit for source/tooling changes; verify
   modular/readable/minified parity in relevant browser tests. For docs
@@ -62,7 +62,7 @@ own architecture, security, licensing, code acceptance and releases.
   Do not infer native Safari, screen-reader, OS-preference or real-zoom coverage from
   emulation or a green CI job.
 - Update the relevant documentation with changed behavior, compatibility limits and
-  reproduction steps. Keep active Markdown under `docs/content/`; use Git history and
+  reproduction steps. Keep public Markdown under `docs/content/` and engineering guides under `docs/engineering/`; use Git history and
   Actions for historical run logs. Avoid duplicating guidance across documents.
 - The native Zola project lives entirely in `docs/`. Preserve semantic, classless
   templates and scriptless core navigation. Use `@/` links between content pages;
@@ -92,7 +92,7 @@ Human maintainers review and accept changes; passing automation grants no releas
 authority. Do not stage, commit or push unless the user explicitly authorizes it.
 Git tags are the sole release-version authority; do not add a version file or derive
 release identity from private development-package metadata.
-Follow the [release workflow controls](docs/content/development/releasing.md) for
+Follow the [release workflow controls](docs/engineering/releasing.md) for
 tag/commit binding, human approval and published-tag documentation delivery. Preserve
 the three principal workflows, exact-source validation, least-privilege permissions
 and strict extended visual gate; do not change remote settings or trigger publication

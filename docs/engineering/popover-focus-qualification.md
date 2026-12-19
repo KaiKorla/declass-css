@@ -1,9 +1,4 @@
-+++
-title = "Popover keyboard focus qualification"
-description = "Targeted Linux keyboard, focus visibility and CSS-free control evidence."
-template = "page.html"
-weight = 27
-+++
+# Popover keyboard focus qualification
 
 The six approved popover PNGs cover their captured viewport. The partial
 vertical clipping at the capture anchor, native scroll-container stop and
@@ -198,7 +193,7 @@ remain enabled. A probe flag alone does not establish a painted failure; native
 controls do not pretend to share framework outline colors.
 
 Keep diagnostics and traces with the reviewed CI evidence. The
-[approval record](@/development/visual-reference-approval.md) lists the separate
+[approval record](visual-reference-approval.md) lists the separate
 approved PNGs.
 
 Review each browser/scheme over every geometry, including controls where relevant,

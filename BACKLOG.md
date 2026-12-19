@@ -34,7 +34,7 @@ engineering guides for detailed requirements and Git history/Actions for evidenc
 - T04: accepted layout contracts and native semantic structure. Do not infer
   browser or accessibility qualification from architectural acceptance.
 
-References: [architecture](docs/content/development/architecture.md),
+References: [architecture](docs/engineering/architecture.md),
 [public tokens](docs/content/tokens.md),
 [layout and media](docs/content/layout-media.md),
 [print](docs/content/print.md).
@@ -49,7 +49,7 @@ framework contract; do not deploy the live consumer site as part of qualificatio
 - Retain the native and manual cases requiring further qualification under T06.
 - Keep future consumer changes separate from framework release authority.
 
-Reference: [integration qualification](docs/content/development/integration-qualification.md).
+Reference: [integration qualification](docs/engineering/integration-qualification.md).
 
 ### T06 — release qualification
 
@@ -69,9 +69,9 @@ existing acceptance policy to future candidates.
 - [ ] Record unresolved limitations and obtain explicit maintainer decisions
   where the acceptance policy requires them.
 
-References: [release gates](docs/content/development/releasing.md),
+References: [release gates](docs/engineering/releasing.md),
 [accessibility](docs/content/accessibility.md),
-[compatibility](docs/content/compatibility.md), [licensing](docs/content/development/licensing.md).
+[compatibility](docs/content/compatibility.md), [licensing](docs/engineering/licensing.md).
 
 ### T07 — engineering and CI/CD foundation
 
@@ -80,7 +80,7 @@ independent Shell/AWK integrity audit, verified Zola setup, and three principal
 GitHub Actions workflows. Finish applicable validation and maintain the
 development and release guidance. Do not add a consumer runtime or new version source.
 
-Reference: [build and testing](docs/content/development/build-testing.md).
+Reference: [build and testing](docs/engineering/build-testing.md).
 
 ### T09 — CI and visual-test stabilization (review pending)
 
@@ -99,9 +99,9 @@ Both v1.0.0-rc.3 and v1.0.0 tag workflows report success on this commit.
   insufficient. Do not install Firefox locally, relax thresholds, mask failures
   or replace baselines without human review.
 
-References: [visual baseline qualification](docs/content/development/visual-baselines.md),
-[visual reference approval](docs/content/development/visual-reference-approval.md),
-[release gates](docs/content/development/releasing.md).
+References: [visual baseline qualification](docs/engineering/visual-baselines.md),
+[visual reference approval](docs/engineering/visual-reference-approval.md),
+[release gates](docs/engineering/releasing.md).
 
 ### T08 — first stable release
 
@@ -113,9 +113,9 @@ References: [visual baseline qualification](docs/content/development/visual-base
   API/SemVer, licensing and maintainer decisions. Manual qualification remains
   open under T05/T06 and final visual evidence review remains open under T09.
 
-Reference: [release lifecycle](docs/content/development/releasing.md).
+Reference: [release lifecycle](docs/engineering/releasing.md).
 
-## Immediately after v1.0.0 — highest technical priority
+## Open documentation delivery qualification
 
 ### T10 — Documentation Lifecycle Decoupling
 
@@ -124,11 +124,11 @@ T10.1 architecture and accepted T10.2 and T10.3. The maintainer confirmed
 Azure Static Web Apps in A05. T10.4 is implemented with a hard-disabled Azure
 upload job. The maintainer reviewed T10.4 and reports the SWA resource and
 custom domain are provisioned. T10.5 passed non-deploying hosted production builds and queue checks.
-The protected documentation push at `55f08ef` also passed. Positive release relay
-and replacement deployments still need evidence. The signed T10.6 recovery
-push published the site to Azure. Independent verification matched both origins
-to the validated artifact, and the maintainer accepted that qualification.
-Cleanup and legacy retirement are prepared for maintainer review.
+The protected documentation push at `55f08ef` also passed. The maintainer
+accepted the first Azure deployment qualification. The second unattended
+deployment replaced the site successfully on both origins. The positive
+stable release relay and removal of a previously published path still need
+evidence. The lack of effective main protection blocks further uploads.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Build documentation from protected `main` using exclusively the
@@ -153,18 +153,43 @@ the production site. Mixed pushes with website inputs qualify.
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
 | T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
 | T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. A protected documentation push also passed. Positive release relay, deployment-job freshness and native deployment evidence remain open. |
-| T10.6 | Maintainer-approved cutover and handoff | Maintainer accepted independent qualification of run `50128923696` and artifact `17149853288` on both Azure origins. Bootstrap and Pages job removal are prepared. Repository settings, the next unattended deployment and the positive stable release relay remain open. |
+| T10.6 | Maintainer-approved cutover and handoff | First Azure qualification accepted. Cleanup is on main. Run `50131109370` replaced the site with artifact `17151919555`, independently verified on both origins. Pages is unavailable. Restoring protected main, retiring the legacy deploy permission, and observing the next regular stable release relay remain open. |
 
-The [T10 architecture](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
+The [T10 architecture](docs/engineering/architecture.md#t10-documentation-deployment-architecture)
 owns deployment policy and acceptance cases. The signed cutover push verified
-Azure delivery. Pages retirement still requires a maintainer settings change.
+Azure delivery. Pages retirement settings remain subject to maintainer review.
 Existing CSS release gates and manual qualification remain in force.
 
-## After T10 — technical milestones
+## Next milestone — public documentation quality
+
+### T13 — Documentation content, information architecture, usability and visual design
+
+**Status:** T13.1 accepted by the maintainer. T13.2 is implemented and
+awaits maintainer review before T13.3. The maintainer intentionally made the repository private pending
+documentation quality review. Repository visibility remains a separate maintainer
+decision. T13 precedes T11 and T12. Remaining T10 qualification, protection and
+Pages retirement stay open.
+
+**Goal:** Give readers a clear path from choosing a stylesheet to building,
+customizing and checking a semantic document. Keep public API and release guidance
+current, make examples usable and keep engineering procedures in the repository.
+Use declass-css as the styling foundation, with semantic classless markup,
+scriptless core navigation and minimal site CSS.
+
+| ID | Work package | Dependencies and exit criteria |
+| --- | --- | --- |
+| T13.1 | Documentation content audit | Accepted. Inventoried generated pages, templates and assets and proposed a public hierarchy, page dispositions and implementation order. [Audit for maintainer review](docs/t13-content-audit.md). |
+| T13.2 | Publication boundary and information architecture | Implemented for review. Engineering guides live outside Zola publication inputs, consumer routes remain, and the approved indexes and primary navigation are in place. [Navigation capability assessment](docs/engineering/navigation-capabilities.md). |
+| T13.3 | Consumer guides, API and releases | After T13.2 review, correct stale claims and document current loading, cascade, tokens, themes, markup and browser limits. Curate applicable release and upgrade information. |
+| T13.4 | Examples | Publish reviewed, realistic examples and matching copyable source. Check author tasks, native interactions, narrow layouts, accessibility and rights. |
+| T13.5 | Navigation, usability and visual design | Review representative designs before implementation. Check scriptless navigation, responsive reading, keyboard paths, light/dark modes, zoom/reflow and print. |
+| T13.6 | Readiness review | Review generated root/subpath outputs, link and smoke results, native/manual observations and remaining issues. Maintainer acceptance ends T13. Production delivery and repository visibility remain separate decisions. |
+
+## After T13 — technical milestones
 
 ### T11 — CI/CD execution scope optimization
 
-**Status:** Planned after T10. Begin with a workflow and dependency analysis.
+**Status:** Deferred until T13 is maintainer-accepted and applicable T10 prerequisites are met. Begin with a workflow and dependency analysis.
 
 - Map existing events, path filters, job dependencies and required check names.
   Avoid framework CI and site deployment work for Markdown changes confined to
@@ -182,7 +207,7 @@ Existing CSS release gates and manual qualification remain in force.
 
 ### T12 — Tooling and complexity audit
 
-**Status:** Planned after T10. Review the inventory and proposed changes
+**Status:** Deferred until T13 is maintainer-accepted and applicable T10 prerequisites are met. Review the inventory and proposed changes
 before implementing simplifications.
 
 - Inventory custom scripts, especially `tools/*.mts`. Record each script's
@@ -196,22 +221,6 @@ before implementing simplifications.
   what evidence an alternative would need to retain.
 - Preserve release security, local usability and testability. Submit proposed
   simplifications for maintainer review before changing tools or policies.
-
-### T13 — Documentation UX and visual design
-
-**Status:** Planned. Implementation has not started.
-
-- Improve the documentation site's visual identity, landing page, typography,
-  spacing and visual hierarchy.
-- Review navigation and information architecture. Evaluate responsiveness and
-  accessibility across the landing page, guides and examples.
-- Improve examples so they demonstrate the capabilities of declass-css in
-  realistic documents.
-- Use declass-css as the primary styling foundation. Keep website-specific CSS
-  minimal and avoid unnecessary JavaScript. Prefer native HTML and CSS for
-  interactions they can support.
-- Keep documentation design work on the documentation delivery lifecycle.
-  Track any framework product change separately under the CSS release process.
 
 ## Later milestones
 

@@ -1,9 +1,4 @@
-+++
-title = "Integration qualification"
-description = "Native browser qualification for framework fixtures and representative consumer pages."
-template = "page.html"
-weight = 45
-+++
+# Integration qualification
 
 Record the framework revision and bundle SHA-256, consumer revision, browser
 version/build, OS, input method, viewport and zoom, text size, keyboard
@@ -23,10 +18,10 @@ fixtures and the normal reference site with both sheets loaded.
 | Language, forms and media | `test/international.html`, `examples/demo.html` | Multilingual article, form and long prose pages |
 | Print and PDF | `examples/print.html`, `examples/demo.html`, `test/article-cards.html`, `test/international.html`, `test/page-layout.html` | Homepage, listing, TOC article and the privacy notice |
 
-Use the [build and testing guide](@/development/build-testing.md) for framework
+Use the [build and testing guide](build-testing.md) for framework
 builds, automated parity and fixtures. Follow the
-[accessibility](@/accessibility.md), [language](@/internationalization.md),
-[layout](@/layout-media.md) and [print](@/print.md) protocols for each relevant row.
+[accessibility](accessibility-qualification.md), [language](../content/internationalization.md),
+[layout](layout-qualification.md) and [print](print-qualification.md) protocols for each relevant row.
 
 ## Native browser matrix
 
@@ -104,7 +99,7 @@ npm run test:functional -- --project=webkit --grep 'reverse modal traversal|popo
 npm run test:visual -- --project=chromium --project=firefox --project=webkit
 ```
 
-See the [release checklist](@/development/releasing.md#recorded-engineering-evidence)
+See the [release checklist](releasing.md#recorded-engineering-evidence)
 for hosted results and known failed capabilities or skips. For the destination
 candidate, dispatch the exact-source extended gate from its reviewed checkout.
 
@@ -116,18 +111,18 @@ gh workflow run ci.yml --ref REVIEWED_REF -f profile=extended -F baseline_candid
 
 - Native Firefox and Safari keyboard qualification remains open, including
   iframe entry, reverse modal traversal and the historical managed WebKit keyboard
-  findings. [Compatibility evidence](@/compatibility.md)
+  findings. [Compatibility evidence](../content/compatibility.md)
 - The strict extended gate, human-approved visual references, native
   accessibility/print evidence, contribution and fixture rights review, and
   maintainer approval remain release requirements.
-  [Release checklist](@/development/releasing.md)
+  [Release checklist](releasing.md)
 - CSS relies on element structure. It cannot infer whether a card-pattern list
   is intended as a collection or classify bare text beside an aside's nav.
   Keep meaningful supplement text in elements. Unusually tight desktop widths,
   excess navigation content and intrinsic media require testing with real content.
-  [Layout limits](@/layout-media.md) · [Print behavior](@/print.md)
+  [Layout limits](../content/layout-media.md) · [Print behavior](../content/print.md)
 - Native disclosure state persists across breakpoints. CSS provides no guarantee
   of focus transfer when a focused variant becomes hidden, or of Escape or
   outside-click dismissal. Closed content and platform-specific print hints
   follow native behavior. Fonts, shaping and hyphenation depend on the platform.
-  [Known limitations](@/limitations.md)
+  [Known limitations](../content/limitations.md)

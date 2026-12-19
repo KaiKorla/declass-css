@@ -39,7 +39,7 @@ Copy `declass.css` or `declass.min.css` from a reviewed build beside your HTML a
 ```
 
 Maintainers create both standalone sheets with `npm ci` and `npm run build`; they
-appear in ignored `build/`. See the [development guide](docs/content/development/build-testing.md).
+appear in ignored `build/`. See the [development guide](docs/engineering/build-testing.md).
 Consumers using these sheets need no Node.js, package manager or build step.
 
 For modular loading directly from source, copy the entire [src/](src/) directory
@@ -73,13 +73,13 @@ Git tags are the sole authority for a released version.
 The 60 Linux visual references have maintainer approval. Release acceptance still
 requires exact-candidate extended CI, native-browser and accessibility checks,
 contribution and fixture rights review, and explicit maintainer authorization.
-See the [release checklist](docs/content/development/releasing.md).
+See the [release checklist](docs/engineering/releasing.md).
 
 Pull requests and pushes to `main` run functional CI. Signed release tags trigger
 extended validation and prepare a GitHub draft. A human maintainer publishes
 the release. A verified stable publication starts Azure documentation delivery. See the
-[release lifecycle and GitHub setup](docs/content/development/releasing.md#workflow-responsibilities).
-The [T10 deployment design](docs/content/development/architecture.md#t10-documentation-deployment-architecture)
+[release lifecycle and GitHub setup](docs/engineering/releasing.md#workflow-responsibilities).
+The [T10 deployment design](docs/engineering/architecture.md#t10-documentation-deployment-architecture)
 also covers eligible documentation pushes and manual recovery.
 
 ## Documentation
@@ -88,11 +88,11 @@ also covers eligible documentation pushes and manual recovery.
 - [Usage and customization](docs/content/getting-started.md)
 - [Themes and scoped theming](docs/content/themes.md)
 - [Public design tokens](docs/content/tokens.md)
-- [Architecture and delivery](docs/content/development/architecture.md)
-- [Development, tests and CI](docs/content/development/build-testing.md)
+- [Architecture and delivery](docs/engineering/architecture.md)
+- [Development, tests and CI](docs/engineering/build-testing.md)
 - [Browser limitations and manual protocols](docs/content/compatibility.md)
-- [Release gates and artifact policy](docs/content/development/releasing.md)
-- [Visual reference approval](docs/content/development/visual-reference-approval.md)
+- [Release gates and artifact policy](docs/engineering/releasing.md)
+- [Visual reference approval](docs/engineering/visual-reference-approval.md)
 
 The native Zola project lives in `docs/` and uses this checkout's generated CSS.
 Run `npm run docs:serve` for local documentation, `npm run docs:check` to validate it
@@ -108,7 +108,7 @@ AI coding agents must follow [AGENTS.md](AGENTS.md).
 
 Maintainer tooling uses pinned Lightning CSS, Playwright Test, strict TypeScript and
 an independent source-integrity check. Consumers use CSS alone. Start with the
-[development guide](docs/content/development/build-testing.md).
+[development guide](docs/engineering/build-testing.md).
 
 ## License
 
@@ -117,7 +117,7 @@ copyright attribution to Kai Korla for 2026. Retain the copyright and permission
 notice when redistributing copies or substantial portions of the software.
 Both standalone CSS builds embed the complete unchanged license. Release attachments
 also include `LICENSE`; the documentation site provides a local copy.
-The [licensing and asset inventory](docs/content/development/licensing.md) records
+The [licensing and asset inventory](docs/engineering/licensing.md) records
 dependency boundaries, newly created synthetic media, retained-source review and
 historical asset/report caveats. Human contribution review and publication authorization
 remain required.

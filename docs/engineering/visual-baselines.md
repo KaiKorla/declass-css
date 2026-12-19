@@ -1,12 +1,7 @@
-+++
-title = "Visual baseline qualification"
-description = "Controlled Linux candidates, exact-source provenance and explicit human acceptance."
-template = "page.html"
-weight = 25
-+++
+# Visual baseline qualification
 
 Approved visual references require explicit maintainer acceptance. The
-[approval record](@/development/visual-reference-approval.md) identifies the 60
+[approval record](visual-reference-approval.md) identifies the 60
 current PNGs. Candidate capture and source/bundle parity cannot grant approval.
 
 ## Inventory and baseline matrix
@@ -43,7 +38,7 @@ this inventory. Existing `distribution.spec.ts` separately compares modular,
 readable and minified screen/print pixels at 320/light and 768/dark. Its four
 temporary source references per engine are same-run parity controls, deleted after
 use and excluded from Git; they do not increase the 60 approved-reference count.
-Retain [print tests and native print review](@/print.md#native-print-pagination),
+Retain [print tests and native print review](print-qualification.md#native-print-pagination),
 including pagination and Chromium-only PDF limitations.
 
 ## Rendering contract
@@ -249,7 +244,7 @@ the same hashes afterward. Transfer only the individually accepted PNGs; do not
 run snapshot updating against the approved directory to perform the transfer.
 
 For popover scenes, review the
-[separate keyboard and viewport limits](@/development/popover-focus-qualification.md),
+[separate keyboard and viewport limits](popover-focus-qualification.md),
 including the native scroll-container stop, user-opened overlap and partial
 viewport clipping. Check the 12 focused closure cases and the complete 57-case
 popover subset on the reviewed revision. Screenshots cannot qualify keyboard use
@@ -283,5 +278,5 @@ procedure. Retain old approved images and comparison diffs for review; never run
 blanket update against approved paths merely to clear CI. Functional tests remain
 independently executable via `npm run test:functional`. Release validation still
 requires the strict extended matrix and every
-[human release gate](@/development/releasing.md#manual-publication-gates), including the
+[human release gate](releasing.md#manual-publication-gates), including the
 separate Firefox iframe/modal qualifications and managed-WebKit limitations.

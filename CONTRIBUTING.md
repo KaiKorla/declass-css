@@ -5,8 +5,8 @@ Human and AI-assisted contributions are welcome and use the same review standard
 Using AI is optional. Human maintainers own architecture, security, licensing,
 acceptance and releases.
 
-Read the [full contributor guide](docs/content/development/contributing.md) and
-[build and testing guide](docs/content/development/build-testing.md) before opening
+Read the [full contributor guide](docs/engineering/contributing.md) and
+[build and testing guide](docs/engineering/build-testing.md) before opening
 a pull request. AI coding agents must also follow [AGENTS.md](AGENTS.md).
 
 1. Search existing issues and documentation. Report bugs with minimal semantic HTML,
@@ -46,7 +46,7 @@ git config --local core.hooksPath .githooks
 CI checks the commits introduced by pull requests and pushes to `main`.
 Sign commits with a key GitHub can verify. Maintainers keep `main` linear and
 review the Conventional Commit message of any squash before merging. See the
-[repository rules](docs/content/development/releasing.md#maintainer-github-setup).
+[repository rules](docs/engineering/releasing.md#maintainer-github-setup).
 Release versions still come from human-authorized tags.
 
 For security concerns, use private vulnerability reporting if available; otherwise
@@ -55,4 +55,4 @@ request a private contact channel without posting sensitive details publicly.
 The project uses the maintainer-authorized [MIT License](LICENSE). Changes to
 licensing or third-party redistribution terms require human authorization. Release versions
 come only from authorized Git tags; the private development package is not a version
-source. See the [release gates](docs/content/development/releasing.md).
+source. See the [release gates](docs/engineering/releasing.md).

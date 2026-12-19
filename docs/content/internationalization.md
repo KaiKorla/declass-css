@@ -58,9 +58,7 @@ The browser positions `rt`; `rp` supplies parentheses when ruby is unavailable.
 System and generic font fallback depend on installed fonts, so glyph coverage,
 annotation metrics and script rendering vary by platform. No external fonts,
 language-specific font substitutions or writing modes are imposed. Review the actual
-languages and fonts in target browsers, including print; see the
-[release checklist](@/development/releasing.md) for recorded checks and
-[browser compatibility](@/compatibility.md) for remaining coverage limits.
+languages and fonts in target browsers, including print. See [browser compatibility](@/compatibility.md) for coverage limits.
 
 ## Review the actual language
 
@@ -71,6 +69,6 @@ optional automatic hyphenation depends on dictionaries, and a line-count change 
 not prove linguistic correctness. Vertical writing and exhaustive language/bidi
 sequences remain outside established coverage.
 
-Use the [manual review protocol](@/accessibility.md#media-layout-and-international-content)
+Use the [media and international content checklist](@/accessibility.md#media-layout-and-international-content)
 and [assistive-technology checks](@/accessibility.md#assistive-technology) with installed
 voices and your actual content. Repeat relevant checks in [native print](@/print.md).

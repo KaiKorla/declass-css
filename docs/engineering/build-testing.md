@@ -1,9 +1,4 @@
-+++
-title = "Build, testing and documentation"
-description = "Reproducible CSS and documentation builds, Playwright coverage and evidence reporting."
-template = "page.html"
-weight = 20
-+++
+# Build, testing and documentation
 
 Consumers use native HTML/CSS without Node.js, JavaScript or a build step. The
 development toolchain uses Lightning CSS CLI and Playwright Test with strict
@@ -51,7 +46,8 @@ containing spaces. Preserve source LF bytes and native symlinks on Windows.
 
 The native Zola project lives entirely under `docs/`: Markdown in `docs/content/`,
 Tera templates in `docs/templates/`, static inputs in `docs/static/` and configuration
-in `docs/zola.toml`. For local reproduction, use the Zola version logged by the
+in `docs/zola.toml`. Keep repository engineering guides in `docs/engineering/`,
+outside Zola publication inputs. For local reproduction, use the Zola version logged by the
 relevant workflow run alongside the existing Node/npm development tools.
 No third-party theme, Sass or frontend JavaScript framework is required.
 
@@ -95,8 +91,8 @@ and a logical heading hierarchy. Templates supply each page's heading; body cont
 starts at the next heading level. Keep any genuine documentation-layout CSS separate
 from framework source and explain its purpose.
 
-The site uses the framework's bounded content region and native `details`
-navigation. The only rules in `docs/static/site.css` wrap long preformatted examples
+The site uses the framework's wrapping header navigation and native `details`
+for page contents. The only rules in `docs/static/site.css` wrap long preformatted examples
 at narrow widths. Token documentation uses native definition lists so identifiers,
 defaults and explanations retain the full reading width. Framework code blocks,
 tables and definition lists keep their existing defaults.
@@ -118,7 +114,7 @@ This changes generated URLs without publishing anything.
 ## Production documentation validation
 
 The production build assembles a host-independent static site for the
-[Azure Static Web Apps deployment](@/development/releasing.md#documentation-delivery-and-redeployment).
+[Azure Static Web Apps deployment](releasing.md#documentation-delivery-and-redeployment).
 Local development and framework CI continue to use checkout CSS.
 
 From a trusted checkout at the exact reviewed main commit, install locked
@@ -213,8 +209,8 @@ Legacy Python/Selenium, injected JavaScript, Swift adapters and redundant launch
 were replaced by Playwright/TypeScript. Their implementations and dated migration
 evidence remain in Git history. The migration did not replace native page zoom,
 PDF text/geometry checks, native browser UI or assistive-technology sessions; these
-remain [manual release gates](@/development/releasing.md). Current failures and accepted browser
-limitations are in [browser compatibility](@/compatibility.md).
+remain [manual release gates](releasing.md). Current failures and accepted browser
+limitations are in [browser compatibility](../content/compatibility.md).
 
 ## Build and source integrity
 
@@ -223,7 +219,7 @@ independent frozen-token/default/dependency audit, using
 [public-tokens.tsv](https://github.com/KaiKorla/declass-css/blob/main/test/public-tokens.tsv). Playwright separately checks the
 source entry and ordered module imports.
 Lightning CSS owns parsing, bundling and minification; there is no parallel custom
-distribution parser. See [the architecture](@/development/architecture.md#standalone-distribution).
+distribution parser. See [the architecture](architecture.md#standalone-distribution).
 
 `npm run build:check` builds both sheets, checks that they are nonempty, contain
 no imports and carry the complete license, and verifies the exact `LICENSE` copy.
@@ -285,7 +281,7 @@ cancelled, missing or skipped mandatory job blocks the aggregate. Functional
 runs report approved comparisons as **NOT EVALUATED**. Extended validation
 also requires successful approved-reference comparisons for all three managed Linux engines.
 The aggregate emits the validated commit, attempt URL and manifest digest
-only on success. The [release workflow](@/development/releasing.md) uses that
+only on success. The [release workflow](releasing.md) uses that
 evidence and the verified distribution to prepare a draft. Human publication
 triggers delivery of the published documentation.
 
@@ -303,15 +299,15 @@ are still failed capabilities; skipped/unsupported cases remain unverified. Case
 counts are not assertion totals. Missing reports/browsers and unclassified outcomes
 block validation. Investigate an unexpected failure before assigning a framework or
 infrastructure cause. Never infer a hosted pass from workflow syntax or a local pass.
-Consult the [release checklist](@/development/releasing.md) for evidence still required.
+Consult the [release checklist](releasing.md) for evidence still required.
 
 ## Visual review
 
 Normal runs use `updateSnapshots: 'none'`. Missing references and dimension changes fail.
-The [approved screenshot comparison](@/development/visual-baselines.md#approved-screenshot-comparison)
-uses native Playwright matching, with a scoped [Firefox audio track exception](@/development/visual-baselines.md#managed-firefox-audio-track-exception).
+The [approved screenshot comparison](visual-baselines.md#approved-screenshot-comparison)
+uses native Playwright matching, with a scoped [Firefox audio track exception](visual-baselines.md#managed-firefox-audio-track-exception).
 Baselines live under `test/baselines/`, separated by test
-file, project and OS. The [approval record](@/development/visual-reference-approval.md)
+file, project and OS. The [approval record](visual-reference-approval.md)
 documents the 60 approved references and their exact checksums.
 
 A manual **Continuous integration** `extended` dispatch in a private repository
@@ -319,7 +315,7 @@ with `baseline_candidates: true` captures candidates into ignored
 `test/visual-candidates/`, with separate reports and exact-source/environment metadata.
 The existing comparison runs first and retains its result and diagnostics. Capture
 never approves references or erases a comparison failure. Follow the
-[visual baseline qualification procedure](@/development/visual-baselines.md) for the
+[visual baseline qualification procedure](visual-baselines.md) for the
 60-image inventory, deterministic settings, artifact review and intentional updates.
-The [release checklist](@/development/releasing.md) retains human acceptance and
+The [release checklist](releasing.md) retains human acceptance and
 native/manual validation gates.

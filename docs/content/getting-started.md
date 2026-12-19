@@ -35,23 +35,12 @@ Consumers need no package installation, runtime JavaScript or compilation.
 </html>
 ```
 
-Download the standalone CSS and LICENSE from the
-[stable release](https://github.com/KaiKorla/declass-css/releases/tag/v1.0.0).
-Maintainers can also generate both sheets from a checkout with locked
-development dependencies.
-
-```sh
-npm ci
-npm run build
-```
-
-Outputs are `build/declass.css` and `build/declass.min.css`; they are ignored generated
-assets. Copy the selected file into the consuming site during your own build or
-packaging step. See [build and testing](@/development/build-testing.md) for verification.
+Download the standalone CSS, LICENSE and SHA256SUMS from
+[GitHub Releases](https://github.com/KaiKorla/declass-css/releases).
 
 ## Load native modules directly
 
-Alternatively, copy the entire nine-file `src/` directory with the root MIT
+Alternatively, use source from the matching Git tag. Copy the entire nine-file `src/` directory with the root MIT
 `LICENSE` and link its entry point:
 
 ```html
@@ -59,7 +48,7 @@ Alternatively, copy the entire nine-file `src/` directory with the root MIT
 ```
 
 Keep the eight neighboring modules and relative paths intact. Include the
-[canonical MIT notice](@/development/licensing.md#license-delivery) when
+root MIT notice when
 redistributing the modules. Do not load a standalone
 sheet and the modular entry point together. Both delivery forms include themes and
 print rules; there is no separate print stylesheet to install.
@@ -72,9 +61,6 @@ Load your own stylesheet after the framework and override public tokens:
 <link rel="stylesheet" href="declass.css">
 <link rel="stylesheet" href="site.css">
 ```
-
-When upgrading from the former namespace, migrate your overrides and references
-with the stylesheet; see the [breaking namespace migration](@/tokens.md#breaking-namespace-migration).
 
 All 53 public `--declass-` tokens and their defaults are documented in
 [token reference](@/tokens.md). Override tokens in an author stylesheet after the framework:
@@ -99,4 +85,4 @@ rules. Do not copy the optional demo theme-control stylesheet into consuming pag
 Set the document language, provide labels and alternatives, and keep a logical heading
 hierarchy. Use [native elements](@/elements.md), [scoped themes](@/themes.md) and
 [layout guidance](@/layout-media.md) as needed. Review [browser requirements](@/compatibility.md)
-and [accessibility protocols](@/accessibility.md) with your actual content.
+and [accessibility guidance](@/accessibility.md) with your actual content.

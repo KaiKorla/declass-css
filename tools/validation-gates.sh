@@ -21,7 +21,7 @@ case "$PROFILE" in functional|extended) ;; *) exit 1 ;; esac
   fi
   echo ''
   echo 'Individual job summaries separate successful checks from expected browser failures. Unexpected failures and unexpected passes remain blocking.'
-  echo 'Expected browser failures do not verify accessibility conformance. Native Safari keyboard verification and every manual release gate in docs/content/development/releasing.md remain mandatory.'
+  echo 'Expected browser failures do not verify accessibility conformance. Native Safari keyboard verification and every manual release gate in docs/engineering/releasing.md remain mandatory.'
 } >> "$GITHUB_STEP_SUMMARY"
 test "$STATIC" = success
 test "$DOCS" = success

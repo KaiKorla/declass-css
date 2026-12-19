@@ -1,9 +1,4 @@
-+++
-title = "Release preparation and acceptance"
-description = "Automated evidence, manual review and human publication decisions."
-template = "page.html"
-weight = 40
-+++
+# Release preparation and acceptance
 
 Git tags are the sole authority for release versions; no version file or private
 development-package version establishes a release. GitHub lists
@@ -26,13 +21,13 @@ The repository has three principal workflows:
 of a stable release starts documentation reconciliation from protected main.
 The first supported tag must already contain these workflows and helpers.
 
-The 60 Linux visual references are [approved for redistribution](@/development/visual-reference-approval.md).
+The 60 Linux visual references are [approved for redistribution](visual-reference-approval.md).
 Publication records release status. Exact-candidate extended validation,
 contribution and fixture rights confirmation, native-browser and accessibility
 qualification, and explicit human authorization remain required by this policy.
 Any manual qualification without reviewed evidence stays open. See the
-[integration matrix](@/development/integration-qualification.md) and
-[licensing inventory](@/development/licensing.md).
+[integration matrix](integration-qualification.md) and
+[licensing inventory](licensing.md).
 
 ## Recorded engineering evidence
 
@@ -40,7 +35,7 @@ The qualified source passed the hosted extended aggregate on 11 December 2026,
 including cross-platform distribution equality, Zola and documentation smoke,
 all five functional browser projects, and 20 visual comparisons per Linux
 engine. The Firefox dark audio comparison used its documented
-[scoped exception](@/development/visual-baselines.md#managed-firefox-audio-track-exception).
+[scoped exception](visual-baselines.md#managed-firefox-audio-track-exception).
 The functional results include one guarded Firefox iframe failure, two guarded
 managed WebKit reverse-modal failures and four Chromium-only PDF skips. These
 are failed capabilities or unverified cases. Native manual checks and a fresh
@@ -50,7 +45,7 @@ extended run on the destination's exact commit are separate release gates.
 
 The release workflow calls **Continuous integration** with the exact tag commit.
 For the screenshot comparison change, complete the
-[pre-tag hosted qualification](@/development/visual-baselines.md#pre-tag-hosted-qualification)
+[pre-tag hosted qualification](visual-baselines.md#pre-tag-hosted-qualification)
 on the reviewed candidate commit. The tag run must independently pass.
 
 Require every build/static/native OS job, readable and minified
@@ -69,7 +64,7 @@ Functional CI leaves approved visuals **NOT EVALUATED**. `test:extended` remains
 the full local selection. Preserve parity positive controls, narrowly guarded
 expected failures and separate report classifications. Investigate unexpected passes.
 
-Baseline capture is a proposal. Follow [visual baseline qualification](@/development/visual-baselines.md)
+Baseline capture is a proposal. Follow [visual baseline qualification](visual-baselines.md)
 before accepting screenshots; rerun comparison with updating disabled. CI never
 approves/commits baselines, and candidate capture cannot erase a prior failed comparison.
 
@@ -95,7 +90,7 @@ approves/commits baselines, and candidate capture cannot erase a prior failed co
    without installing dependencies or executing the downloaded artifact. It
    refuses existing drafts and releases for the tag. After rechecking the tag it
    marks both the draft title and notes **INCOMPLETE — DO NOT PUBLISH**,
-   uploads the [four attachments](@/development/licensing.md),
+   uploads the [four attachments](licensing.md),
    checks GitHub's sizes and digests, downloads each by ID and compares the bytes.
    Only after checking the complete inventory and tag again does it add the final
    title, notes, checksums and workflow provenance. It leaves the release in draft.
@@ -127,13 +122,13 @@ silently introduced by an agent. Full protocols live in the linked sections.
 
 | Gate | Required review |
 | --- | --- |
-| [Native keyboard and controls](@/accessibility.md#keyboard-and-native-controls) | Skip/navigation, radio/choice/popup controls, validation, dialog inertness and both traversal directions, focus return, nonmodal popover dismissal and native code/table scrolling. |
-| [Real zoom and text spacing](@/accessibility.md#zoom-reflow-and-text-spacing) | Actual 400% browser page zoom/reflow, 200% text-only zoom where supported and text-spacing stress; inspect content, focus and lost functions. |
-| [Real preferences and painting](@/accessibility.md#platform-preferences-and-painted-contrast) | Actual Windows Contrast themes, reduced motion and painted controls/focus/status contrast. Emulation and sampled token ratios are partial evidence. |
-| [Assistive technology](@/accessibility.md#assistive-technology) | Actual VoiceOver/Safari and NVDA/Firefox plus Chromium/Edge sessions; speech, reading order, states/errors, overlays and international content. |
-| [Media and international content](@/accessibility.md#media-layout-and-international-content) | Native playback/controls, iframe focus, alternatives, RTL/shaping/ruby/font and dictionary behavior in target environments. |
-| [Native print](@/print.md#native-print-pagination) | A4/Letter previews and saved output, all content/end markers, headings, table rows/headers, native states, code/media/RTL and page geometry. |
-| License and redistribution | MIT is authorized. Review the full embedded license in both CSS files and the checksum-covered LICENSE attachment/site copy. Confirm contribution and fixture rights and applicable notices using the [licensing inventory](@/development/licensing.md). |
+| [Native keyboard and controls](accessibility-qualification.md#keyboard-and-native-controls) | Skip/navigation, radio/choice/popup controls, validation, dialog inertness and both traversal directions, focus return, nonmodal popover dismissal and native code/table scrolling. |
+| [Real zoom and text spacing](accessibility-qualification.md#zoom-reflow-and-text-spacing) | Actual 400% browser page zoom/reflow, 200% text-only zoom where supported and text-spacing stress; inspect content, focus and lost functions. |
+| [Real preferences and painting](accessibility-qualification.md#platform-preferences-and-painted-contrast) | Actual Windows Contrast themes, reduced motion and painted controls/focus/status contrast. Emulation and sampled token ratios are partial evidence. |
+| [Assistive technology](accessibility-qualification.md#assistive-technology) | Actual VoiceOver/Safari and NVDA/Firefox plus Chromium/Edge sessions; speech, reading order, states/errors, overlays and international content. |
+| [Media and international content](accessibility-qualification.md#media-layout-and-international-content) | Native playback/controls, iframe focus, alternatives, RTL/shaping/ruby/font and dictionary behavior in target environments. |
+| [Native print](print-qualification.md#native-print-pagination) | A4/Letter previews and saved output, all content/end markers, headings, table rows/headers, native states, code/media/RTL and page geometry. |
+| License and redistribution | MIT is authorized. Review the full embedded license in both CSS files and the checksum-covered LICENSE attachment/site copy. Confirm contribution and fixture rights and applicable notices using the [licensing inventory](licensing.md). |
 
 Managed WebKit is not native Safari UI. DOM snapshots do not establish real speech;
 print-media styles/PDF signatures do not establish pagination; viewport/DPR changes
@@ -184,11 +179,11 @@ root tree against the same manifest.
 | Include after review | Exclude from the snapshot and publication attachments |
 | --- | --- |
 | All nine `src/` CSS files, root `LICENSE`, README and contributor guidance, Zola source, and current examples | Retired example media. Verify the four current `examples/media/` paths against the reviewed synthetic replacements. |
-| Test code and capture tooling, the 60 newly approved Linux PNGs and their [approval record](@/development/visual-reference-approval.md), current fixtures, build and release helpers, package lock, configuration and the three principal workflows | Superseded or unapproved reference images and the original `.git` metadata, Git objects, branches, tags, mirrors and history bundles. Start the new repository from the staged files alone. |
+| Test code and capture tooling, the 60 newly approved Linux PNGs and their [approval record](visual-reference-approval.md), current fixtures, build and release helpers, package lock, configuration and the three principal workflows | Superseded or unapproved reference images and the original `.git` metadata, Git objects, branches, tags, mirrors and history bundles. Start the new repository from the staged files alone. |
 | As separately built release attachments, the two standalone sheets, exact `LICENSE` and `SHA256SUMS` | Historical CI logs and artifacts, Playwright reports, traces, PDFs, diagnostic captures and visual candidates. Keep generated output, tool binaries, dependency caches and local settings out of the source tree. |
 
 Retain internal provenance and evidence privately. A public source snapshot still
-requires [rights confirmation for the retained files](@/development/licensing.md#asset-inventory-and-rights-decisions).
+requires [rights confirmation for the retained files](licensing.md#asset-inventory-and-rights-decisions).
 Review repository and production documentation URLs, examples and links for the selected destination.
 Keep historical references that are needed to explain prior findings and review
 any that point to private records before making them public.
@@ -205,8 +200,8 @@ any that point to private records before making them public.
   before any visibility change. Commit and review the private-only evidence
   upload guards before enabling public CI.
 - [ ] Keep all 60 visual cases. Verify the PNGs against the
-  [maintainer approval record](@/development/visual-reference-approval.md).
-  Use the [controlled capture and review procedure](@/development/visual-baselines.md#generate-candidates)
+  [maintainer approval record](visual-reference-approval.md).
+  Use the [controlled capture and review procedure](visual-baselines.md#generate-candidates)
   for any future change to the references. Keep capture reports and traces private.
 - [ ] Run the [required extended CI gate](#required-automated-acceptance) on the new
   repository's exact candidate commit. Require cross-platform bundle equality,
@@ -239,7 +234,7 @@ widths each default to `100%` through `--declass-nav-width`,
 to `15rem` through `--declass-aside-width`. Dialogs and popovers retain an
 independent `70ch` cap. To keep a narrower reading measure, set
 `--declass-main-width` in your author stylesheet.
-[Token migration](@/tokens.md#breaking-namespace-migration)
+[Token migration](pre-v1-token-history.md#breaking-namespace-migration)
 
 **Framework capabilities.** Native, classless CSS styles typography, forms,
 tables, disclosures and overlays, with scoped light/dark modes and four accent
@@ -247,11 +242,11 @@ palettes. The responsive page Grid supports an optional sidebar and semantic
 article cards. Narrow headers use a native menu with a compact panel that scrolls
 below the masthead. Document-first print preserves article content and metadata
 and omits global chrome and semantic navigation.
-[Architecture](@/development/architecture.md) · [Print behavior](@/print.md)
+[Architecture](architecture.md) · [Print behavior](../content/print.md)
 
 Load either standalone stylesheet or the complete nine-file modular tree with
 its MIT `LICENSE`. Browser support for native interactions and pagination
-varies. Consult the [compatibility guide](@/compatibility.md) for documented limits.
+varies. Consult the [compatibility guide](../content/compatibility.md) for documented limits.
 
 ## Documentation delivery and redeployment
 
@@ -266,7 +261,7 @@ the native release run and attempt, tag object, commit, release ID and CI
 manifest. It checks the required extended jobs and fetches the CSS, LICENSE
 and manifest by exact asset ID. The production build compares an independent
 rebuild from the exact published tag with the release manifest. It uses only
-the verified published bytes in the website. See the [production build guide](@/development/build-testing.md#production-documentation-validation).
+the verified published bytes in the website. See the [production build guide](build-testing.md#production-documentation-validation).
 
 Freshness validation binds the site to its originating workflow run, checks
 protected main and the current stable release again, and requires the native
@@ -517,36 +512,62 @@ unpublished guide and CSS returned 404, and the live verifier rejected them.
   on the hosted runner. This matches the earlier registry observation. The tag
   remains mutable under the [accepted trust decision](#accepted-deployment-client-trust).
 
+### Second unattended Azure deployment
+
+- The signed cleanup push `f4bcce0` triggered
+  [run 50131109370, job 154579186619](https://github.com/KaiKorla/declass-css/actions/runs/50131109370/job/154579186619)
+  without a bootstrap input or environment approval. The production artifact
+  download, final freshness check, Azure upload and live verification passed.
+  Native deployment `8642299689` and success status `25137843412` link the
+  exact main commit, job and canonical URL. Preceding deployment `8642017283`
+  had succeeded and became inactive after the replacement. Failed deployment
+  `8640566656` remains in history.
+- Artifact `17151919555` has archive SHA-256
+  `d121aac4b339b7998751a15067fbc998c38f8f8a378716720e3be2c7aee8e604`.
+  Independent requests matched all 31 files on each Azure origin, including
+  the two verified v1.0.0 CSS bundles, their MIME types, and the LICENSE bytes.
+  All 23 canonical links used the custom domain. Unknown routes, the release
+  manifest and provenance metadata returned 404.
+- The architecture, build and testing, and release guides served their new
+  bytes on both origins, including with the prior deployment's ETag
+  `"09379916"`. The current ETag `"77503151"` returned 304 on sampled routes
+  and cache-busted requests matched the artifact. The sampled responses retained
+  `Cache-Control: public, must-revalidate, max-age=30`. Both archives contain
+  the same paths, so the removal of a formerly published file remains untested.
+- The hosted runner resolved Microsoft's deployment client to the same image
+  digest as the first upload.
+
 ### Retire legacy delivery
 
-After review, land the removal of the bootstrap path and Pages workflow jobs
-on protected main. Preserve both native Azure records, the cutover artifact
-and the historic Pages evidence. The maintainers can then remove the unused
-`DOCS_BOOTSTRAP_COMMIT` environment variable.
+The cleanup is on main, `DOCS_BOOTSTRAP_COMMIT` is absent, and the read-only
+queue check found no active or queued workflow. The former Pages URL returns
+404 and the repository API reports no Pages site. Preserve the native Azure
+records, both verified artifacts and the historic Pages evidence.
 
-For the separately authorized settings change, check that there are no active
-or queued runs carrying a Pages-capable revision. Prevent those revisions from
-publishing again before unpublishing the old site. Under the selected Actions
-allowlist, remove the retired entry
-`actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346`.
-Preserve the full-SHA requirement and all entries used by
-active workflows. An old release tag may carry that Pages-capable workflow.
-Use fresh authorized main recovery if its stable notification never relays.
-Under **Settings → Pages**, use **Unpublish site** for the old site. Verify
-that the former Pages URL is no longer serving the site and both Azure origins
-still match the latest verified artifact. Preserve the Azure domain, environment
-and release tag rules.
+At post-deployment review GitHub reported the repository as private and main
+as unprotected. The protection and ruleset APIs returned HTTP 403 with a
+plan or visibility restriction. This blocks the next production workflow
+under its protected-main requirement. Anonymous requests to the GitHub
+release link now return 404. Treat the retirement settings review as open
+until the maintainer resolves the protection blocker and confirms the
+intended public access to the release assets.
+
+The exact legacy `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346`
+entry remains on the selected Actions allowlist. With separate authorization,
+remove that entry to prevent old tag revisions or reruns from publishing
+Pages. Preserve the full-SHA requirement, active Actions pins, Azure domain,
+environment and release tag rules. Recheck the queue and both Azure origins.
+If Pages is again listed as published, use **Settings → Pages → Unpublish
+site** and verify that the former URL no longer serves the documentation.
+An older release tag may carry a legacy workflow revision. Use fresh authorized
+main recovery if its stable notification never relays.
 [GitHub Pages unpublishing](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site)
 
 ### Remaining hosted qualification
 
-1. On the next eligible docs push, verify unattended publication uses the
-   preceding native Azure success as its floor and links its own successful
-   deployment to the exact run, job and artifact. Compare the updated site on
-   both origins. Include a naturally removed or renamed route when available
-   and check that stale content and validators from the preceding deployment
-   no longer serve old bytes. The first upload cannot test replacement behavior.
-2. On the next independently authorized stable release, observe human
+1. Once protected main is restored, use a later eligible push with a naturally
+   removed or renamed route to verify stale-file removal on both origins.
+2. On the next regular, independently authorized stable CSS release, observe human
    publication, the positive tag-event-to-main bot relay, and the serialized main
    run selecting the highest stable release. Verify the new release identity,
    provenance, artifact hashes and live CSS on both origins. Existing hosted

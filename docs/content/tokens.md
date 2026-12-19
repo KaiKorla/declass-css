@@ -14,25 +14,6 @@ their CSS meaning. Whitespace in multiline defaults below is collapsed for reada
 Each definition gives the native source default and its intended customization.
 Names, values and explanations remain in normal document flow at narrow widths.
 
-## Breaking namespace migration
-
-T03 migrates all 49 public names from `--sf-<suffix>` to `--declass-<suffix>`
-for v1.0.0. Suffixes, defaults, dependencies and inheritance are unchanged. Update
-consumer custom-property declarations and `var()` references together with the
-framework stylesheet. There are no legacy aliases or fallbacks: old-name overrides
-no longer customize the framework. The examples below use the implemented namespace.
-
-### Page-width migration (T04.9a)
-
-Following T03, T04.9a intentionally changes `--declass-content-width` from a `70ch`
-body/overlay measure to the common content-region maximum, defaulting to `75rem`.
-Four new width tokens bring the inventory to 53; all other defaults are preserved.
-Native overlays now have an independent internal `70ch` maximum, unaffected by any
-page-width token. Consumers that need a narrower reading measure can set
-`--declass-main-width: 70ch` separately. Review existing content-width overrides:
-they now bound main and the optional outer aside's common region, not the body.
-See the [implemented layout contract](@/layout-media.md#document-layout-and-navigation).
-
 ## Customization and inheritance
 
 Put overrides in an author stylesheet loaded after the framework. Normal unlayered CSS
@@ -410,11 +391,3 @@ control geometry are implementation details rather than additional token APIs.
 The public theme attributes and their accepted values are documented in the
 [usage guide](@/themes.md). The entry point owns the named layer
 order; consuming internal modules individually omits that supported loading contract.
-
-This is a pre-1.0 API. Potential future review areas are the boundary-dependent alias
-behavior, typography tokens consumed only at the document root/body, public tokens
-without current framework consumers, and print's deliberate property overrides. These
-are documented constraints, not changes in this task. Any future change to names,
-defaults, alias rebinding, or theme values should receive an explicit compatibility
-review and version note. T03 changes only the namespace described above; T04.9a
-separately adds four width tokens and changes the content-width meaning/default.

@@ -23,12 +23,5 @@
   </nav>
   {% endif %}
   {{ page.content | replace(from='href="' ~ site_origin ~ '/', to='href="/') | replace(from='src="' ~ site_origin ~ '/', to='src="/') | safe }}
-  {% if page.ancestors | length > 1 %}
-  {% set parent = get_section(path=page.ancestors | last) %}
-  <nav aria-label="This section">
-    <h2>More in {{ parent.title }}</h2>
-    <ul>{% for sibling in parent.pages %}<li><a href="{{ sibling.permalink | replace(from=site_origin, to='') }}"{% if sibling.permalink == page.permalink %} aria-current="page"{% endif %}>{{ sibling.title }}</a></li>{% endfor %}</ul>
-  </nav>
-  {% endif %}
 </article>
 {% endblock content %}

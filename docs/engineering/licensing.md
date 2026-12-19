@@ -1,9 +1,4 @@
-+++
-title = "Licensing and asset provenance"
-description = "MIT notice delivery, synthetic fixture provenance and remaining review boundaries."
-template = "page.html"
-weight = 45
-+++
+# Licensing and asset provenance
 
 The four example media fixtures are synthetic project assets. The inventory
 records their creation and the remaining rights reviews for retained contributions.
@@ -84,7 +79,7 @@ to the retired files or constitute human contribution acceptance.
 | Inline SVG in `examples/print.html`; `docs/static/favicon.svg`; SVG/canvas probes in `test/browser/media.spec.ts` | Print boundaries, site identity and intrinsic media tests. | Source-defined rectangles/lines/labels, a system-rendered letter, blank canvas and viewport probes. Inspection found no imported art or embedded font. | Retained as ordinary project source under intended MIT coverage. Independent historical creator evidence is unavailable; maintainer contribution-rights confirmation remains open. No separate upstream terms identified. |
 | Remaining multilingual prose/labels in `examples/demo.html` and `test/international.html`; documentation templates, `site.css`, other semantic/diagnostic fixtures | Language, direction, reflow, controls and documentation. | Source-defined, context-specific test prose and code; no identifiable copied external work found. No external theme or bundled fonts identified. | Retained subject to maintainer contribution-rights confirmation. A bounded inspection cannot prove originality; no verified public-domain or third-party permission claim is made. |
 | Responsive-navigation icons and page/card fixtures in `test/` | Inline SVG controls, fixture artwork and sample prose for the layout tests. | The fixture source contains the icon shapes and references the local example art. | Confirm the right to redistribute the exact retained markup, artwork and text. |
-| The 60 approved Linux PNGs under `test/baselines/` | Visual regression references. | The images include rendered demo content and native browser controls. | Maintainer-approved for baseline use and redistribution. See the [per-file approval record](@/development/visual-reference-approval.md). |
+| The 60 approved Linux PNGs under `test/baselines/` | Visual regression references. | The images include rendered demo content and native browser controls. | Maintainer-approved for baseline use and redistribution. See the [per-file approval record](visual-reference-approval.md). |
 | Framework CSS, documentation, build tools, workflows and test code | Maintained project source, including AI-assisted contributions. | Review the source manifest and contribution records for copied or adapted material. | Confirm the right to contribute and redistribute each retained contribution under the stated terms. Record any applicable third-party notices and material AI assistance. |
 
 Regenerate the WAV from the repository root with `node tools/synthesize-tone.mts`;
@@ -99,7 +94,7 @@ Keep retired media and the old repository history private. Review the exact
 retained paths and bytes and record the reviewer, rights basis and required notice
 for each cleared group. Verify the four current media files against their reviewed
 synthetic replacements before accepting the
-[source snapshot](@/development/releasing.md#clean-publication-path).
+[source snapshot](releasing.md#clean-publication-path).
 
 ## Build and documentation dependencies
 
@@ -135,7 +130,7 @@ report access when making a repository public.
 ## Reproduce the checks
 
 Use the locked installed tools and the
-[build/testing environment](@/development/build-testing.md):
+[build/testing environment](build-testing.md):
 
 ```sh
 npm run build:check

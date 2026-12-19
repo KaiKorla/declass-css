@@ -1,9 +1,4 @@
-+++
-title = "Visual reference approval"
-description = "Maintainer acceptance, redistribution and checksums for the 60 Linux visual references."
-template = "page.html"
-weight = 26
-+++
+# Visual reference approval
 
 On 2026-12-11, maintainer Kai (@KaiKorla) confirmed no visual issues in the overview and explicitly approved each of the 60 PNGs below as a canonical visual reference and for redistribution with the MIT-licensed project source. Publication remains a separate maintainer decision.
 
@@ -14,7 +9,7 @@ original capture provenance and artifact identifiers with the approval evidence.
 
 Source files are under `snapshots/browser/visual.spec.ts/{engine}-linux/` within the corresponding candidate artifact. Approved copies use the same filename under `test/baselines/browser/visual.spec.ts/{engine}-linux/`. All copies were checked byte-for-byte against the recorded PNG SHA-256 values.
 
-The six popover decisions cover the captured viewport. The [popover qualification](@/development/popover-focus-qualification.md) records separate keyboard, overlap and viewport limits. The [visual baseline procedure](@/development/visual-baselines.md) governs later updates and strict comparisons.
+The six popover decisions cover the captured viewport. The [popover qualification](popover-focus-qualification.md) records separate keyboard, overlap and viewport limits. The [visual baseline procedure](visual-baselines.md) governs later updates and strict comparisons.
 
 The approval record and transfer received AI assistance. The approval decisions are the maintainer’s.
 
