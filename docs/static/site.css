@@ -50,6 +50,11 @@ pre, pre code, pre samp {
     display: inline-flex;
     align-items: center;
     gap: var(--declass-space-2);
+    text-decoration: none;
+  }
+
+  :where(body > header > a:has(> img):hover) {
+    background-color: var(--declass-color-surface-alt);
   }
 
   :where(body > footer > p) {

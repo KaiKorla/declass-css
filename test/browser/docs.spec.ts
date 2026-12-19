@@ -63,6 +63,7 @@ test('documentation loads its expected standalone CSS under the configured path 
   const icon = page.locator('link[rel="icon"]');
   await expect(icon).toHaveAttribute('href', `${base}favicon.svg`);
   const homeLink = page.getByRole('banner').getByRole('link', { name: 'declass-css', exact: true });
+  await expect(homeLink).toHaveCSS('text-decoration-line', 'none');
   const logo = homeLink.locator('img');
   await expect(logo).toHaveAttribute('alt', '');
   await expect(logo).toHaveAttribute('src', `${base}favicon.svg`);
@@ -94,6 +95,23 @@ test('documentation loads its expected standalone CSS under the configured path 
   for (const resource of resources) {
     expect(resource.origin).toBe(new URL(page.url()).origin);
     expect(resource.path.startsWith(base)).toBe(true);
+  }
+});
+
+test('published standalone examples link back to the documentation and omit those links in print @platform', async ({ page }) => {
+  for (const example of ['article', 'documentation', 'form', 'print']) {
+    await page.emulateMedia({ media: 'screen' });
+    await page.goto(`${base}examples/${example}/`);
+    const navigation = page.getByRole('navigation', { name: 'Example navigation', exact: true });
+    await expect(navigation).toBeVisible();
+    const home = navigation.getByRole('link', { name: 'declass-css', exact: true });
+    await expect(home).toHaveAttribute('href', base);
+    await expect(home.locator('img')).toHaveAttribute('src', `${base}favicon.svg`);
+    await expect(navigation.getByRole('link', { name: 'Back to examples', exact: true })).toHaveAttribute('href', `${base}examples/`);
+    await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute('href', `${base}assets/declass.min.css`);
+    await page.emulateMedia({ media: 'print' });
+    await expect(navigation).toBeHidden();
+    await expect(page.getByRole('main')).toBeVisible();
   }
 });
 

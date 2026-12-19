@@ -104,6 +104,10 @@ hides the aside and the site stylesheet hides the jump link in print.
 the explorer, and wraps long code listings at narrow widths. Token documentation
 uses native definition lists. The standalone examples load only the framework
 stylesheet and keep their own document landmarks.
+The publication template appends a two-link return navigation to the first
+body header, after any skip link and local navigation. The framework's header
+list supplies screen wrapping and its print rules hide the return navigation.
+The Examples overview reads the original sources for its copyable listings.
 
 `docs/static/favicon.svg` is the canonical Semantic Fusion logo. Zola copies
 it to the existing favicon route for both the browser icon and the masthead.
