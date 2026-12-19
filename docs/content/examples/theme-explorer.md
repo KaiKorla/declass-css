@@ -11,7 +11,8 @@ review_anchor = "theme-explorer-page"
 
 The [Themes guide](@/themes.md) describes the framework's theme attributes.
 Use the radios here to change the preview. Tab between groups and use the
-arrow keys to move within a group.
+arrow keys to move within a group. If an arrow stops at the end of a group,
+use the opposite arrow to move back.
 
 <section id="theme-explorer" aria-labelledby="explorer-options">
   <h2 id="explorer-options">Preview options</h2>

@@ -544,13 +544,38 @@ queue check found no active or queued workflow. The former Pages URL returns
 404 and the repository API reports no Pages site. Preserve the native Azure
 records, both verified artifacts and the historic Pages evidence.
 
-At post-deployment review GitHub reported the repository as private and main
-as unprotected. The protection and ruleset APIs returned HTTP 403 with a
-plan or visibility restriction. This blocks the next production workflow
-under its protected-main requirement. Anonymous requests to the GitHub
-release link now return 404. Treat the retirement settings review as open
-until the maintainer resolves the protection blocker and confirms the
-intended public access to the release assets.
+On 17 December, GitHub reported the private repository as unprotected on
+main. The production authorization step still rejected the first attempt of
+the [19 December documentation run](https://github.com/KaiKorla/declass-css/actions/runs/50480583963/attempts/1)
+for that reason.
+
+Read-only checks on 19 December subsequently confirmed public visibility and
+effective main protection. GitHub reports main as protected, with an active
+`Main integrity` ruleset requiring signatures and linear history and blocking
+force pushes and deletion, with no bypass. The classic branch protection
+endpoint has no separate rule. The independent-review ruleset is disabled,
+consistent with the documented signed direct-push policy. An active `v*`
+tag creation ruleset permits only the maintainer bypass, and a separate active
+ruleset blocks updates and deletions with no bypass. Immutable releases are
+enabled. [Repository rulesets](https://github.com/KaiKorla/declass-css/rules)
+
+The production environment permits only the `main` branch. GitHub reports
+`can_admins_bypass: true`, which differs from the configuration specified above.
+Azure Resource Manager reports the Free plan, the expected hostname and custom
+domain, and `DeploymentToken` authorization. It reports the source provider as
+`GitHub` with the repository and `main` branch attached, while the runbook
+specifies `Other`. Both configuration discrepancies need maintainer review.
+
+The configured variables and the environment-scoped Azure token metadata are
+present. Actions uses selected full-SHA pins, includes the exact Azure action
+and has read-only default workflow permissions. The read-only release verifier
+passed for immutable v1.0.0, including the signed tag, original release run
+and manifest, and the release matches the configured deployment floor.
+The canonical and native Azure origins both returned 200, and their minified
+CSS matched the public v1.0.0 checksum. The last native deployment record
+still binds to a successful original-attempt job. Token validity, an eligible
+post-visibility-change upload and stale-path removal require an authorized
+workflow run. [Previous successful deployment](https://github.com/KaiKorla/declass-css/actions/runs/50131109370)
 
 The exact legacy `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346`
 entry remains on the selected Actions allowlist. With separate authorization,

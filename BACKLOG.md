@@ -128,7 +128,11 @@ The protected documentation push at `55f08ef` also passed. The maintainer
 accepted the first Azure deployment qualification. The second unattended
 deployment replaced the site successfully on both origins. The positive
 stable release relay and removal of a previously published path still need
-evidence. The lack of effective main protection blocks further uploads.
+evidence. After the repository returned to public visibility, read-only
+checks confirmed effective main protection and active release-tag rulesets.
+GitHub reports administrative bypass enabled for the production environment,
+and Azure reports a GitHub-linked source. Both differ from the runbook and
+remain open alongside qualification of the next eligible upload.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Build documentation from protected `main` using exclusively the
@@ -153,7 +157,7 @@ the production site. Mixed pushes with website inputs qualify.
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
 | T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
 | T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. A protected documentation push also passed. Positive release relay, deployment-job freshness and native deployment evidence remain open. |
-| T10.6 | Maintainer-approved cutover and handoff | First Azure qualification accepted. Cleanup is on main. Run `50131109370` replaced the site with artifact `17151919555`, independently verified on both origins. Pages is unavailable. Restoring protected main, retiring the legacy deploy permission, and observing the next regular stable release relay remain open. |
+| T10.6 | Maintainer-approved cutover and handoff | First Azure qualification accepted. Cleanup is on main. Run `50131109370` replaced the site with artifact `17151919555`, independently verified on both origins. Pages is unavailable. Effective main protection is restored. Retiring the legacy deploy permission and observing the next regular stable release relay remain open. |
 
 The [T10 architecture](docs/engineering/architecture.md#t10-documentation-deployment-architecture)
 owns deployment policy and acceptance cases. The signed cutover push verified
@@ -165,12 +169,10 @@ Existing CSS release gates and manual qualification remain in force.
 ### T13 — Documentation content, information architecture, usability and visual design
 
 **Status:** The maintainer accepted T13.1, T13.2 and T13.4. T13.3 is
-implemented for review. The T13.5 revision adds light and violet defaults, a compact
-masthead and the Theme Explorer. The representative pages await another
-maintainer visual review.
-Site-wide rollout awaits that review. Repository visibility remains a separate
-maintainer decision. T13 precedes T11 and T12. Remaining T10 qualification,
-protection and Pages retirement stay open.
+implemented for review. The second T13.5 design iteration awaits maintainer
+review and exact-revision CI for the Theme Explorer keyboard correction.
+T13 precedes T11 and T12. Remaining T10 qualification, production settings
+discrepancies and Pages retirement stay open.
 
 **Goal:** Give readers a clear path from choosing a stylesheet to building,
 customizing and checking a semantic document. Keep public API and release guidance
@@ -184,7 +186,7 @@ scriptless core navigation and minimal site CSS.
 | T13.2 | Publication boundary and information architecture | Accepted. Engineering guides live outside Zola publication inputs, consumer routes remain, and the approved indexes and primary navigation are in place. [Navigation capability assessment](docs/engineering/navigation-capabilities.md). |
 | T13.3 | Consumer guides, API and releases | Implemented for review. Public guides describe v1.0.0 behavior, distinguish tested capabilities from native gaps, and direct release downloads and checksums to GitHub Releases. Existing routes and useful fragments are retained. |
 | T13.4 | Examples | Accepted. Four standalone examples share their source with the copyable listings. Root and subpath builds, links and source consistency pass locally. Native browser interaction and print review remain open. |
-| T13.5 | Navigation, usability and visual design | Second iteration implemented for visual review. Confirm the compact masthead, reading layout, light defaults, scoped Theme Explorer, keyboard behavior, reflow and print before broader rollout. |
+| T13.5 | Navigation, usability and visual design | Second iteration awaits visual review. Corrected the Theme Explorer keyboard check after hosted WebKit stopped at the group boundary. Embedded WebKit reproduced it with and without CSS and selected every palette without wrapping. Hosted validation of the correction remains open. [Evidence](docs/engineering/browser-qualification.md#theme-explorer-radio-group-boundary). |
 | T13.6 | Readiness review | Review generated root/subpath outputs, link and smoke results, native/manual observations and remaining issues. Maintainer acceptance ends T13. Production delivery and repository visibility remain separate decisions. |
 
 ## After T13 — technical milestones

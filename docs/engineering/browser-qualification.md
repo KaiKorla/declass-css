@@ -114,3 +114,37 @@ platform subset excludes these cases and cannot close them.
 Use the full [accessibility/manual protocols](accessibility-qualification.md) and
 [native print protocol](print-qualification.md#native-print-pagination); automation alone cannot
 close those requirements.
+
+## Theme Explorer radio-group boundary
+
+On 19 December 2026, the [hosted functional run](https://github.com/KaiKorla/declass-css/actions/runs/50480583995/attempts/3)
+failed the Theme Explorer in managed WebKit 27.2/r2370 on
+[macOS](https://github.com/KaiKorla/declass-css/actions/runs/50480583995/job/155766818175)
+and [Linux](https://github.com/KaiKorla/declass-css/actions/runs/50480583995/job/155766818179).
+Both traces show that Down selected Dark and then selected Orange from Violet.
+The next Down left Blue unchecked. Both final screenshots show Orange still
+checked with a visible focus outline. Chromium, Firefox and Edge passed
+their hosted jobs for that revision.
+
+The palette controls are native radios in one named group with wrapping
+labels and a fieldset legend. Mode has a separate group. The example CSS
+reads checked state for the preview. WebKit's native key handler searches in
+the arrow direction and stops at the group boundary. An embedded macOS
+WebKit control reproduced the behavior with trusted key events in the
+styled Explorer and again with both stylesheets removed. Orange kept focus
+and selection at the boundary. Reversing direction selected and focused
+Violet, Green and Blue. The result isolates native traversal from the
+Explorer styles and the Playwright input driver in the local control.
+[WebKit radio implementation](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/html/RadioInputType.cpp)
+
+The revised smoke case selects Orange with Down and then Violet, Green and
+Blue with Up. Every step still requires checked state and the expected
+preview color, and now also checks focus. The same test path runs in every
+browser. The example guidance explains how to reverse direction at a group
+boundary.
+
+Local validation on arm64 macOS passed `npm run docs:check`, the root and
+subpath output checks, type checking, the Shell/AWK source audit and all 225
+static tests. The focused local Playwright case could not launch because
+the pinned WebKit executable was absent. The correction awaits exact-revision
+managed WebKit CI. Native Safari UI behavior remains unverified.

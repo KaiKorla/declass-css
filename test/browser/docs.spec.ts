@@ -188,9 +188,17 @@ test('Theme Explorer changes only the preview with native radio keyboard input @
   expect((await colors(preview)).dark).toBe(true);
 
   await violet.focus();
-  for (const [label, palette] of [['Orange', 'orange'], ['Blue', 'blue'], ['Green', 'green'], ['Violet', 'violet']] as const) {
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('radio', { name: label })).toBeChecked();
+  // Native WebKit stops at the end of the group. Reverse direction at Orange.
+  for (const [key, label, palette] of [
+    ['ArrowDown', 'Orange', 'orange'],
+    ['ArrowUp', 'Violet', 'violet'],
+    ['ArrowUp', 'Green', 'green'],
+    ['ArrowUp', 'Blue', 'blue'],
+  ] as const) {
+    await page.keyboard.press(key);
+    const radio = page.getByRole('radio', { name: label });
+    await expect(radio).toBeChecked();
+    await expect(radio).toBeFocused();
     const themed = await colors(preview);
     expect(themed.hue).toBe(palettes[palette]);
     expect(themed.dark).toBe(true);
