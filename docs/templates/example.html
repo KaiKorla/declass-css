@@ -2,20 +2,16 @@
 {%- set site_origin = config.base_url | regex_replace(pattern="^(https?://[^/]+).*$", rep="$1") -%}
 {%- set stylesheet = get_url(path="assets/declass.min.css") | replace(from=site_origin, to="") -%}
 {%- set canonical = '<link rel="canonical" href="' ~ page.permalink ~ '">' -%}
-{%- set home = get_url(path="@/_index.md") | replace(from=site_origin, to="") -%}
 {%- set examples = get_url(path="@/examples/_index.md") | replace(from=site_origin, to="") -%}
-{%- set logo = get_url(path="favicon.svg") | replace(from=site_origin, to="") -%}
+{%- set navigation_css = get_url(path="example-navigation.css") | replace(from=site_origin, to="") -%}
 {%- set navigation = '
-    <nav aria-label="Example navigation">
-      <ul>
-        <li><a href="' ~ home ~ '"><img src="' ~ logo ~ '" alt="" width="24" height="24"> <strong>declass-css</strong></a></li>
-        <li><a href="' ~ examples ~ '"><span aria-hidden="true">←</span> Back to examples</a></li>
-      </ul>
-    </nav>' -%}
-{# Append only to the outer header, keeping any native skip link first. #}
+  <nav id="example-navigation" aria-label="Documentation">
+    <a href="' ~ examples ~ '"><span aria-hidden="true">←</span> Back to examples</a>
+    <span>declass-css demo</span>
+  </nav>' -%}
 {%- set published = source | replace(from='href="declass.min.css"', to='href="' ~ stylesheet ~ '"') | replace(from="<head>", to="<head>
-  " ~ canonical) | regex_replace(pattern='(?s)(<body>[[:space:]]*<header>.*?)[[:space:]]*</header>', rep="$1" ~ navigation ~ "
-  </header>") -%}
+  " ~ canonical) | replace(from="</head>", to='  <link rel="stylesheet" href="' ~ navigation_css ~ '">
+</head>') | replace(from="<body>", to="<body>" ~ navigation) -%}
 {%- set parts = published | split(pat="<title>") -%}
 {{- parts[0] | safe -}}<title>{% include "document-title.html" %}</title>
 {{- parts[1] | regex_replace(pattern='^[^<]*</title>', rep='') | safe -}}

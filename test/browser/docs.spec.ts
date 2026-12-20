@@ -99,7 +99,8 @@ test('documentation loads its expected standalone CSS under the configured path 
   }
 });
 
-test('published standalone examples link back to the documentation and omit those links in print @platform', async ({ page }) => {
+test('published standalone examples keep the documentation utility bar separate and omit it in print @platform', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
   for (const [example, title] of [
     ['article', 'Article'], ['documentation', 'Documentation'],
     ['form', 'Native form'], ['print', 'Print handout'],
@@ -107,15 +108,31 @@ test('published standalone examples link back to the documentation and omit thos
     await page.emulateMedia({ media: 'screen' });
     await page.goto(`${base}examples/${example}/`);
     await expect(page).toHaveTitle(`${title} example · declass-css`);
-    const navigation = page.getByRole('navigation', { name: 'Example navigation', exact: true });
-    await expect(navigation).toBeVisible();
-    const home = navigation.getByRole('link', { name: 'declass-css', exact: true });
-    await expect(home).toHaveAttribute('href', base);
-    await expect(home.locator('img')).toHaveAttribute('src', `${base}favicon.svg`);
-    await expect(navigation.getByRole('link', { name: 'Back to examples', exact: true })).toHaveAttribute('href', `${base}examples/`);
-    await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute('href', `${base}assets/declass.min.css`);
+    const bar = page.locator('body > nav#example-navigation:first-child');
+    await expect(bar).toHaveAccessibleName('Documentation');
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole('link')).toHaveCount(1);
+    await expect(bar.getByText('declass-css demo', { exact: true })).toBeVisible();
+    const back = bar.getByRole('link', { name: 'Back to examples', exact: true });
+    await expect(back).toHaveAttribute('href', `${base}examples/`);
+    const sheets = await page.locator('link[rel="stylesheet"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
+    expect(sheets).toEqual([`${base}assets/declass.min.css`, `${base}example-navigation.css`]);
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(back).toBeFocused();
+    await expect(back).toHaveCSS('outline-style', 'solid');
+    for (const dir of ['ltr', 'rtl']) {
+      await page.locator('html').evaluate((html, direction) => html.setAttribute('dir', direction), dir);
+      const bounds = await bar.evaluate(element => {
+        const { left, right, bottom } = element.getBoundingClientRect();
+        return { left, right, bottom, viewport: document.documentElement.clientWidth, header: element.nextElementSibling!.getBoundingClientRect().top };
+      });
+      expect(Math.abs(bounds.left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(bounds.right - bounds.viewport)).toBeLessThanOrEqual(1);
+      expect(bounds.bottom).toBeLessThanOrEqual(bounds.header);
+      await expect(back.locator('span')).toHaveCSS('transform', dir === 'rtl' ? 'matrix(-1, 0, 0, 1, 0, 0)' : 'none');
+    }
     await page.emulateMedia({ media: 'print' });
-    await expect(navigation).toBeHidden();
+    await expect(bar).toBeHidden();
     await expect(page.getByRole('main')).toBeVisible();
   }
 });

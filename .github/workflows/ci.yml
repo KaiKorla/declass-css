@@ -152,6 +152,7 @@ jobs:
             docs/public/sitemap.xml
             docs/public/favicon.svg
             docs/public/site.css
+            docs/public/example-navigation.css
             docs/public/assets/declass.css
             docs/public/assets/declass.min.css
             docs/public/assets/LICENSE

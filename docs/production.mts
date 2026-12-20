@@ -34,11 +34,13 @@ export async function siteDigest(site: string) {
   const records = await Promise.all(files.map(async file => {
     const path = relative(site, file).split(sep).join('/');
     if (/\.css$/i.test(path)) {
-      assert(['site.css', 'assets/declass.css', 'assets/declass.min.css'].includes(path),
+      assert(['site.css', 'example-navigation.css', 'assets/declass.css', 'assets/declass.min.css'].includes(path),
         `Unexpected stylesheet in production documentation: ${path}`);
     }
     const bytes = await readFile(file);
-    if (path === 'site.css') assert(!/@import\b/i.test(bytes.toString('utf8')), 'Site stylesheet cannot import other CSS');
+    if (path === 'site.css' || path === 'example-navigation.css') {
+      assert(!/@import\b/i.test(bytes.toString('utf8')), 'Site stylesheet cannot import other CSS');
+    }
     return [path, createHash('sha256').update(bytes).digest('hex')];
   }));
   return createHash('sha256').update(JSON.stringify(records)).digest('hex');

@@ -102,11 +102,11 @@ hides the aside and the site stylesheet hides the jump link in print.
 
 `docs/static/site.css` aligns the page regions, compacts site chrome and
 the explorer, and wraps long code listings at narrow widths. Token documentation
-uses native definition lists. The standalone examples load only the framework
-stylesheet and keep their own document landmarks.
-The publication template appends a two-link return navigation to the first
-body header, after any skip link and local navigation. The framework's header
-list supplies screen wrapping and its print rules hide the return navigation.
+uses native definition lists. Published standalone examples load the framework
+stylesheet and a dedicated `example-navigation.css`. The publication template
+inserts the utility bar before the example's own header. The stylesheet
+scopes all rules to that bar, including its print exclusion. The production
+stylesheet allowlist and CI artifact inventory include its exact path.
 The Examples overview reads the original sources for its copyable listings.
 Both publication templates use `document-title.html` to format titles from
 page metadata. Published standalone examples retain their original visible

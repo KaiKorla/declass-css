@@ -86,6 +86,7 @@ test('public CI can share only the distribution and allowlisted documentation', 
   expect(files[1]).toEqual([
     'docs/public/**/index.html', 'docs/public/404.html', 'docs/public/.nojekyll',
     'docs/public/robots.txt', 'docs/public/sitemap.xml', 'docs/public/favicon.svg', 'docs/public/site.css',
+    'docs/public/example-navigation.css',
     'docs/public/assets/declass.css', 'docs/public/assets/declass.min.css', 'docs/public/assets/LICENSE',
     '!docs/public/**/playwright-report/**', '!docs/public/**/test-results/**', '!docs/public/**/visual-candidates/**',
   ]);

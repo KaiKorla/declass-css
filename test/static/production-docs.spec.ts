@@ -4,7 +4,22 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkDocumentation } from '../../docs/check.mts';
-import { assertDocumentationSmoke, productionBaseURL } from '../../docs/production.mts';
+import { assertDocumentationSmoke, productionBaseURL, siteDigest } from '../../docs/production.mts';
+
+test('production admits only the exact additional example navigation stylesheet', async ({}, testInfo) => {
+  const { output, baseURL, checksums, html } = await productionFixture(testInfo, 'https://docs.example.org/');
+  const navigation = join(output, 'example-navigation.css');
+  await writeFile(navigation, '#example-navigation { display: flex; }');
+  await writeFile(join(output, 'index.html'), html.replace('<main>', '<link rel="stylesheet" href="/example-navigation.css"><main>'));
+  await expect(checkDocumentation(output, { baseURL, checksums })).resolves.toBeUndefined();
+  await expect(siteDigest(output)).resolves.toMatch(/^[a-f0-9]{64}$/);
+
+  await writeFile(navigation, '@import "site.css";');
+  await expect(siteDigest(output)).rejects.toThrow(/cannot import other CSS/);
+  await writeFile(navigation, '#example-navigation { display: flex; }');
+  await writeFile(join(output, 'assets', 'example-navigation.css'), '#example-navigation { display: flex; }');
+  await expect(siteDigest(output)).rejects.toThrow(/Unexpected stylesheet.*assets\/example-navigation\.css/);
+});
 
 async function productionFixture(testInfo: TestInfo, base: string) {
   const output = testInfo.outputPath('site');
