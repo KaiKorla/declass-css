@@ -13,6 +13,9 @@
       </ul>
     </nav>' -%}
 {# Append only to the outer header, keeping any native skip link first. #}
-{{- source | replace(from='href="declass.min.css"', to='href="' ~ stylesheet ~ '"') | replace(from="<head>", to="<head>
+{%- set published = source | replace(from='href="declass.min.css"', to='href="' ~ stylesheet ~ '"') | replace(from="<head>", to="<head>
   " ~ canonical) | regex_replace(pattern='(?s)(<body>[[:space:]]*<header>.*?)[[:space:]]*</header>', rep="$1" ~ navigation ~ "
-  </header>") | safe -}}
+  </header>") -%}
+{%- set parts = published | split(pat="<title>") -%}
+{{- parts[0] | safe -}}<title>{% include "document-title.html" %}</title>
+{{- parts[1] | regex_replace(pattern='^[^<]*</title>', rep='') | safe -}}

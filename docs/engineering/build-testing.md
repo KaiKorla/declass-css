@@ -108,6 +108,9 @@ The publication template appends a two-link return navigation to the first
 body header, after any skip link and local navigation. The framework's header
 list supplies screen wrapping and its print rules hide the return navigation.
 The Examples overview reads the original sources for its copyable listings.
+Both publication templates use `document-title.html` to format titles from
+page metadata. Published standalone examples retain their original visible
+headings and use the example metadata for the browser title.
 
 `docs/static/favicon.svg` is the canonical Semantic Fusion logo. Zola copies
 it to the existing favicon route for both the browser icon and the masthead.

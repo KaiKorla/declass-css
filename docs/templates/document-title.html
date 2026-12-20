@@ -1,0 +1,10 @@
+{%- if page is defined -%}
+  {{- page.extra.document_title | default(value=page.title) -}}
+  {%- if page.extra.source is defined %} example{% endif %} · declass-css
+{%- elif section is defined and section.path == '/' -%}
+  declass-css — {{ section.title }}
+{%- elif section is defined -%}
+  {{ section.title }} · declass-css
+{%- else -%}
+  Page not found · declass-css
+{%- endif -%}

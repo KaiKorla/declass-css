@@ -5,6 +5,7 @@ template = "page.html"
 weight = 10
 
 [extra]
+document_title = "Get started"
 review_anchor = "getting-started"
 +++
 

@@ -46,6 +46,7 @@ async function expectTokenReference(page: Page) {
 test('documentation loads its expected standalone CSS under the configured path without JavaScript @platform', async ({ page }) => {
   const response = await page.goto(base);
   expect(response?.status()).toBe(200);
+  await expect(page).toHaveTitle('declass-css — Style HTML. Not classes.');
   await expect(page.getByRole('main')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
@@ -99,9 +100,13 @@ test('documentation loads its expected standalone CSS under the configured path 
 });
 
 test('published standalone examples link back to the documentation and omit those links in print @platform', async ({ page }) => {
-  for (const example of ['article', 'documentation', 'form', 'print']) {
+  for (const [example, title] of [
+    ['article', 'Article'], ['documentation', 'Documentation'],
+    ['form', 'Native form'], ['print', 'Print handout'],
+  ] as const) {
     await page.emulateMedia({ media: 'screen' });
     await page.goto(`${base}examples/${example}/`);
+    await expect(page).toHaveTitle(`${title} example · declass-css`);
     const navigation = page.getByRole('navigation', { name: 'Example navigation', exact: true });
     await expect(navigation).toBeVisible();
     const home = navigation.getByRole('link', { name: 'declass-css', exact: true });
@@ -150,6 +155,7 @@ for (const width of [320, 768]) {
     await gettingStarted.click();
     await expect(gettingStarted).toHaveAttribute('aria-current', 'page');
     await expect(page).toHaveURL(url => url.pathname === `${base}getting-started/`);
+    await expect(page).toHaveTitle('Get started · declass-css');
     await expect(page.locator('h1')).toHaveText(/getting started/i);
     const jump = page.getByRole('link', { name: 'On this page', exact: true });
     await expect(jump).toBeVisible();

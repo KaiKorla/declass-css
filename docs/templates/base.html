@@ -16,7 +16,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>{% block title %}{{ config.title }}{% endblock title %}</title>
+  <title>{% include "document-title.html" %}</title>
   <meta name="description" content="{% block description %}{{ config.description }}{% endblock description %}">
   {% set site_origin = config.base_url | regex_replace(pattern="^(https?://[^/]+).*$", rep="$1") %}
   {% set logo = get_url(path='favicon.svg') | replace(from=site_origin, to='') %}

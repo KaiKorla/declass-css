@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% block title %}{% if section.path == '/' %}declass-css documentation{% else %}{{ section.title }} · declass-css{% endif %}{% endblock title %}
 {% block description %}{{ section.description | default(value=config.description) }}{% endblock description %}
 {% block canonical %}<link rel="canonical" href="{{ section.permalink }}">{% endblock canonical %}
 {% block content %}
