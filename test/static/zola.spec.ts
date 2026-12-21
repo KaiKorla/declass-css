@@ -1,50 +1,63 @@
 import { expect, test } from '@playwright/test';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { verifiedZola } from '../../tools/zola.mts';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { shell, shellPath } from '../helpers/shell.js';
 
-function fixture() {
-  const tag = 'v1.23.4';
-  const name = `zola-${tag}-x86_64-unknown-linux-gnu.tar.gz`;
-  const url = `https://github.com/getzola/zola/releases/download/${tag}/${name}`;
-  const digest = `sha256:${createHash('sha256').update('archive').digest('hex')}`;
-  const asset = { name, state: 'uploaded', digest, browser_download_url: url };
-  const release = { tag_name: tag, draft: false, prerelease: false, assets: [asset] };
-  const requests: string[] = [];
-  const fetcher: typeof fetch = async input => {
-    requests.push(String(input));
-    if (requests.length === 1) {
-      expect(input).toBe('https://api.github.com/repos/getzola/zola/releases/latest');
-      return Response.json(release);
+for (const outcome of ['verified', 'download failure', 'checksum mismatch', 'version mismatch']) {
+  test(`pinned Zola provisioning: ${outcome}`, async ({}, testInfo) => {
+    const root = testInfo.outputPath();
+    const fixtures = join(root, 'fixtures');
+    const bin = join(root, 'bin');
+    await mkdir(fixtures, { recursive: true });
+    await mkdir(bin);
+    const installer = await readFile('.github/actions/setup-zola/install.sh', 'utf8');
+    const version = /^version=(\d+\.\d+\.\d+)$/m.exec(installer)?.[1];
+    expect(version).toBeTruthy();
+    expect(installer).toMatch(/^sha256=[0-9a-f]{64}$/m);
+
+    await writeFile(join(fixtures, 'zola'),
+      `#!/bin/sh\nprintf '%s\\n' 'zola ${outcome === 'version mismatch' ? '0.0.0' : version}'\n`, { mode: 0o755 });
+    const archive = join(root, 'fixture.tar.gz');
+    const pack = spawnSync(shell, ['-c', 'tar -czf "$1" -C "$2" zola', 'pack', shellPath(archive), shellPath(fixtures)], { encoding: 'utf8' });
+    expect(pack.status, pack.stderr).toBe(0);
+    const sha = createHash('sha256').update(await readFile(archive)).digest('hex');
+    const script = join(root, 'install.sh');
+    await writeFile(script, installer.replace(/^sha256=[0-9a-f]{64}$/m,
+      `sha256=${outcome === 'checksum mismatch' ? '0'.repeat(64) : sha}`));
+
+    await writeFile(join(bin, 'curl'), `#!/bin/sh
+set -eu
+test "$1" = --disable
+while [ "$1" != --output ]; do shift; done
+test "$3" = "https://github.com/getzola/zola/releases/download/v${version}/zola-v${version}-x86_64-unknown-linux-gnu.tar.gz"
+${outcome === 'download failure' ? 'exit 22' : 'cp "$FIXTURE_ARCHIVE" "$2"'}
+`, { mode: 0o755 });
+    const githubPath = join(root, 'github-path');
+    await writeFile(githubPath, '');
+    const result = spawnSync(shell, ['-c', 'fixture_bin=$(cd "$1" && pwd) && PATH="$fixture_bin:$PATH" sh "$2"',
+      'run', shellPath(bin), shellPath(script)], {
+      encoding: 'utf8',
+      env: {
+        ...process.env, RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64', RUNNER_TEMP: shellPath(root),
+        FIXTURE_ARCHIVE: shellPath(archive), GITHUB_PATH: shellPath(githubPath),
+      },
+    });
+    const published = await readFile(githubPath, 'utf8');
+    if (outcome === 'verified') {
+      expect(result.status, result.stderr).toBe(0);
+      expect(published).toMatch(/declass-zola\.[^\n]+\n$/);
+    } else {
+      expect(result.status, result.stderr).toBe(outcome === 'download failure' ? 22 : 1);
+      expect(published).toBe('');
+      if (outcome === 'checksum mismatch') expect(result.stderr).toContain('SHA-256 mismatch');
+      if (outcome === 'download failure' || outcome === 'checksum mismatch') {
+        const install = (await readdir(root)).find(name => name.startsWith('declass-zola.'));
+        expect(install).toBeDefined();
+        expect(await readdir(join(root, install!))).not.toContain('zola');
+      }
+      if (outcome === 'version mismatch') expect(result.stderr).toContain('got zola 0.0.0');
     }
-    expect(input).toBe(url);
-    return Object.defineProperty(new Response('archive'), 'url', { value: url });
-  };
-  return { asset, release, fetcher, requests, digest };
+  });
 }
-
-test('Zola resolves the official stable Linux asset and verifies its bytes', async () => {
-  const { fetcher, digest } = fixture();
-  await expect(verifiedZola(fetcher)).resolves.toEqual({ version: '1.23.4', digest, bytes: new TextEncoder().encode('archive') });
-});
-
-test('Zola refuses unstable versions, ambiguous archives and missing integrity metadata before download', async () => {
-  const { asset } = fixture();
-  for (const change of [
-    { draft: true }, { prerelease: true }, { tag_name: 'v1.23.4-beta' }, { tag_name: '../other' },
-    { assets: [] }, { assets: [asset, asset] }, { assets: [{ ...asset, browser_download_url: 'https://example.test/other' }] },
-    { assets: [{ ...asset, digest: null }] }, { assets: [{ ...asset, digest: 'sha256:abc' }] },
-    { assets: [{ ...asset, state: 'new' }] },
-  ]) {
-    const { fetcher, release, requests } = fixture();
-    Object.assign(release, change);
-    await expect(verifiedZola(fetcher)).rejects.toThrow();
-    expect(requests).toHaveLength(1);
-  }
-});
-
-test('Zola rejects digest mismatches and API errors without a fallback', async () => {
-  const { asset, fetcher } = fixture();
-  asset.digest = `sha256:${'0'.repeat(64)}`;
-  await expect(verifiedZola(fetcher)).rejects.toThrow(/official digest/);
-  await expect(verifiedZola(async () => new Response(null, { status: 503 }))).rejects.toThrow(/503/);
-});

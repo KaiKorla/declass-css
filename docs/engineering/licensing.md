@@ -109,7 +109,7 @@ runtime. Tool licenses remain separate from the project's MIT grant.
 | TypeScript/platform packages 7.0.2 | Installed `LICENSE`, `NOTICE.txt` and lockfile: Apache-2.0 plus upstream notices. | Tool and declarations excluded; retain applicable notices if separately redistributing the tool. |
 | `@types/node` 24.19.2, `undici-types` 7.24.6 | Installed licenses and lockfile: MIT. | Development declarations excluded. |
 | `detect-libc` 2.1.2 | Installed license and lockfile: Apache-2.0. | Compiler-installation support excluded. |
-| Zola (latest stable in Actions) | Previously reviewed 0.23.6 upstream [LICENSE](https://github.com/getzola/zola/blob/v0.23.6/LICENSE): EUPL-1.2. | Check the resolved version’s terms. The binary is excluded and no Zola runtime or theme ships in current static output. Reassess tool redistribution separately. |
+| Zola (pinned in Actions) | Reviewed upstream [LICENSE](https://github.com/getzola/zola/blob/v0.23.6/LICENSE): EUPL-1.2. | Review the terms before changing the pin. The binary is excluded and no Zola runtime or theme ships in current static output. Reassess tool redistribution separately. |
 
 No additional dependency notices were identified as necessary for current CSS/site
 contents. This is a bounded delivery review, not an exhaustive audit of every

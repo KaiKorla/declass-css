@@ -47,18 +47,33 @@ containing spaces. Preserve source LF bytes and native symlinks on Windows.
 The native Zola project lives entirely under `docs/`: Markdown in `docs/content/`,
 Tera templates in `docs/templates/`, static inputs in `docs/static/` and configuration
 in `docs/zola.toml`. Keep repository engineering guides in `docs/engineering/`,
-outside Zola publication inputs. For local reproduction, use the Zola version logged by the
-relevant workflow run alongside the existing Node/npm development tools.
+outside Zola publication inputs. For local reproduction, install the version
+in the [shared Zola installer](../../.github/actions/setup-zola/install.sh)
+for your platform alongside the existing Node/npm development tools.
 No third-party theme, Sass or frontend JavaScript framework is required.
 
-CI and the production docs build each query the [latest official Zola release](https://github.com/getzola/zola/releases/latest).
-The shared setup action requires a stable version, one matching Linux x86-64
-archive and its GitHub SHA-256 digest. It verifies the download before extraction,
-logs the resolved version and digest and checks the executable's version.
-A lookup failure, missing digest or mismatch stops the job. The archive and
-digest share an upstream trust boundary. A later redeployment may resolve
-a newer Zola and produce different HTML. Local scripts use the existing
-`zola` on PATH and never fetch it.
+CI and production documentation use the same installer. It downloads the
+official version-specific Linux x86-64 archive over HTTPS, verifies its
+SHA-256 before extraction, and checks the executable's exact version before
+adding it to PATH. A failed download or mismatch stops the job. For local
+builds, obtain the matching platform archive, verify its published integrity
+metadata, and confirm `zola --version`. Local scripts use `zola` on PATH.
+
+### Controlled Zola upgrades
+
+1. Review the proposed stable release's changelog, license, and impact on the
+   Zola configuration, templates, and generated HTML.
+2. Obtain the Linux x86-64 GNU archive digest from the official release asset
+   metadata. Download the archive directly and independently compute its
+   SHA-256. Record the source and matching digest in the proposed change.
+3. Update the version and digest together in the shared installer. Run the
+   deterministic checks below, compare root and subpath output, and require
+   exact-revision hosted documentation smoke before accepting the upgrade.
+   Record the successful run with the change.
+
+The initial pin matches [the successful production documentation job](https://github.com/KaiKorla/declass-css/actions/runs/50114927197/job/154521429243).
+Its logged version and digest match the official release asset metadata and
+the independently hashed archive.
 
 From the repository root:
 
@@ -276,7 +291,7 @@ ref. Manual and reusable runs have separate concurrency groups.
 | --- | --- |
 | Static jobs on `ubuntu-24.04`, `windows-2025` and `macos-26` | Type checking, Playwright static/source-integrity checks, two deterministic CSS outputs and checksum/size metadata |
 | Cross-platform distribution | Byte equality of both CSS files and metadata from all three OSes, plus checksum verification |
-| Documentation | Digest-verified stable Zola build, local links/assets and same-revision CSS; share that artifact with browser jobs |
+| Documentation | Digest-verified pinned Zola build, local links/assets and same-revision CSS; share that artifact with browser jobs |
 | Linux browser engines | Full functional Chromium, Firefox and WebKit coverage by default, including source/readable/minified parity and documentation smoke cases |
 | Windows/macOS platform cases | Branded Edge on `windows-2025` and managed WebKit on `macos-26`, selecting focused `@platform` regressions |
 | Extended visual gate | Independent strict approved-reference comparisons for all three Linux engines |

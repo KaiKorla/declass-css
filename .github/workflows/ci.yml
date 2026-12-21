@@ -137,7 +137,7 @@ jobs:
           node-version: '24.15.0'
           cache: npm
       - run: npm ci
-      - name: Install verified stable Zola
+      - name: Install verified pinned Zola
         uses: ./.github/actions/setup-zola
       - run: npm run docs:check
       - name: Share checked Zola output with browser validation
