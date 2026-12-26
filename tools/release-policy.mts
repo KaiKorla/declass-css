@@ -3,22 +3,6 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
-// Release and generated-site verification still check downloaded or emitted bytes.
-export function licenseBanner(license: string): string {
-  assert(license.startsWith('MIT License\n') && license.endsWith('\n') && !license.includes('\r'),
-    'LICENSE must retain its canonical LF text');
-  assert(!license.includes('*/'), 'LICENSE must fit in a CSS comment');
-  return `/*!\n${license}*/\n`;
-}
-
-export function assertLicensedCSS(bytes: Uint8Array, license: string): void {
-  const css = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  const banner = licenseBanner(license);
-  assert(css.startsWith(banner), 'Standalone CSS must begin with the complete unchanged LICENSE');
-  assert.equal(css.indexOf(banner, banner.length), -1, 'Standalone CSS must contain only one license banner');
-  assert(css.slice(banner.length).trim().length > 0, 'Licensed CSS must contain stylesheet rules');
-}
-
 export interface ReleaseTag {
   tag: string;
   prerelease: boolean;
@@ -240,15 +224,4 @@ export function assertAssetChecksums(checksumText: string, files: ReadonlyMap<st
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest.toLowerCase(), `${name} checksum does not match`);
   }
   assert(releaseContentNames.every(name => seen.has(name)), 'SHA256SUMS must cover both required stylesheets and LICENSE');
-}
-
-export function assertLicensedRelease(files: ReadonlyMap<string, Uint8Array>, license: string): void {
-  const standalone = files.get('LICENSE');
-  assert(standalone instanceof Uint8Array, 'Release must include LICENSE');
-  assert.deepEqual(Buffer.from(standalone), Buffer.from(license), 'Release LICENSE must match the authorized source exactly');
-  for (const name of ['declass.css', 'declass.min.css']) {
-    const css = files.get(name);
-    assert(css instanceof Uint8Array, `${name} must be present`);
-    assertLicensedCSS(css, license);
-  }
 }

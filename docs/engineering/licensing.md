@@ -11,40 +11,34 @@ only license-text source; no version-specific license or additional holder is ad
 Private development-package metadata declares `MIT`, without defining a release
 version. Git tags remain the release authority.
 
-MIT requires retention of its copyright and permission notices in redistributed
-copies or substantial portions. Each standalone stylesheet therefore carries the
-entire unchanged license, including the warranty disclaimer, rather than relying
-on the downloader also obtaining a separate file. See the
-[MIT terms](https://opensource.org/license/mit).
+**Redistribute either stylesheet with the complete accompanying `LICENSE`.**
+The compact header identifies the project, copyright holder, SPDX license and
+source link. The accompanying file supplies the full copyright and permission
+notices and warranty disclaimer. Keep the matching file from the same build or
+release, including when you minify or otherwise process the CSS downstream.
+See the [MIT terms](https://opensource.org/license/mit).
 
 `npm run build` runs the two pinned Lightning CSS invocations through
-`tools/build-css.sh`. The script uses `printf` and `cat` to prepend a
-`/*! … */` comment from `LICENSE` and copies the exact license bytes to
-`build/LICENSE`. The compiled stylesheet bytes following the banner are
-unchanged. The full banner is added after minification, so notice
-delivery does not depend on a compiler preservation assumption. A real CLI test
-also verifies that pinned Lightning CSS 1.33.0 drops an ordinary license comment
-and preserves this important-comment form through readable and minified output.
-Further downstream processing must retain the notice.
+`tools/build-css.sh`. After compilation the script prepends a fixed `/*! … */`
+header and copies the root file byte for byte to `build/LICENSE`. Maintainers
+review the license terms, attribution and any corresponding header changes
+during PR review. Packaging treats the license as an opaque file.
 
 | Release attachment | Contents |
 | --- | --- |
-| `declass.css` | Full MIT comment, then readable bundled framework CSS; no imports or runtime. |
-| `declass.min.css` | The identical full MIT comment, then minified bundled framework CSS; usable independently. |
+| `declass.css` | Compact header followed by readable standalone CSS. |
+| `declass.min.css` | Identical header followed by minified standalone CSS. |
 | `LICENSE` | Exact canonical MIT text and authorized attribution. |
 | `SHA256SUMS` | SHA-256 records for both CSS files and `LICENSE`. |
 
 Two-build reproducibility covers both stylesheets and `LICENSE`. CI compares
 their bytes and `SHA256SUMS` across the three supported runner OSes.
-Draft creation and published-release
-verification check license delivery and checksums; missing or altered notices fail.
-Human approval of either CSS file's bytes also binds its complete embedded license.
-Existing tag, approval and extended-validation controls remain required.
-Publication requires the tagged candidate's license to match the trusted control
-checkout's authorized `LICENSE`. A future intentional license-text change must
-resolve that equality before publishing an older tag; the pipeline refuses a
-mismatch. Published-release verification separately reads the immutable tag's
-license, so redeployment does not substitute newer working-tree terms.
+Draft preparation compares the standalone attachment with trusted main.
+Published-release verification compares it with the tagged source. Both verify
+the checksum manifest for all three files. The immutable v1.0.0 stylesheets
+retain their original full MIT comments. Production documentation compares a
+rebuild using that tag's packaging tools with the published manifest and stages
+the verified release files unchanged. No header conversion is needed.
 
 Documentation preparation copies both licensed sheets and `LICENSE` into ignored
 `docs/static/assets/`; the built site exposes the license through its footer.
@@ -146,9 +140,9 @@ When available, run `actionlint .github/workflows/ci.yml .github/workflows/relea
 for workflow-aware lint. YAML syntax parsing alone does not validate GitHub Actions
 expressions or establish hosted workflow success.
 
-The static suite checks exact full notice text, rejects partial/altered/repeated
-banners, compares compiler output before and after packaging, and parses/minifies
-both licensed sheets with the actual CLI. Release tests use simulated APIs and
+The static suite checks the compact header followed by the exact compiler
+output, compares the standalone copy byte for byte and minifies both sheets
+with the actual CLI. Release tests use simulated APIs and
 disposable repositories; they do not publish or prove hosted delivery. Browser
 parity and documentation smoke checks require already provisioned matching browsers;
 these tasks do not install browsers on the developer's Mac. Run the same relevant parity

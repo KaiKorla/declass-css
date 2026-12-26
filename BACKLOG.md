@@ -215,14 +215,20 @@ scriptless core navigation and minimal site CSS.
 
 **Status:** T12.1 audit complete. The maintainer approved the T12.2
 [architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
-and authorized T12.3a. The local build slice is implemented for review.
-Local byte comparison, static tests and root/subpath Zola validation passed.
-Exact-revision hosted qualification and maintainer acceptance remain open.
+and authorized T12.3a and the T12.3a.1 packaging correction. The signed T12.3a
+commit passed all four Windows Zola fixture cases. Its Windows license-text
+rejection test failed and blocked cross-platform distribution comparison
+in [hosted CI](https://github.com/KaiKorla/declass-css/actions/runs/51948708021/job/160615486840).
 
 - **T12.3a** replaces the three local build and staging entry points, retains the
   canonical license and SHA-256 manifest, and removes redundant size metadata.
-  Qualify the distribution across Linux, macOS and Windows, including the Zola
-  fixture correction and existing browser parity coverage.
+  Qualify the distribution across Linux, macOS and Windows and retain existing
+  browser parity coverage.
+- **T12.3a.1** implemented for review. New bundles use a compact MIT header.
+  Redistribution requires the complete accompanying `LICENSE`. Maintainers own
+  review of the source terms. Checksums and tagged rebuilds preserve immutable
+  v1.0.0 delivery. Hosted qualification and maintainer acceptance remain open.
+  T12.3b awaits a reviewed successful baseline.
 - Subsequent release and documentation delivery slices target zero `.mts`
   tooling files. Qualify native release verification and provenance, GitHub's
   designated Latest stable selection, protected workflow and artifact transfer

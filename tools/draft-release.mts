@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, lstat, readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { githubAPI } from './github-api.mts';
-import { assertAssetChecksums, assertLicensedRelease, assertReleaseDraft, releaseAssetNames, releaseContentNames } from './release-policy.mts';
+import { assertAssetChecksums, assertReleaseDraft, releaseAssetNames, releaseContentNames } from './release-policy.mts';
 import { assertMaintainer, assertSignedTag, runURL, targetFromEnvironment } from './release-control.mts';
 
 type GitHubRelease = { id: number; name: string; upload_url: string; tag_name: string; target_commitish: string; draft: boolean; prerelease: boolean; assets: unknown[]; body: string };
@@ -31,14 +31,14 @@ export async function createDraft(environment: NodeJS.ProcessEnv = process.env, 
   const content = new Map(releaseContentNames.map(name => [name, bytes.get(name)!]));
   const manifest = bytes.get('SHA256SUMS')!;
   assertAssetChecksums(manifest.toString('utf8'), content);
-  assertLicensedRelease(content, await readFile('LICENSE', 'utf8'));
+  assert.deepEqual(content.get('LICENSE'), await readFile('LICENSE'), 'Release LICENSE must match trusted main');
   const digest = createHash('sha256').update(manifest).digest('hex');
   assert.equal(digest, environment.MANIFEST_SHA256, 'Manifest differs from the cross-platform CI result');
   const notes = [
     `# declass-css ${target.tag}`, '',
     `[Tagged source](https://github.com/${api.repository}/tree/${target.tag}) at commit \`${target.commit}\`.`,
     `[Extended CI](${validationURL}) compared reproducible builds across Linux, macOS and Windows and checked approved visual references.`, '',
-    'Link either standalone stylesheet. Both embed the MIT license. Retain the copyright and permission notice when redistributing.', '',
+    'Link either standalone stylesheet. Include the accompanying complete LICENSE when redistributing either file.', '',
     '| Asset | Bytes | SHA-256 |', '| --- | ---: | --- |',
     ...releaseAssetNames.map(name => {
       const file = bytes.get(name)!;

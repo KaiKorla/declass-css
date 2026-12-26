@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { basename, resolve, relative, sep } from 'node:path';
-import { assertAssetChecksums, assertLicensedCSS, releaseContentNames } from '../tools/release-policy.mts';
+import { assertAssetChecksums, releaseContentNames } from '../tools/release-policy.mts';
 
 async function htmlFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -76,10 +76,7 @@ export async function checkDocumentation(outputDirectory: string, production?: {
     const built = await readFile(`build/${name}`);
     assert.deepEqual(await readFile(resolve(output, 'assets', name)), built, `${name}: docs must use this checkout's build`);
     if (name === 'LICENSE') assert.deepEqual(built, license, 'The site must distribute the canonical LICENSE');
-    else {
-      assert(built.length > 0 && !/@import\b/i.test(built.toString('utf8')), `${name}: incomplete standalone CSS`);
-      assertLicensedCSS(built, license.toString('utf8'));
-    }
+    else assert(built.length > 0 && !/@import\b/i.test(built.toString('utf8')), `${name}: incomplete standalone CSS`);
   }
   console.log(`Validated ${html.size} HTML pages and ${links} internal links/assets under ${base.pathname}; both CSS files and LICENSE match the current build.`);
 }

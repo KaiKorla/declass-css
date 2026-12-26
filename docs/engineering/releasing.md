@@ -81,11 +81,11 @@ approves/commits baselines, and candidate capture cannot erase a prior failed co
    and license must match the trusted main checkout. The push and rerun actors must be
    human repository admins or maintainers. The workflow never creates or moves tags.
 3. Review the [extended CI evidence](#required-automated-acceptance). Each OS
-   builds twice. CI compares the three distributions, sizes and checksum manifests
+   builds twice. CI compares the three distributions and checksum manifests
    byte for byte and checks every hash. The aggregate returns the commit,
    workflow attempt URL and SHA-256 of the verified manifest. The draft job takes
    the Ubuntu distribution from that attempt, checks all three values, verifies
-   both embedded MIT notices and compares the license with trusted main.
+   the asset checksums and compares the standalone `LICENSE` with trusted main.
 4. Only the draft job has `contents: write`. It runs the pinned main controls
    without installing dependencies or executing the downloaded artifact. It
    refuses existing drafts and releases for the tag. After rechecking the tag it
@@ -128,7 +128,7 @@ silently introduced by an agent. Full protocols live in the linked sections.
 | [Assistive technology](accessibility-qualification.md#assistive-technology) | Actual VoiceOver/Safari and NVDA/Firefox plus Chromium/Edge sessions; speech, reading order, states/errors, overlays and international content. |
 | [Media and international content](accessibility-qualification.md#media-layout-and-international-content) | Native playback/controls, iframe focus, alternatives, RTL/shaping/ruby/font and dictionary behavior in target environments. |
 | [Native print](print-qualification.md#native-print-pagination) | A4/Letter previews and saved output, all content/end markers, headings, table rows/headers, native states, code/media/RTL and page geometry. |
-| License and redistribution | MIT is authorized. Review the full embedded license in both CSS files and the checksum-covered LICENSE attachment/site copy. Confirm contribution and fixture rights and applicable notices using the [licensing inventory](licensing.md). |
+| License and redistribution | Review the compact CSS headers, complete checksum-covered `LICENSE` attachment and site copy. Confirm the notes require redistribution with the complete `LICENSE`. Review contribution and fixture rights using the [licensing inventory](licensing.md). |
 
 Managed WebKit is not native Safari UI. DOM snapshots do not establish real speech;
 print-media styles/PDF signatures do not establish pagination; viewport/DPR changes
@@ -211,7 +211,7 @@ any that point to private records before making them public.
   release tag under the [versioning policy](#versioning-and-eventual-artifacts).
   Bind it to the reviewed commit on protected `main`. Keep the tooling package private.
 - [ ] Review the four attachments, source archive, and release notes. Verify the
-  canonical MIT notice in both bundles and the neighboring and documentation
+  compact MIT header in both new bundles and the complete distribution and documentation
   copies of `LICENSE`. Match their bytes to `SHA256SUMS` and retain the generated
   tag, commit and workflow-attempt provenance with the notes.
 - [ ] Obtain explicit human authorization for publication and documentation
@@ -245,7 +245,8 @@ and omits global chrome and semantic navigation.
 [Architecture](architecture.md) · [Print behavior](../content/print.md)
 
 Load either standalone stylesheet or the complete nine-file modular tree with
-its MIT `LICENSE`. Browser support for native interactions and pagination
+its MIT `LICENSE`. Include the complete accompanying `LICENSE` when redistributing
+either stylesheet or the source tree. Browser support for native interactions and pagination
 varies. Consult the [compatibility guide](../content/compatibility.md) for documented limits.
 
 ## Documentation delivery and redeployment

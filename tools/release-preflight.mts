@@ -15,7 +15,7 @@ export async function releasePreflight(environment = process.env, fetcher: typeo
   const control = git(['rev-parse', 'HEAD'], cwd);
   assert.equal(control, git(['rev-parse', 'refs/remotes/origin/main'], cwd), 'Require trusted main controls');
   git(['diff', '--exit-code', '--quiet', target.commit, control, '--', '.github/workflows/', 'tools/validation-gates.sh', 'LICENSE'], cwd);
-  assert(git(['show', `${target.commit}:LICENSE`], cwd), 'The release must include LICENSE');
+  git(['cat-file', '-e', `${target.commit}:LICENSE`], cwd);
   const api = githubAPI(environment, fetcher);
   await assertMaintainer(api, environment);
   await assertSignedTag(api, target);

@@ -2,18 +2,10 @@
 set -eu
 export LC_ALL=C
 
-if [ "$(head -n 1 LICENSE)" != 'MIT License' ] ||
-   [ "$(tail -c 1 LICENSE | wc -l)" -ne 1 ] ||
-   grep -Fq "$(printf '\r')" LICENSE || grep -Fq '*/' LICENSE; then
-    echo 'LICENSE must be canonical LF text that fits in a CSS comment.' >&2
-    exit 1
-fi
-
 mkdir -p build
 work=$(mktemp -d build/.distribution.XXXXXX)
 trap 'rm -rf "$work"' 0
 trap 'exit 1' HUP INT TERM
-banner=$(printf '/*!\n' && cat LICENSE && printf '*/\n')
 targets='chrome 123, firefox 121, safari 17.5'
 
 compile() {
@@ -21,15 +13,19 @@ compile() {
     shift
     raw=$output.raw
     lightningcss --bundle --targets "$targets" "$@" src/semantic.css -o "$raw"
-    css=$(cat "$raw")
-    case "$css" in
-        *"$banner"*) echo "$output already contains the license banner." >&2; exit 1 ;;
-    esac
     if ! grep -q '[^[:space:]]' "$raw" || grep -Eiq '@import([^[:alnum:]_]|$)' "$raw"; then
         echo "$output must be a nonempty standalone bundle." >&2
         exit 1
     fi
-    { printf '%s\n' "$banner" && cat "$raw"; } > "$output"
+    cat > "$output" <<'EOF'
+/*!
+ * declass-css
+ * Copyright (c) 2026 Kai Korla
+ * SPDX-License-Identifier: MIT
+ * License: https://github.com/KaiKorla/declass-css/blob/main/LICENSE
+ */
+EOF
+    cat "$raw" >> "$output"
 }
 
 build_distribution() {

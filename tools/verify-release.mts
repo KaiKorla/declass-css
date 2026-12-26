@@ -6,7 +6,7 @@ import { basename, resolve } from 'node:path';
 import { githubAPI } from './github-api.mts';
 import { assertMaintainer, assertSignedTag } from './release-control.mts';
 import {
-  git, gitOutput, assertAssetChecksums, assertLicensedRelease, assertPublishedRelease, releaseContentNames,
+  git, gitOutput, assertAssetChecksums, assertPublishedRelease, releaseContentNames,
   resolveReleaseTag, selectHighestStableRelease, type ReleaseAssetName, type ReleaseTarget,
 } from './release-policy.mts';
 
@@ -141,7 +141,7 @@ async function verifyRelease(
   assertAssetChecksums(checksums, files);
   assert.equal(createHash('sha256').update(manifest).digest('hex'), provenance.manifest, 'Published manifest differs from extended CI');
   const taggedLicense = gitOutput(['show', `${target.commit}:LICENSE`], cwd);
-  assertLicensedRelease(files, taggedLicense);
+  assert.deepEqual(Buffer.from(files.get('LICENSE')!), Buffer.from(taggedLicense), 'Release LICENSE must match the tagged source');
   return {
     ...target, releaseId: String(release.id), provenance,
     files, manifest, checksums, checksumsBase64: Buffer.from(checksums).toString('base64'),

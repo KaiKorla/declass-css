@@ -5,8 +5,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  assertAssetChecksums, assertLicensedRelease, assertPublishedRelease, assertReleaseDraft,
-  licenseBanner, parseReleaseTag, resolveReleaseTag, selectHighestStableRelease, type ReleaseTarget,
+  assertAssetChecksums, assertPublishedRelease, assertReleaseDraft,
+  parseReleaseTag, resolveReleaseTag, selectHighestStableRelease, type ReleaseTarget,
 } from '../../tools/release-policy.mts';
 import { releasePreflight } from '../../tools/release-preflight.mts';
 import { comparePublishedBuild, verifyLatestStableRelease, verifyPublishedRelease } from '../../tools/verify-release.mts';
@@ -212,8 +212,9 @@ test('required assets must be uniquely named, fully uploaded, nonempty and indep
 });
 
 const cssFiles = () => new Map<string, Uint8Array>([
-  ['declass.css', Buffer.from(`${licenseBanner(license)}@layer base { body { color: black; } }\n`)],
-  ['declass.min.css', Buffer.from(`${licenseBanner(license)}@layer base{body{color:#000}}`)],
+  // The immutable v1.0.0 fixture predates compact headers.
+  ['declass.css', Buffer.from(`/*!\n${license}*/\n@layer base { body { color: black; } }\n`)],
+  ['declass.min.css', Buffer.from(`/*!\n${license}*/\n@layer base{body{color:#000}}`)],
   ['LICENSE', Buffer.from(license)],
 ]);
 const manifest = (files: ReadonlyMap<string, Uint8Array>) => [...files]
@@ -252,18 +253,6 @@ test('matching checksums cannot authorize empty, importing or invalid-UTF8 style
     const files = cssFiles();
     files.set('declass.min.css', bytes);
     expect(() => assertAssetChecksums(manifest(files), files)).toThrow();
-  }
-});
-
-test('release license validation rejects missing, changed and incomplete standalone notices', () => {
-  expect(() => assertLicensedRelease(cssFiles(), license)).not.toThrow();
-  for (const name of ['LICENSE', 'declass.css', 'declass.min.css']) {
-    const missing = cssFiles();
-    missing.delete(name);
-    expect(() => assertLicensedRelease(missing, license)).toThrow();
-    const altered = cssFiles();
-    altered.set(name, Buffer.from(name === 'LICENSE' ? license.replace('Kai Korla', 'Changed attribution') : '/*! MIT */\nbody{}'));
-    expect(() => assertLicensedRelease(altered, license)).toThrow();
   }
 });
 
@@ -600,25 +589,20 @@ test('documentation rejects asset tampering and API failures without a successfu
   await expect(verifyPublishedRelease(fixture.environment, failedAPI, gitRepo.cwd)).rejects.toThrow(/HTTP 503/);
 });
 
-test('documentation validates license delivery against the tagged source even with matching published checksums', async ({ gitRepo }) => {
+test('documentation accepts historical v1.0.0 CSS and binds the standalone LICENSE to the tag', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);
   // Trusted controls may be newer than the tag; only the tag's license is authoritative here.
   writeFileSync(join(gitRepo.cwd, 'LICENSE'), 'Unreleased working-tree license\n');
   await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).resolves.toMatchObject({ releaseId: '42' });
-  for (const [name, id] of [['LICENSE', 104], ['declass.css', 101], ['declass.min.css', 102]] as const) {
-    const original = fixture.files.get(name)!;
-    const changed = Buffer.from(name === 'LICENSE' ? license.replace('Kai Korla', 'Changed attribution') : '/*! MIT */\nbody{}');
-    fixture.files.set(name, changed);
-    fixture.bodies.set(id, changed);
-    fixture.bodies.set(103, Buffer.from(manifest(fixture.files)));
-    for (const asset of fixture.metadata.assets) asset.size = fixture.bodies.get(asset.id)!.length;
-    const digest = createHash('sha256').update(fixture.bodies.get(103)!).digest('hex');
-    fixture.metadata.body = `<!-- declass-css-release ${JSON.stringify({ ...fixture.proof, manifest: digest })} -->`;
-    fixture.jobState.jobs[1]!.name = `Draft ${fixture.proof.tagObject} / ${digest}`;
-    await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/LICENSE|license/i);
-    fixture.files.set(name, original);
-    fixture.bodies.set(id, original);
-  }
+  const changed = Buffer.from('Substituted attachment');
+  fixture.files.set('LICENSE', changed);
+  fixture.bodies.set(104, changed);
+  fixture.bodies.set(103, Buffer.from(manifest(fixture.files)));
+  for (const asset of fixture.metadata.assets) asset.size = fixture.bodies.get(asset.id)!.length;
+  const digest = createHash('sha256').update(fixture.bodies.get(103)!).digest('hex');
+  fixture.metadata.body = `<!-- declass-css-release ${JSON.stringify({ ...fixture.proof, manifest: digest })} -->`;
+  fixture.jobState.jobs[1]!.name = `Draft ${fixture.proof.tagObject} / ${digest}`;
+  await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/LICENSE must match/);
 });
 
 test('documentation rebuilds must match the published checksums and canonical manifest transport', async ({ gitRepo }) => {

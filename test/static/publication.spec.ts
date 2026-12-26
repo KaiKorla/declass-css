@@ -4,7 +4,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDraft } from '../../tools/draft-release.mts';
-import { licenseBanner } from '../../tools/release-policy.mts';
 import { repository } from '../helpers/shell.js';
 
 const tag = 'v1.2.3';
@@ -31,8 +30,8 @@ const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest(
 function candidate() {
   const directory = mkdtempSync(join(tmpdir(), 'declass publication fixture-'));
   const css = new Map([
-    ['declass.css', Buffer.from(`${licenseBanner(license)}@layer base { body { color: black; } }\n`)],
-    ['declass.min.css', Buffer.from(`${licenseBanner(license)}@layer base{body{color:#000}}`)],
+    ['declass.css', Buffer.from('@layer base { body { color: black; } }\n')],
+    ['declass.min.css', Buffer.from('@layer base{body{color:#000}}')],
     ['LICENSE', Buffer.from(license)],
   ]);
   for (const [name, bytes] of css) writeFileSync(join(directory, name), bytes);
@@ -167,6 +166,7 @@ test('all four uploads are verified before adding notes and provenance without p
   expect(JSON.parse(markers[0]![1]!)).toEqual({ tag, commit, tagObject, runId: 123, runAttempt: 2, releaseId: 42, manifest: environment.MANIFEST_SHA256 });
   expect(draftUpdates(calls)).toHaveLength(1);
   expect(publication.state.postedBody).toContain(environment.CI_VALIDATION_URL);
+  expect(publication.state.postedBody).toContain('Include the accompanying complete LICENSE');
   for (const name of names) expect(publication.state.postedBody).toContain(`| ${name} |`);
   for (const call of calls.filter(call => call.method !== 'GET' && call.url.origin === 'https://api.github.com')) {
     expect(call.body).toMatchObject({ draft: true });
@@ -263,16 +263,15 @@ test('a missing LICENSE attachment fails before any publication write', async ({
   assertNoWrites(publication.calls);
 });
 
-for (const name of ['LICENSE', 'declass.css', 'declass.min.css']) {
-  test(`a rehashed candidate with changed ${name} license delivery fails before any publication write`, async ({ publication }) => {
-    writeFileSync(join(publication.directory, name), name === 'LICENSE' ? license.replace('Kai Korla', 'Changed attribution') : '/*! MIT */\nbody{}');
-    const files = new Map(names.filter(file => file !== 'SHA256SUMS').map(file => [file, readFileSync(join(publication.directory, file))]));
-    writeFileSync(join(publication.directory, 'SHA256SUMS'), [...files].map(([file, bytes]) => `${sha256(bytes)}  ${file}\n`).join(''));
-    publication.environment.MANIFEST_SHA256 = sha256(readFileSync(join(publication.directory, 'SHA256SUMS')));
-    await expect(createDraft(publication.environment, publication.fetcher)).rejects.toThrow();
-    assertNoWrites(publication.calls);
-  });
-}
+test('a rehashed candidate cannot substitute a different LICENSE before drafting', async ({ publication }) => {
+  writeFileSync(join(publication.directory, 'LICENSE'), 'Substituted attachment');
+  const files = names.filter(file => file !== 'SHA256SUMS');
+  const manifest = files.map(file => `${sha256(readFileSync(join(publication.directory, file)))}  ${file}\n`).join('');
+  writeFileSync(join(publication.directory, 'SHA256SUMS'), manifest);
+  publication.environment.MANIFEST_SHA256 = sha256(Buffer.from(manifest));
+  await expect(createDraft(publication.environment, publication.fetcher)).rejects.toThrow(/LICENSE must match/);
+  assertNoWrites(publication.calls);
+});
 
 for (const mutation of [
   { id: 43 }, { tag_name: 'v2.0.0' }, { tag_name: placeholderTag }, { target_commitish: 'c'.repeat(40) },

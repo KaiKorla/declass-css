@@ -4,11 +4,16 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { repository, test } from '../helpers/shell.js';
-import { assertLicensedCSS } from '../../tools/release-policy.mts';
 
 const files = ['declass.css', 'declass.min.css', 'LICENSE'];
-const license = readFileSync(join(repository, 'LICENSE'), 'utf8');
-const banner = `/*!\n${license}*/\n`;
+const license = readFileSync(join(repository, 'LICENSE'));
+const header = `/*!
+ * declass-css
+ * Copyright (c) 2026 Kai Korla
+ * SPDX-License-Identifier: MIT
+ * License: https://github.com/KaiKorla/declass-css/blob/main/LICENSE
+ */
+`;
 const compiler = join(repository, 'node_modules/lightningcss-cli', process.platform === 'win32' ? 'lightningcss.exe' : 'lightningcss');
 
 function compile(path: string, minify: boolean) {
@@ -22,9 +27,9 @@ function compile(path: string, minify: boolean) {
 
 // Exercise the real npm interface in disposable checkouts, including paths with
 // spaces. Use the installed CLI; fixtures need no second dependency installation.
-function build(checkout: string, command = 'build', licenseText = license) {
+function build(checkout: string, command = 'build') {
   cpSync(join(repository, 'package.json'), join(checkout, 'package.json'));
-  writeFileSync(join(checkout, 'LICENSE'), licenseText);
+  cpSync(join(repository, 'LICENSE'), join(checkout, 'LICENSE'));
   mkdirSync(join(checkout, 'tools'), { recursive: true });
   cpSync(join(repository, 'tools/build-css.sh'), join(checkout, 'tools/build-css.sh'));
   if (!process.env.npm_execpath) throw new Error('Run tests through npm or npx');
@@ -50,50 +55,21 @@ test('the CLI builds nonempty self-contained readable and minified stylesheets',
     expect(bytes.toString()).not.toMatch(/@import\b/i);
     expect(bytes.toString()).not.toContain('--sf-');
     expect(bytes.toString()).not.toContain(checkout);
-    expect(() => assertLicensedCSS(bytes, license)).not.toThrow();
     // Keep modern native features instead of producing a legacy fallback build.
     for (const feature of ['@layer', 'light-dark(', 'oklch(', ':where(', ':has(', '@media print']) {
       expect(bytes.toString()).toContain(feature);
     }
   }
-  expect(readFileSync(join(checkout, 'build/LICENSE'), 'utf8')).toBe(license);
+  expect(readFileSync(join(checkout, 'build/LICENSE'))).toEqual(license);
 });
 
-test('license packaging leaves compiler output unchanged and both variants parse and minify equivalently', ({ checkout }) => {
+test('both bundles have the compact header followed by exact compiler output and minify equivalently', ({ checkout }) => {
   expect(build(checkout).status).toBe(0);
   for (const [index, file] of files.slice(0, 2).entries()) {
-    const css = readFileSync(join(checkout, 'build', file!), 'utf8');
-    expect(css.slice(banner.length)).toBe(compile(join(checkout, 'src/semantic.css'), index === 1));
+    const css = readFileSync(join(checkout, 'build', file!));
+    expect(css).toEqual(Buffer.from(header + compile(join(checkout, 'src/semantic.css'), index === 1)));
     const reminified = compile(join(checkout, 'build', file!), true);
-    expect(() => assertLicensedCSS(Buffer.from(reminified), license)).not.toThrow();
     expect(reminified).toBe(compile(join(checkout, 'build/declass.min.css'), true));
-  }
-});
-
-test('the pinned compiler preserves important license comments while dropping ordinary comments', ({ checkout }) => {
-  const path = join(checkout, 'notice.css');
-  for (const important of [false, true]) {
-    writeFileSync(path, `/*${important ? '!' : ''}\n${license}*/\nbody { color: red; }\n`);
-    for (const minify of [false, true]) {
-      const css = compile(path, minify);
-      expect(css.includes(license)).toBe(important);
-      if (important) expect(() => assertLicensedCSS(Buffer.from(css), license)).not.toThrow();
-    }
-  }
-});
-
-test('notice validation rejects missing, partial, altered and repeated license text', () => {
-  for (const css of [
-    'body{}', '/*! MIT */\nbody{}', `${banner.replace('Kai Korla', 'Altered')}body{}`, `${banner}${banner}body{}`,
-  ]) expect(() => assertLicensedCSS(Buffer.from(css), license)).toThrow();
-});
-
-test('build rejects license text that cannot produce the canonical CSS notice', ({ checkout }) => {
-  for (const invalid of [license.replaceAll('\n', '\r\n'), license.trimEnd(), `${license}*/\n`]) {
-    const result = build(checkout, 'build', invalid);
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('LICENSE must be canonical LF text');
-    expect(existsSync(join(checkout, 'build'))).toBe(false);
   }
 });
 

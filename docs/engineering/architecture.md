@@ -178,9 +178,9 @@ directly usable alternative. Build outputs are ignored, regenerated from source 
 never committed. Consumers can copy a standalone stylesheet without installing the
 maintainer toolchain.
 
-Each standalone sheet embeds the complete canonical MIT License as an important
-comment. A notice-only packaging step follows the compiler and copies `LICENSE`
-alongside the sheets; it does not transform CSS. The
+Packaging prepends a compact copyright, SPDX MIT and license-link comment to
+each compiler output and copies `LICENSE` alongside the sheets. Redistribute
+either sheet with the complete accompanying `LICENSE`. The
 [licensing guide](licensing.md) defines notice delivery and asset rights.
 
 The CLI target list is Chrome 123, Firefox 121 and Safari 17.5, recorded directly in
@@ -332,8 +332,9 @@ See [path filter behavior](https://docs.github.com/en/actions/reference/workflow
    workflow run and attempt, tag object, commit, release ID, required extended
    aggregate and native jobs, and draft job's manifest SHA-256. Download the
    four exact attachments by ID. Verify sizes, manifest digest, checksums and
-   exact tagged LICENSE, including the complete embedded notice in both CSS
-   files. Release notes and event data are claims until corroborated.
+   exact tagged LICENSE. The manifest binds both stylesheets byte for byte,
+   including the header used by that tag. Release notes and event data are
+   claims until corroborated.
 4. In a separate exact-tag checkout, install locked build tooling and run the
    independent reproducible build comparison. Require both standalone bundles
    and LICENSE to match the verified manifest. The comparison checkout and its

@@ -27,9 +27,10 @@ is separate because Playwright's TypeScript transpilation does not establish it.
 `build/declass.css` and minified `build/declass.min.css`. Generated files are ignored;
 do not stage them or maintain a checked-in distribution. Rebuild before serving or
 testing standalone output. Never substitute an artifact from a different revision.
-Both sheets embed the complete root MIT License after compilation. `build/LICENSE`
-is an exact copy. Reproducibility and checksums cover all three files.
-The static suite exercises actual compiler comment preservation and notice validation.
+Packaging adds the compact MIT header after compilation and copies the full
+root `LICENSE` unchanged to `build/LICENSE`. Include that file when redistributing
+either sheet. Static tests compare each packaged sheet with the exact header
+followed by the corresponding raw compiler bytes.
 
 Build and documentation staging use `sh` and ordinary Unix file utilities.
 The independent integrity gate also uses AWK. On Windows, run the npm commands
@@ -258,7 +259,7 @@ distribution parser. See [the architecture](architecture.md#standalone-distribut
 
 `npm run build:check` runs the same build and packaging commands in two clean
 temporary directories. It checks for nonempty standalone CSS and prepends
-the exact license notice. It uses `cmp` for both sheets and the copied
+the compact header. It uses `cmp` for both sheets and the copied
 `LICENSE`, then emits `build/SHA256SUMS` with `sha256sum` or `shasum -a 256`.
 The manifest uses fixed filenames and order across platforms. The tested
 distribution is promoted to `build/` after the comparison succeeds.

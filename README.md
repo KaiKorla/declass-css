@@ -20,7 +20,9 @@ for architecture, security, licensing, code acceptance and releases.
 
 ## Use it
 
-Copy `declass.css` or `declass.min.css` from a reviewed build beside your HTML and link it:
+Copy `declass.css` or `declass.min.css` from a reviewed build beside your HTML and
+link it. Include the accompanying complete [LICENSE](LICENSE) when redistributing
+either stylesheet.
 
 ```html
 <!doctype html>
@@ -115,8 +117,9 @@ an independent source-integrity check. Consumers use CSS alone. Start with the
 Licensed under the [MIT License](LICENSE), authorized by the maintainer with
 copyright attribution to Kai Korla for 2026. Retain the copyright and permission
 notice when redistributing copies or substantial portions of the software.
-Both standalone CSS builds embed the complete unchanged license. Release attachments
-also include `LICENSE`; the documentation site provides a local copy.
+New builds identify MIT in a compact CSS header. Redistribute either stylesheet
+with its matching complete `LICENSE` from the build or release. The documentation
+site provides a local copy.
 The [licensing and asset inventory](docs/engineering/licensing.md) records
 dependency boundaries, newly created synthetic media, retained-source review and
 historical asset/report caveats. Human contribution review and publication authorization
