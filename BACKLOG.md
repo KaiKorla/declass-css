@@ -172,8 +172,9 @@ Existing CSS release gates and manual qualification remain in force.
 implemented for review. The maintainer approved the T13.5 documentation
 design and selected Semantic Fusion as the visual identity. The final branding
 and visual refinements await maintainer acceptance and browser checks.
-T13 precedes T11 and T12. Remaining T10 qualification, production settings
-discrepancies and Pages retirement stay open.
+T13 remains a prerequisite for T11. The maintainer separately authorized the T12
+audit, architecture baseline and local build slice. Remaining T10 qualification,
+production settings discrepancies and Pages retirement stay open.
 
 **Goal:** Give readers a clear path from choosing a stylesheet to building,
 customizing and checking a semantic document. Keep public API and release guidance
@@ -188,7 +189,7 @@ scriptless core navigation and minimal site CSS.
 | T13.3 | Consumer guides, API and releases | Implemented for review. Public guides describe v1.0.0 behavior, distinguish tested capabilities from native gaps, and direct release downloads and checksums to GitHub Releases. Existing routes and useful fragments are retained. |
 | T13.4 | Examples | Accepted. Four standalone examples share their source with the copyable listings. Root and subpath builds, links and source consistency pass locally. Native browser interaction and print review remain open. |
 | T13.5 | Navigation, usability and visual design | Open. The maintainer visually accepted the Semantic Fusion branding and documentation design. Published document titles use a shared convention and standalone examples have a separate utility bar with an exact stylesheet allowlist entry. Final hosted browser smoke and maintainer acceptance are pending. [Earlier WebKit keyboard evidence](docs/engineering/browser-qualification.md#theme-explorer-radio-group-boundary). |
-| T13.6 | Readiness review | Maintainer-authorized provisioning correction implemented: CI and production share a version and digest pin for Zola. Exact-revision hosted qualification remains open. Review generated root/subpath outputs, link and smoke results, native/manual observations and remaining issues. Maintainer acceptance ends T13. Production delivery and repository visibility remain separate decisions. |
+| T13.6 | Readiness review | CI and production share a version and digest pin for Zola. The provisioning fixture uses a relative archive path to avoid GNU tar's Windows drive-colon interpretation. Exact-revision hosted Windows and documentation qualification remain open. Review generated root/subpath outputs, link and smoke results, native/manual observations and remaining issues. Maintainer acceptance ends T13. Production delivery and repository visibility remain separate decisions. |
 
 ## After T13 — technical milestones
 
@@ -210,22 +211,24 @@ scriptless core navigation and minimal site CSS.
   and security controls. Validate representative repository-only, docs-only,
   framework, tooling and mixed changes before acceptance.
 
-### T12 — Tooling and complexity audit
+### T12 — Native Tooling First
 
-**Status:** Deferred until T13 is maintainer-accepted and applicable T10 prerequisites are met. Review the inventory and proposed changes
-before implementing simplifications.
+**Status:** T12.1 audit complete. The maintainer approved the T12.2
+[architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
+and authorized T12.3a. The local build slice is implemented for review.
+Local byte comparison, static tests and root/subpath Zola validation passed.
+Exact-revision hosted qualification and maintainer acceptance remain open.
 
-- Inventory custom scripts, especially `tools/*.mts`. Record each script's
-  purpose, callers, dependencies, security relevance and reason for keeping it.
-- Compare native GitHub Actions, GitHub CLI and standard tooling. Identify
-  redundant, obsolete and unnecessarily complex code and propose replacements
-  with trade-offs and a migration sequence.
-- Evaluate native GitHub release attestation verification and investigate the
-  long-term availability of native runs, attempts, artifacts and other release
-  provenance evidence. Identify which guarantees existing helpers provide and
-  what evidence an alternative would need to retain.
-- Preserve release security, local usability and testability. Submit proposed
-  simplifications for maintainer review before changing tools or policies.
+- **T12.3a** replaces the three local build and staging entry points, retains the
+  canonical license and SHA-256 manifest, and removes redundant size metadata.
+  Qualify the distribution across Linux, macOS and Windows, including the Zola
+  fixture correction and existing browser parity coverage.
+- Subsequent release and documentation delivery slices target zero `.mts`
+  tooling files. Qualify native release verification and provenance, GitHub's
+  designated Latest stable selection, protected workflow and artifact transfer
+  controls, and the reduced live checks before retiring the legacy paths.
+  Current release and production deployment behavior applies until those
+  migrations land. Review fixture maintenance separately.
 
 ## Later milestones
 

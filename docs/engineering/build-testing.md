@@ -28,12 +28,13 @@ is separate because Playwright's TypeScript transpilation does not establish it.
 do not stage them or maintain a checked-in distribution. Rebuild before serving or
 testing standalone output. Never substitute an artifact from a different revision.
 Both sheets embed the complete root MIT License after compilation. `build/LICENSE`
-is an exact copy; reproducibility, size records and checksums cover all three files.
+is an exact copy. Reproducibility and checksums cover all three files.
 The static suite exercises actual compiler comment preservation and notice validation.
 
-The independent native integrity gate requires `sh`, AWK and ordinary Unix file
-utilities. On Windows, use Git Bash and select its native
-shell for Node subprocesses when needed:
+Build and documentation staging use `sh` and ordinary Unix file utilities.
+The independent integrity gate also uses AWK. On Windows, run the npm commands
+from Git Bash so its shell and utilities are on PATH. Select its native shell
+for Node subprocesses when needed:
 
 ```sh
 export DECLASS_SH="$(cygpath -m /usr/bin/sh.exe)"
@@ -255,12 +256,12 @@ source entry and ordered module imports.
 Lightning CSS owns parsing, bundling and minification; there is no parallel custom
 distribution parser. See [the architecture](architecture.md#standalone-distribution).
 
-`npm run build:check` builds both sheets, checks that they are nonempty, contain
-no imports and carry the complete license, and verifies the exact `LICENSE` copy.
-It then repeats the build and requires byte-identical results for all three files. It prints
-raw sizes and SHA-256 hashes and writes ignored `build/SHA256SUMS` and
-`build/sizes.json`; each JSON record contains `file`, `bytes` and `sha256`. These
-records describe the exact generated files, not an independently maintained version.
+`npm run build:check` runs the same build and packaging commands in two clean
+temporary directories. It checks for nonempty standalone CSS and prepends
+the exact license notice. It uses `cmp` for both sheets and the copied
+`LICENSE`, then emits `build/SHA256SUMS` with `sha256sum` or `shasum -a 256`.
+The manifest uses fixed filenames and order across platforms. The tested
+distribution is promoted to `build/` after the comparison succeeds.
 
 Require deterministic output for the same locked compiler/source inputs. A compiled
 sheet may serialize CSS differently; compare computed tokens, themes, geometry,
@@ -275,9 +276,8 @@ bundles intentionally differ from the 53-token body Grid and are not parity base
 for this change. Preserve retained artifacts and historical evidence unchanged.
 
 Record raw or compressed byte measurements with the exact revision and tool version
-when needed; they do not establish runtime performance. Size records are part of
-build verification; no separate size-reporting command or checked-in gzip/Brotli
-sidecar is maintained.
+when needed. Use `wc -c` for raw byte counts and the build manifest for
+integrity verification.
 
 ## CI profiles and evidence
 

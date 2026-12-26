@@ -7,9 +7,9 @@
     "node": ">=24 <27"
   },
   "scripts": {
-    "build": "lightningcss --bundle --targets \"chrome 123, firefox 121, safari 17.5\" src/semantic.css -o build/declass.css && lightningcss --bundle --minify --targets \"chrome 123, firefox 121, safari 17.5\" src/semantic.css -o build/declass.min.css && node tools/license-css.mts",
-    "build:check": "npm run build && node tools/check-build.mts",
-    "docs:prepare": "npm run build && node docs/prepare.mts",
+    "build": "sh tools/build-css.sh",
+    "build:check": "sh tools/build-css.sh --check",
+    "docs:prepare": "npm run build && sh -c \"mkdir -p docs/static/assets && cp build/declass.css build/declass.min.css build/LICENSE docs/static/assets/\"",
     "docs:serve": "npm run docs:prepare && zola --root docs serve --base-url http://127.0.0.1/declass-css/",
     "docs:build": "npm run docs:prepare && zola --root docs build",
     "docs:build:production": "node docs/production.mts",

@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDraft } from '../../tools/draft-release.mts';
-import { licenseBanner } from '../../tools/license-css.mts';
+import { licenseBanner } from '../../tools/release-policy.mts';
 import { repository } from '../helpers/shell.js';
 
 const tag = 'v1.2.3';

@@ -96,7 +96,7 @@ jobs:
       - name: Public token contract
         run: |
           sh test/check-css.sh
-      - name: Reproducible readable and minified CSS, SHA-256 and sizes
+      - name: Reproducible readable and minified CSS and SHA-256
         run: npm run build:check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -106,7 +106,6 @@ jobs:
             build/declass.min.css
             build/LICENSE
             build/SHA256SUMS
-            build/sizes.json
           if-no-files-found: error
           retention-days: 7
       - name: Static test evidence
@@ -178,7 +177,7 @@ jobs:
       - id: compare
         name: Require both stylesheets, LICENSE, metadata and identical bytes on all three OSes
         run: |
-          for file in declass.css declass.min.css LICENSE SHA256SUMS sizes.json; do
+          for file in declass.css declass.min.css LICENSE SHA256SUMS; do
             cmp "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/$file" "distributions/distribution-$GITHUB_RUN_ATTEMPT-windows-2025/$file"
             cmp "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/$file" "distributions/distribution-$GITHUB_RUN_ATTEMPT-macos-26/$file"
           done

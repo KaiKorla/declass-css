@@ -64,7 +64,7 @@ test('production pushes classify the complete Git diff and only admit website in
   await expect(check(css)).resolves.toBe(false);
   await expect(check(after)).resolves.toBe(true);
   await expect(check(after, true)).rejects.toThrow(/fast-forward/);
-  expect(hasWebsiteInputs(['docs/static/assets/unreleased.css', 'docs/prepare.mts', 'src/semantic.css', workflow])).toBe(false);
+  expect(hasWebsiteInputs(['docs/static/assets/unreleased.css', 'tools/build-css.sh', 'src/semantic.css', workflow])).toBe(false);
   expect(hasWebsiteInputs(['docs/templates/page.html'])).toBe(true);
   expect(() => assertCurrentDocumentation(before, css, cwd)).not.toThrow();
   expect(() => assertCurrentDocumentation(css, after, cwd)).toThrow(/controls changed/);

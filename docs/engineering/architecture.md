@@ -199,8 +199,9 @@ audit freezes the 53-token defaults and dependency contract. Modern browser requ
 the build does not establish support for older engines.
 
 Builds must be reproducible from locked dependencies and source. `npm run build:check`
-compares both outputs and `LICENSE` across two builds and writes ignored checksums/raw-byte records
-alongside them. CI also compares both files across supported platforms. Generated
+uses two fresh build directories, compares both stylesheets and `LICENSE` with
+`cmp`, and writes the ignored `build/SHA256SUMS` manifest. CI compares the three
+files and the manifest across Linux, macOS and Windows. Generated
 sheets must not embed timestamps, machine paths or an independently maintained
 release version.
 Only human-authorized Git tags identify release versions; the private npm package
@@ -216,14 +217,39 @@ size-reporting tool. The local test server serves uncompressed files.
 For developer commands see [build and testing guide](build-testing.md); for supported modern CSS
 and native-browser limits see [browser compatibility](../content/compatibility.md).
 
+## T12 Native Tooling First
+
+The maintainer approved a target of zero `.mts` tooling files. Prefer GitHub
+controls, GitHub Actions, Git, GitHub CLI, standard shell utilities and tools
+that already own the underlying task. Measure simplification across scripts
+and workflow YAML. Keep TypeScript for Playwright tests and test infrastructure
+where it expresses necessary assertions and behavior.
+
+T12.3a covers local build, notice packaging, reproducibility and local
+documentation asset staging. The release and production deployment workflows
+still follow the [current runbook](releasing.md). The following decisions govern
+the subsequent migration slices.
+
+| Approved target | Intentionally retired guarantee |
+| --- | --- |
+| Select GitHub's designated Latest stable release and verify its identity and artifacts. | Production selects the designated release even when another published stable tag has a higher numeric SemVer. The independent all-release ordering and inventory checks are retired. |
+| Use native Zola checks, the existing browser tests and technical integrity controls. Remove `docs/check.mts`. Editorial and semantic conventions belong to maintainer and PR review. | Exhaustive custom checks of generated HTML for conventions, links and fragments are retired. Coverage comes from Zola, the maintained browser cases and review. |
+| Remove `tools/docs-deployment.mts`. Use native GitHub workflow authorization, protected refs and environments, job dependencies and exact artifact-ID transfer with digest enforcement. | The additional project-owned replay of authorization and artifact-transfer evidence is retired where the native controls enforce the boundary. |
+| Keep native deployment records for visibility. | Previous-deployment success, an increasing stable version or a matching prior release ID, configured deployment floors and previous-deployment reconciliation cease to be deployment prerequisites. |
+| After upload, use bounded curl requests to check the public homepage and verify the SHA-256 of published `declass.min.css` against the validated artifact. Surface check failures in the current run. | The wider byte and MIME probe set, including the Azure-native origin, is retired. A failed post-deployment check does not block later attempts. |
+
+Preserve signed release tags, exact-source extended validation, human release
+publication, release integrity, least-privilege job permissions and automatic
+delivery of validated main documentation with released CSS. Qualify the native
+controls and cover their failure paths before removing the current
+implementations.
+
 ## T10 documentation deployment architecture
 
-A01–A05 define the approved direction after v1.0.0. The documentation website
-will migrate to Azure Static Web Apps.
+A01–A05 describe the Azure Static Web Apps architecture in use during T12.3a.
 GitHub remains authoritative for source, CSS releases, validation and supply-chain
-provenance. Production still follows the
-[current delivery workflow](releasing.md#documentation-delivery-and-redeployment)
-until a maintainer authorizes cutover.
+provenance. The [current delivery workflow](releasing.md#documentation-delivery-and-redeployment)
+continues until the applicable [T12 replacement](#t12-native-tooling-first) lands.
 
 ### Current implementation and gaps
 
@@ -232,15 +258,12 @@ browser jobs. `release.yml` binds a signed tag to its exact commit, calls extend
 CI and prepares a verified draft for human publication. These
 responsibilities continue.
 
-`docs.yml` runs on `release.published` and tag-based manual recovery. It checks out
-main for verification controls, validates the requested release and builds the
-website and CSS from the tagged checkout. It compares rebuilt CSS and LICENSE
-with the release manifest. Delivery checks Zola and emitted links/assets, while
-browser smoke runs in framework CI. An explicitly requested older or prerelease
-tag can deploy. Its concurrency group protects a running workflow, but selection
-is tied to the event or manual argument, and there is no final freshness gate.
-Fetching a current main checkout for control code leaves the event's workflow
-definition in effect.
+`docs.yml` accepts eligible main pushes, stable publication relays and fresh
+manual recovery on main. The production build takes website inputs from protected
+main and CSS and LICENSE from the verified highest stable release. It compares
+an isolated tagged rebuild with the release manifest and runs Zola checks,
+emitted-site checks and browser smoke. The upload uses the validated artifact
+after a final freshness and deployment-history check.
 
 ### A01 — Select the stable release
 

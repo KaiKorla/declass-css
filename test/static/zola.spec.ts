@@ -20,7 +20,8 @@ for (const outcome of ['verified', 'download failure', 'checksum mismatch', 'ver
     await writeFile(join(fixtures, 'zola'),
       `#!/bin/sh\nprintf '%s\\n' 'zola ${outcome === 'version mismatch' ? '0.0.0' : version}'\n`, { mode: 0o755 });
     const archive = join(root, 'fixture.tar.gz');
-    const pack = spawnSync(shell, ['-c', 'tar -czf "$1" -C "$2" zola', 'pack', shellPath(archive), shellPath(fixtures)], { encoding: 'utf8' });
+    // GNU tar treats the colon in a Windows drive path as a remote archive.
+    const pack = spawnSync(shell, ['-c', 'tar -czf fixture.tar.gz -C fixtures zola'], { cwd: root, encoding: 'utf8' });
     expect(pack.status, pack.stderr).toBe(0);
     const sha = createHash('sha256').update(await readFile(archive)).digest('hex');
     const script = join(root, 'install.sh');

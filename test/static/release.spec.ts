@@ -6,12 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   assertAssetChecksums, assertLicensedRelease, assertPublishedRelease, assertReleaseDraft,
-  parseReleaseTag, resolveReleaseTag, selectHighestStableRelease, type ReleaseTarget,
+  licenseBanner, parseReleaseTag, resolveReleaseTag, selectHighestStableRelease, type ReleaseTarget,
 } from '../../tools/release-policy.mts';
 import { releasePreflight } from '../../tools/release-preflight.mts';
 import { comparePublishedBuild, verifyLatestStableRelease, verifyPublishedRelease } from '../../tools/verify-release.mts';
 import { githubAPI } from '../../tools/github-api.mts';
-import { licenseBanner } from '../../tools/license-css.mts';
 import { repository } from '../helpers/shell.js';
 
 const license = readFileSync(join(repository, 'LICENSE'), 'utf8');

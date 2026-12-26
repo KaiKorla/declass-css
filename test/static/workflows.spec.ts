@@ -82,7 +82,7 @@ test('public CI can share only the distribution and allowlisted documentation', 
   const visible = uploads.filter(step => !step.includes('github.event.repository.private == true'));
   expect(visible).toHaveLength(2);
   const files = visible.map(step => step.match(/path: \|\n((?: {12}[^\n]+\n)+)/)?.[1]?.trim().split(/\s+/));
-  expect(files[0]).toEqual(['build/declass.css', 'build/declass.min.css', 'build/LICENSE', 'build/SHA256SUMS', 'build/sizes.json']);
+  expect(files[0]).toEqual(['build/declass.css', 'build/declass.min.css', 'build/LICENSE', 'build/SHA256SUMS']);
   expect(files[1]).toEqual([
     'docs/public/**/index.html', 'docs/public/404.html', 'docs/public/.nojekyll',
     'docs/public/robots.txt', 'docs/public/sitemap.xml', 'docs/public/favicon.svg', 'docs/public/site.css',

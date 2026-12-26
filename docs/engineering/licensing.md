@@ -17,11 +17,11 @@ entire unchanged license, including the warranty disclaimer, rather than relying
 on the downloader also obtaining a separate file. See the
 [MIT terms](https://opensource.org/license/mit).
 
-`npm run build` retains the two pinned Lightning CSS invocations, then runs
-`tools/license-css.mts` to prepend a `/*! … */` comment from `LICENSE` and copy the
-exact license bytes to `build/LICENSE`. This helper only packages notices; it does
-not parse, bundle or transform CSS. The compiled stylesheet bytes following the
-banner are unchanged. The full banner is added after minification, so notice
+`npm run build` runs the two pinned Lightning CSS invocations through
+`tools/build-css.sh`. The script uses `printf` and `cat` to prepend a
+`/*! … */` comment from `LICENSE` and copies the exact license bytes to
+`build/LICENSE`. The compiled stylesheet bytes following the banner are
+unchanged. The full banner is added after minification, so notice
 delivery does not depend on a compiler preservation assumption. A real CLI test
 also verifies that pinned Lightning CSS 1.33.0 drops an ordinary license comment
 and preserves this important-comment form through readable and minified output.
@@ -34,9 +34,9 @@ Further downstream processing must retain the notice.
 | `LICENSE` | Exact canonical MIT text and authorized attribution. |
 | `SHA256SUMS` | SHA-256 records for both CSS files and `LICENSE`. |
 
-The internal distribution artifact also includes `sizes.json`. Two-build
-reproducibility covers all three deliverables. CI compares their bytes across the
-three supported runner OSes. Draft creation and published-release
+Two-build reproducibility covers both stylesheets and `LICENSE`. CI compares
+their bytes and `SHA256SUMS` across the three supported runner OSes.
+Draft creation and published-release
 verification check license delivery and checksums; missing or altered notices fail.
 Human approval of either CSS file's bytes also binds its complete embedded license.
 Existing tag, approval and extended-validation controls remain required.

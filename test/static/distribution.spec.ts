@@ -4,11 +4,11 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { repository, test } from '../helpers/shell.js';
-import { assertLicensedCSS, licenseBanner } from '../../tools/license-css.mts';
+import { assertLicensedCSS } from '../../tools/release-policy.mts';
 
 const files = ['declass.css', 'declass.min.css', 'LICENSE'];
 const license = readFileSync(join(repository, 'LICENSE'), 'utf8');
-const banner = licenseBanner(license);
+const banner = `/*!\n${license}*/\n`;
 const compiler = join(repository, 'node_modules/lightningcss-cli', process.platform === 'win32' ? 'lightningcss.exe' : 'lightningcss');
 
 function compile(path: string, minify: boolean) {
@@ -22,12 +22,11 @@ function compile(path: string, minify: boolean) {
 
 // Exercise the real npm interface in disposable checkouts, including paths with
 // spaces. Use the installed CLI; fixtures need no second dependency installation.
-function build(checkout: string, command = 'build') {
+function build(checkout: string, command = 'build', licenseText = license) {
   cpSync(join(repository, 'package.json'), join(checkout, 'package.json'));
-  cpSync(join(repository, 'LICENSE'), join(checkout, 'LICENSE'));
+  writeFileSync(join(checkout, 'LICENSE'), licenseText);
   mkdirSync(join(checkout, 'tools'), { recursive: true });
-  cpSync(join(repository, 'tools/check-build.mts'), join(checkout, 'tools/check-build.mts'));
-  cpSync(join(repository, 'tools/license-css.mts'), join(checkout, 'tools/license-css.mts'));
+  cpSync(join(repository, 'tools/build-css.sh'), join(checkout, 'tools/build-css.sh'));
   if (!process.env.npm_execpath) throw new Error('Run tests through npm or npx');
   const result = spawnSync(process.execPath, [process.env.npm_execpath, 'run', command], {
     cwd: checkout,
@@ -89,6 +88,15 @@ test('notice validation rejects missing, partial, altered and repeated license t
   ]) expect(() => assertLicensedCSS(Buffer.from(css), license)).toThrow();
 });
 
+test('build rejects license text that cannot produce the canonical CSS notice', ({ checkout }) => {
+  for (const invalid of [license.replaceAll('\n', '\r\n'), license.trimEnd(), `${license}*/\n`]) {
+    const result = build(checkout, 'build', invalid);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('LICENSE must be canonical LF text');
+    expect(existsSync(join(checkout, 'build'))).toBe(false);
+  }
+});
+
 test('repeated clean builds are deterministic and leave all source bytes unchanged', ({ checkout }) => {
   const sourceFiles = ['semantic', 'tokens', 'themes', 'base', 'typography', 'structure', 'content', 'forms', 'print'];
   const sources = () => sourceFiles.map(file => readFileSync(join(checkout, `src/${file}.css`)));
@@ -101,16 +109,13 @@ test('repeated clean builds are deterministic and leave all source bytes unchang
   expect(sources()).toEqual(before);
 });
 
-test('build:check records exact sizes and SHA-256 for both reproducible outputs and LICENSE', ({ checkout }) => {
+test('build:check records exact SHA-256 for both reproducible outputs and LICENSE', ({ checkout }) => {
   const result = build(checkout, 'build:check');
   expect(result.status, result.stderr).toBe(0);
-  const records = JSON.parse(readFileSync(join(checkout, 'build/sizes.json'), 'utf8'));
-  const expected = outputs(checkout).map((bytes, index) => ({
-    file: files[index], bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
-  }));
-  expect(records).toEqual(expected);
+  const expected = outputs(checkout).map((bytes, index) =>
+    `${createHash('sha256').update(bytes).digest('hex')}  ${files[index]}\n`).join('');
   expect(readFileSync(join(checkout, 'build/SHA256SUMS'), 'utf8'))
-    .toBe(expected.map(record => `${record.sha256}  ${record.file}\n`).join(''));
+    .toBe(expected);
 });
 
 test('a missing imported module fails the actual build with its importing entry', ({ checkout }) => {

@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { basename, resolve, relative, sep } from 'node:path';
-import { assertLicensedCSS } from '../tools/license-css.mts';
-import { assertAssetChecksums, releaseContentNames } from '../tools/release-policy.mts';
+import { assertAssetChecksums, assertLicensedCSS, releaseContentNames } from '../tools/release-policy.mts';
 
 async function htmlFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
