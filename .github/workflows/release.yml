@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  GH_REPO: ${{ github.repository }}
+  TAG: ${{ github.ref_name }}
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -22,8 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
-      commit: ${{ steps.tag.outputs.commit }}
+      commit: ${{ github.sha }}
       tag_object: ${{ steps.tag.outputs.tag_object }}
       control: ${{ steps.tag.outputs.control }}
       attempt: ${{ github.run_attempt }}
@@ -41,19 +44,46 @@ jobs:
         with:
           ref: refs/heads/main
           fetch-depth: 0
-          fetch-tags: true
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.15.0
-          package-manager-cache: false
-      - name: Bind the signed tag, reviewed commit and trusted main controls
+      - name: Bind the event to the annotated tag and reviewed main controls
         id: tag
         env:
+          AFTER: ${{ github.event.after }}
+        run: |
+          number='(0|[1-9][0-9]*)'
+          part="($number|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
+          [[ "$TAG" =~ ^v$number\.$number\.$number(-$part(\.$part)*)?$ ]] || exit 1
+          test "$GITHUB_REF" = "refs/tags/$TAG"
+          object=$(git rev-parse --verify "$GITHUB_REF")
+          test "$(git cat-file -t "$object")" = tag
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$GITHUB_SHA"
+          [[ "$AFTER" == "$object" || "$AFTER" == "$GITHUB_SHA" ]] || exit 1
+          control=$(git rev-parse HEAD)
+          test "$control" = "$(git rev-parse refs/remotes/origin/main)"
+          git merge-base --is-ancestor "$GITHUB_SHA" "$control"
+          git diff --quiet "$GITHUB_SHA" "$control" -- .github/workflows/ tools/validation-gates.sh LICENSE
+          git cat-file -e "$GITHUB_SHA:LICENSE"
+          echo "tag_object=$object" >> "$GITHUB_OUTPUT"
+          echo "control=$control" >> "$GITHUB_OUTPUT"
+      - name: Verify the remote signature and both actors
+        env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
-          PUSH_AFTER: ${{ github.event.after }}
-        run: node tools/release-preflight.mts
+          TRIGGER: ${{ github.triggering_actor }}
+          OBJECT: ${{ steps.tag.outputs.tag_object }}
+        run: &authorize |
+          for actor in "$GITHUB_ACTOR" "$TRIGGER"; do
+            [[ "$actor" =~ ^[A-Za-z0-9-]+$ ]] || exit 1
+            allowed=$(gh api "repos/{owner}/{repo}/collaborators/$actor/permission" \
+              --jq '.user.type == "User" and (.permission == "admin" or .role_name == "maintain")')
+            test "$allowed" = true
+          done
+          remote=$(gh api "repos/{owner}/{repo}/git/ref/tags/$TAG" --jq 'select(.object.type=="tag") | .object.sha')
+          test "$remote" = "$OBJECT"
+          signed=$(gh api "repos/{owner}/{repo}/git/tags/$OBJECT" --jq '
+            select(.object.type=="commit" and .verification.verified==true and .verification.reason=="valid"
+                   and (.verification.signature | test("\\S"))) | [.sha,.tag,.object.sha] | join(" ")')
+          test "$signed" = "$OBJECT $TAG $GITHUB_SHA"
 
   checks:
     name: Extended CI
@@ -63,7 +93,7 @@ jobs:
       source_sha: ${{ needs.validate.outputs.commit }}
 
   draft:
-    # Pages checks this native job identity independently of editable release notes.
+    # Documentation delivery verifies this job identity and the release marker.
     name: Draft ${{ needs.validate.outputs.tag_object }} / ${{ needs.checks.outputs.manifest_sha256 }}
     needs: [validate, checks]
     runs-on: ubuntu-24.04
@@ -71,27 +101,98 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.validate.outputs.control }}
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.15.0
-          package-manager-cache: false
+      - name: Require this attempt's exact extended CI evidence
+        env:
+          VALIDATED_SHA: ${{ needs.checks.outputs.validated_sha }}
+          CI_URL: ${{ needs.checks.outputs.validation_url }}
+          ATTEMPT: ${{ needs.validate.outputs.attempt }}
+        run: |
+          test "$VALIDATED_SHA:$ATTEMPT" = "$GITHUB_SHA:$GITHUB_RUN_ATTEMPT"
+          test "$CI_URL" = "$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: distribution-${{ github.run_attempt }}-ubuntu-24.04
           path: candidate
-      - name: Verify CI bytes and prepare a draft for human review
+          digest-mismatch: error
+      - name: Recheck authorization before writing
+        env: &draft-auth
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER: ${{ github.triggering_actor }}
+          OBJECT: ${{ needs.validate.outputs.tag_object }}
+        run: *authorize
+      - name: Verify the exact distribution and upload only to an incomplete draft
+        id: upload
+        working-directory: candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
-          EXPECTED_COMMIT: ${{ needs.validate.outputs.commit }}
-          RELEASE_TAG_OBJECT: ${{ needs.validate.outputs.tag_object }}
-          TAG_VALIDATION_ATTEMPT: ${{ needs.validate.outputs.attempt }}
-          RELEASE_CHECKS_RESULT: ${{ needs.checks.result }}
-          VALIDATED_COMMIT: ${{ needs.checks.outputs.validated_sha }}
-          CI_VALIDATION_URL: ${{ needs.checks.outputs.validation_url }}
-          MANIFEST_SHA256: ${{ needs.checks.outputs.manifest_sha256 }}
-        run: node tools/draft-release.mts
+          CONTROL: ${{ needs.validate.outputs.control }}
+          MANIFEST: ${{ needs.checks.outputs.manifest_sha256 }}
+        run: |
+          files=(declass.css declass.min.css LICENSE)
+          for file in "${files[@]}" SHA256SUMS; do
+            test -f "$file" && test ! -L "$file" && test -s "$file" || exit 1
+          done
+          [[ "$MANIFEST" =~ ^[0-9a-f]{64}$ ]] || exit 1
+          actual=$(sha256sum SHA256SUMS)
+          test "$actual" = "$MANIFEST  SHA256SUMS"
+          sha256sum "${files[@]}" | cmp - SHA256SUMS
+          iconv -f UTF-8 -t UTF-8 declass.css declass.min.css >/dev/null
+          if grep -Eiq '@import([^[:alnum:]_]|$)' declass.css declass.min.css; then exit 1; fi
+          gh api "repos/{owner}/{repo}/contents/LICENSE?ref=$CONTROL" -H 'Accept: application/vnd.github.raw+json' | cmp - LICENSE
+          pending="INCOMPLETE — DO NOT PUBLISH $TAG"
+          existing=$(gh api --paginate 'repos/{owner}/{repo}/releases?per_page=100' --jq \
+            ".[] | select(.tag_name==\"$TAG\" or (.draft and (.name==\"$TAG\" or .name==\"$pending\"))) | .id")
+          test -z "$existing"
+          preview=false
+          if [[ "$TAG" == *-* ]]; then preview=true; fi
+          gh release create "$TAG" --verify-tag --target "$GITHUB_SHA" --draft --prerelease="$preview" \
+            --title "$pending" --notes "$pending" "${files[@]}" SHA256SUMS
+          id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+          [[ "$id" =~ ^[1-9][0-9]*$ ]] || exit 1
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Verify uploaded bytes and prepare review notes
+        working-directory: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.upload.outputs.id }}
+          OBJECT: ${{ needs.validate.outputs.tag_object }}
+          MANIFEST: ${{ needs.checks.outputs.manifest_sha256 }}
+          CI_URL: ${{ needs.checks.outputs.validation_url }}
+        run: |
+          gh api "repos/{owner}/{repo}/releases/$ID" > ../draft.json
+          jq -e --arg tag "$TAG" --arg commit "$GITHUB_SHA" --argjson id "$ID" '
+            .id==$id and .draft==true and .published_at==null and .target_commitish==$commit and
+            .tag_name==$tag and .prerelease==($tag|contains("-")) and
+            .name==("INCOMPLETE — DO NOT PUBLISH "+$tag) and .body==.name and
+            (.assets | length==4 and (map(.id)|unique|length)==4)' ../draft.json
+          echo "[Tagged source]($GITHUB_SERVER_URL/$GH_REPO/tree/$TAG) at $GITHUB_SHA. [Extended CI]($CI_URL)." > ../notes
+          echo 'Include the complete accompanying LICENSE when redistributing either stylesheet.' >> ../notes
+          for file in declass.css declass.min.css LICENSE SHA256SUMS; do
+            hash=$(sha256sum "$file")
+            size=$(wc -c < "$file")
+            asset=$(jq -er --arg file "$file" --arg digest "sha256:${hash%% *}" --argjson size "$size" '
+              .assets[] | select(.name==$file and .state=="uploaded" and .size==$size and .digest==$digest) | .id' ../draft.json)
+            [[ "$asset" =~ ^[1-9][0-9]*$ ]] || exit 1
+            gh api "repos/{owner}/{repo}/releases/assets/$asset" -H 'Accept: application/octet-stream' | cmp - "$file"
+            printf '\n- `%s` (%s bytes) `%s`\n' "$file" "$size" "${hash%% *}" >> ../notes
+          done
+          # Published releases are consumed by the existing documentation verifier.
+          proof=$(jq -cn '{tag:env.TAG, commit:env.GITHUB_SHA, tagObject:env.OBJECT,
+            runId:(env.GITHUB_RUN_ID|tonumber), runAttempt:(env.GITHUB_RUN_ATTEMPT|tonumber),
+            releaseId:(env.ID|tonumber), manifest:env.MANIFEST}')
+          echo "<!-- declass-css-release $proof -->" >> ../notes
+      - name: Recheck the signed tag before finalizing
+        env: *draft-auth
+        run: *authorize
+      - name: Leave the verified draft for human publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.upload.outputs.id }}
+        run: |
+          gh api --method PATCH "repos/{owner}/{repo}/releases/$ID" -F draft=true -f tag_name="$TAG" -f name="$TAG" -F body=@notes |
+            jq -e --slurpfile before draft.json --rawfile notes notes --arg tag "$TAG" '
+              def identity: [.id,.target_commitish,.prerelease,(.assets|map([.id,.name,.state,.size,.digest])|sort)];
+              .draft==true and .published_at==null and .name==$tag and .body==$notes and
+              (.tag_name==$tag or (.tag_name|test("^untagged-[0-9a-f]{20}$"))) and
+              identity == ($before[0] | identity)'
+          echo "Verified draft $ID for $TAG at $GITHUB_SHA. Human review and publication required." >> "$GITHUB_STEP_SUMMARY"

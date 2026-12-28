@@ -48,7 +48,12 @@ test('release writes and production deployment depend on their respective verifi
   expect(readOnly).not.toContain('contents: write');
   expect(draft).toContain('needs: [validate, checks]');
   expect(draft).not.toContain('always()');
-  expect(draft).toContain('run: node tools/draft-release.mts');
+  expect(draft).not.toMatch(/actions\/checkout|setup-node|\bnode\b|--clobber|--draft=false|draft=false/);
+  expect(draft).toContain('gh release create "$TAG" --verify-tag --target "$GITHUB_SHA" --draft');
+  expect(draft).toContain('-F draft=true');
+  expect(draft).toContain('digest-mismatch: error');
+  expect(draft).toContain('distribution-${{ github.run_attempt }}-ubuntu-24.04');
+  expect(release.match(/run: \*authorize/g)).toHaveLength(2);
   expect(docs).toContain('types: [published]');
   expect(docs).not.toMatch(/workflow_call|contents: write|pages: (read|write)|id-token: write|github-pages|actions\/(configure-pages|upload-pages-artifact|deploy-pages)@/);
   const [verify, notification] = docs.split('\n  stable-notification:');

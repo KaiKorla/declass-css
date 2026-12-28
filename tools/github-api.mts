@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 
-type RequestOptions = { method?: string; body?: unknown };
-
-// Repository-scoped API access. Tokens stay in request headers, never files/logs.
+// Read-only API access for published releases and documentation delivery.
 export function githubAPI(environment = process.env, fetcher: typeof fetch = fetch) {
   const repository = environment.GITHUB_REPOSITORY ?? '';
   assert(/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(repository), 'Invalid GitHub repository');
@@ -21,14 +19,12 @@ export function githubAPI(environment = process.env, fetcher: typeof fetch = fet
     assert(result.origin === 'https://api.github.com' && result.pathname.startsWith(`/repos/${repository}/`), 'API path escapes repository');
     return result;
   }
-  async function response(suffix: string, options: RequestOptions = {}, accept?: string) {
+  async function response(suffix: string, accept?: string) {
     const result = await fetcher(url(suffix), {
-      method: options.method ?? 'GET',
-      headers: { ...headers, ...(accept ? { Accept: accept } : {}), ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+      headers: { ...headers, ...(accept ? { Accept: accept } : {}) },
       signal: AbortSignal.timeout(30_000),
     });
-    assert(result.ok, `GitHub API request failed: ${options.method ?? 'GET'} ${suffix} (HTTP ${result.status})`);
+    assert(result.ok, `GitHub API request failed: GET ${suffix} (HTTP ${result.status})`);
     return result;
   }
   return {
@@ -76,25 +72,13 @@ export function githubAPI(environment = process.env, fetcher: typeof fetch = fet
         // Request the next page through the same repository endpoint, never a URL from a header.
       }
     },
-    async json<T = unknown>(suffix: string, options: RequestOptions = {}): Promise<T> {
-      const result = await response(suffix, options);
+    async json<T = unknown>(suffix: string): Promise<T> {
+      const result = await response(suffix);
       return await result.json() as T;
     },
     async bytes(suffix: string) {
-      const result = await response(suffix, {}, 'application/octet-stream');
+      const result = await response(suffix, 'application/octet-stream');
       return new Uint8Array(await result.arrayBuffer());
-    },
-    async upload(uploadURL: string, name: string, bytes: Uint8Array) {
-      assert(['declass.css', 'declass.min.css', 'LICENSE', 'SHA256SUMS'].includes(name), 'Unexpected release asset name');
-      const target = new URL(uploadURL.split('{')[0]!);
-      assert(target.origin === 'https://uploads.github.com' && new RegExp(`^/repos/${repository.replaceAll('.', '\\.')}/releases/[0-9]+/assets$`).test(target.pathname), 'Invalid release upload URL');
-      target.searchParams.set('name', name);
-      const result = await fetcher(target, {
-        method: 'POST', headers: { ...headers, 'Content-Type': name.endsWith('.css') ? 'text/css' : 'text/plain' },
-        body: new Uint8Array(bytes), signal: AbortSignal.timeout(30_000),
-      });
-      assert(result.ok, `GitHub asset upload failed for ${name} (HTTP ${result.status})`);
-      return await result.json() as { id: number; name: string; state: string; size: number; digest?: string };
     },
   };
 }

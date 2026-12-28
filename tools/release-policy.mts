@@ -26,7 +26,7 @@ export interface ResolveReleaseOptions {
 }
 
 export const releaseContentNames = ['declass.css', 'declass.min.css', 'LICENSE'] as const;
-export const releaseAssetNames = [...releaseContentNames, 'SHA256SUMS'] as const;
+const releaseAssetNames = [...releaseContentNames, 'SHA256SUMS'] as const;
 export type ReleaseAssetName = typeof releaseAssetNames[number];
 
 export interface ReleaseAsset {
@@ -140,11 +140,10 @@ export function resolveReleaseTag(tag: string, options: ResolveReleaseOptions = 
   return { ...parsed, commit, tagObject };
 }
 
-function assertReleaseMetadata(
+export function assertPublishedRelease(
   release: unknown,
   target: ReleaseTarget,
-  expectedReleaseId: string | number | undefined,
-  state: 'draft' | 'published',
+  expectedReleaseId?: string | number,
 ): ValidatedRelease {
   checkedTarget(target);
   assert(record(release), 'Release metadata must be an object');
@@ -156,15 +155,10 @@ function assertReleaseMetadata(
     assert(positiveInteger(expected), 'Expected release ID must be a positive safe integer');
     assert.equal(release.id, expected, 'Release ID does not match the authorized release');
   }
-  if (state === 'published') {
-    assert.equal(release.draft, false, 'Draft releases cannot deploy documentation');
-    assert.equal(release.immutable, true, 'Only immutable published releases can deploy documentation');
-    assert(publicationTimestamp(release.published_at),
-      'Release must have a valid publication timestamp');
-  } else {
-    assert.equal(release.draft, true, 'Release must remain a draft before publication');
-    assert.equal(release.published_at, null, 'A release draft must not have a publication timestamp');
-  }
+  assert.equal(release.draft, false, 'Draft releases cannot deploy documentation');
+  assert.equal(release.immutable, true, 'Only immutable published releases can deploy documentation');
+  assert(publicationTimestamp(release.published_at),
+    'Release must have a valid publication timestamp');
   assert.equal(release.tag_name, target.tag, 'Release tag does not match the validated tag');
   assert.equal(release.target_commitish, target.commit, 'Release must bind the complete target SHA; moved tags are rejected');
   assert.equal(release.prerelease, target.prerelease, 'Release prerelease state does not match the tag');
@@ -184,22 +178,6 @@ function assertReleaseMetadata(
   }
   assert.equal(release.assets.length, releaseAssetNames.length, 'Unexpected release attachment');
   return { id: release.id, tag: target.tag, commit: target.commit, prerelease: target.prerelease, assets };
-}
-
-export function assertPublishedRelease(
-  release: unknown,
-  target: ReleaseTarget,
-  expectedReleaseId?: string | number,
-): ValidatedRelease {
-  return assertReleaseMetadata(release, target, expectedReleaseId, 'published');
-}
-
-export function assertReleaseDraft(
-  release: unknown,
-  target: ReleaseTarget,
-  expectedReleaseId?: string | number,
-): ValidatedRelease {
-  return assertReleaseMetadata(release, target, expectedReleaseId, 'draft');
 }
 
 export function assertAssetChecksums(checksumText: string, files: ReadonlyMap<string, Uint8Array>): void {

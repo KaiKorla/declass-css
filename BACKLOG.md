@@ -215,26 +215,22 @@ scriptless core navigation and minimal site CSS.
 
 **Status:** T12.1 audit complete. The maintainer approved the T12.2
 [architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
-and authorized T12.3a and the T12.3a.1 packaging correction. The signed T12.3a
-commit passed all four Windows Zola fixture cases. Its Windows license-text
-rejection test failed and blocked cross-platform distribution comparison
-in [hosted CI](https://github.com/KaiKorla/declass-css/actions/runs/51948708021/job/160615486840).
+and authorized migration through T12.3b. The
+[reviewed T12.3a.1 CI attempt](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/attempts/2)
+passed required validation on `dac8f73`, including Windows static checks and
+three-platform byte identity. Exact-tag extended validation remains a release gate.
 
-- **T12.3a** replaces the three local build and staging entry points, retains the
-  canonical license and SHA-256 manifest, and removes redundant size metadata.
-  Qualify the distribution across Linux, macOS and Windows and retain existing
-  browser parity coverage.
-- **T12.3a.1** implemented for review. New bundles use a compact MIT header.
-  Redistribution requires the complete accompanying `LICENSE`. Maintainers own
-  review of the source terms. Checksums and tagged rebuilds preserve immutable
-  v1.0.0 delivery. Hosted qualification and maintainer acceptance remain open.
-  T12.3b awaits a reviewed successful baseline.
-- Subsequent release and documentation delivery slices target zero `.mts`
-  tooling files. Qualify native release verification and provenance, GitHub's
-  designated Latest stable selection, protected workflow and artifact transfer
-  controls, and the reduced live checks before retiring the legacy paths.
-  Current release and production deployment behavior applies until those
-  migrations land. Review fixture maintenance separately.
+- **T12.3a / T12.3a.1** complete. Local packaging uses the compact MIT header,
+  accompanying full `LICENSE`, reproducible standalone bundles and SHA-256 manifest.
+- **T12.3b** implemented for review. Git, GitHub CLI and native workflow jobs
+  prepare a four-attachment draft for human publication. Preserve the existing
+  documentation evidence contract and immutable v1.0.0. Qualify the exact
+  revision in hosted CI and confirm draft behavior on a separately authorized
+  signed candidate. Maintainer acceptance remains open.
+- Subsequent documentation delivery slices target GitHub's designated Latest
+  stable release, native authorization and artifact handoff, and reduced public
+  probes. Keep current production behavior through T12.3b. Review fixture
+  maintenance separately. The tooling target remains zero `.mts` files.
 
 ## Later milestones
 

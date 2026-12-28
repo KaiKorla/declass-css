@@ -75,27 +75,32 @@ approves/commits baselines, and candidate capture cannot erase a prior failed co
    annotated tag with `git tag -s` and pushes that single tag. Use
    `vMAJOR.MINOR.PATCH` or a SemVer prerelease such as `v1.0.0-rc.1`. Numeric
    identifiers cannot have leading zeroes. Build metadata is forbidden.
-2. **Release** checks creation, the event SHA, full tag ref and object, direct
-   commit target, ancestry on `origin/main`, and GitHub's verified, valid tag
-   signature. The signed name must match the ref. Tagged workflows, aggregate gate script
-   and license must match the trusted main checkout. The push and rerun actors must be
-   human repository admins or maintainers. The workflow never creates or moves tags.
-3. Review the [extended CI evidence](#required-automated-acceptance). Each OS
-   builds twice. CI compares the three distributions and checksum manifests
-   byte for byte and checks every hash. The aggregate returns the commit,
-   workflow attempt URL and SHA-256 of the verified manifest. The draft job takes
-   the Ubuntu distribution from that attempt, checks all three values, verifies
-   the asset checksums and compares the standalone `LICENSE` with trusted main.
-4. Only the draft job has `contents: write`. It runs the pinned main controls
-   without installing dependencies or executing the downloaded artifact. It
-   refuses existing drafts and releases for the tag. After rechecking the tag it
-   marks both the draft title and notes **INCOMPLETE — DO NOT PUBLISH**,
-   uploads the [four attachments](licensing.md),
-   checks GitHub's sizes and digests, downloads each by ID and compares the bytes.
-   Only after checking the complete inventory and tag again does it add the final
-   title, notes, checksums and workflow provenance. It leaves the release in draft.
-   GitHub can display an `untagged-…` identifier after this update. Review the
-   draft by numeric release ID and select the existing signed tag before publication.
+2. **Release** accepts a single new tag push. Git resolves the annotated
+   object and event commit, checks ancestry on protected `origin/main` and
+   compares the workflows, aggregate gate and `LICENSE`
+   against reviewed main. GitHub must report the same remote tag object,
+   signed name and direct commit, with a verified valid signature. Both the
+   original push actor and rerun initiator must be human admins or maintainers.
+   The same checks run again before draft creation and finalization.
+3. Review the [extended CI evidence](#required-automated-acceptance). The
+   reusable workflow checks out the tag commit, builds twice on each OS, compares
+   all four files byte for byte and validates their SHA-256 records. Native job
+   dependencies require successful validation and extended CI. The draft job
+   checks the exact SHA and attempt URL, downloads that attempt's Ubuntu artifact
+   with digest errors blocking, compares the manifest digest with the aggregate
+   output and recreates the three checksum rows. It compares the standalone
+   `LICENSE` with the file at the recorded main SHA.
+4. Only the draft job has `contents: write`. It has no source checkout,
+   dependency installation or artifact execution. It checks for existing releases
+   and conflicting drafts before using
+   [`gh release create --verify-tag --draft`](https://cli.github.com/manual/gh_release_create)
+   with the exact commit, prerelease flag and [four attachments](licensing.md).
+   The title and notes initially say **INCOMPLETE — DO NOT PUBLISH**. The job
+   reads the numeric draft ID, checks the target, inventory, sizes and GitHub
+   SHA-256 digests, then compares each download by asset ID with the candidate.
+   A draft-only update by numeric ID adds the final title, notes and provenance.
+   Review the result by ID. If GitHub displays an `untagged-…` placeholder after
+   the update, select the existing signed tag and confirm its target before publication.
 5. Require a completed successful **Release** run. Close and record every
    [manual gate](#manual-publication-gates). Review the signed source, exact
    attachments, draft notes and prerelease flag. Download the four attachments
@@ -112,6 +117,33 @@ from an unsuccessful attempt as blocked, even after an ambiguous API timeout.
 Inspect it and resolve it manually before rerunning **all jobs** for the same
 push. Automation never deletes or replaces a draft. Partial reruns can lack
 the full set of checks and artifacts for one attempt.
+
+### What GitHub enforces
+
+Active rulesets govern signed fast-forward updates on main and creation, movement
+and deletion of release refs. A verified commit alone cannot identify the signed
+tag object. Tag restrictions also apply before the workflow runs, which matters
+because a push can select workflow code from the tag. Keep the
+[repository controls](#maintainer-github-setup) in force. A rerun can be started by
+a different user, so the role check covers both actors.
+
+GitHub CLI handles authentication, API transport and file uploads. The workflow
+uses `gh api` for identity, draft and asset records and a numeric-ID update.
+It does not follow a project-parsed upload URL or replace attachments. The
+[hosted Ubuntu image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)
+supplies Git, Bash, `gh`, `jq` and core utilities. No project installation is
+required in the draft job.
+
+Release immutability protects published assets and their tag. Drafts remain
+editable. The repository token permits publication technically, so review every
+workflow change and limit write access to trusted maintainers. Automation only
+creates and updates drafts. After human publication, confirm **Immutable** and
+verify the native release and local attachments with
+[`gh release verify` and `gh release verify-asset`](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/verify-release-integrity).
+These attestations establish published identity and bytes. Documentation still
+requires the successful exact workflow attempt, draft job name, manifest digest
+and single `declass-css-release` marker. Keep this evidence available for
+immutable v1.0.0 and subsequent releases.
 
 ## Manual publication gates
 

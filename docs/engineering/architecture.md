@@ -225,10 +225,23 @@ that already own the underlying task. Measure simplification across scripts
 and workflow YAML. Keep TypeScript for Playwright tests and test infrastructure
 where it expresses necessary assertions and behavior.
 
-T12.3a covers local build, notice packaging, reproducibility and local
-documentation asset staging. The release and production deployment workflows
-still follow the [current runbook](releasing.md). The following decisions govern
-the subsequent migration slices.
+T12.3a and its packaging correction cover local reproducibility, the compact MIT
+notice and asset staging. T12.3b moves release preparation into
+[`release.yml`](../../.github/workflows/release.yml). Git binds the event to
+the annotated tag, main ancestry and reviewed control files. GitHub verifies
+the signature and reports repository roles. The exact-source extended
+aggregate authorizes the attempt-specific artifact. GitHub CLI creates a draft
+with four named assets. Only a maintainer can authorize publication under the
+[release runbook](releasing.md#prepare-and-authorize-a-release).
+
+The write job uses hosted tools without a source checkout. It retains the project
+checks for actor eligibility, remote tag identity, cross-platform manifest binding,
+attachment readback and the documentation evidence contract. The read-only
+published-release verifier still consumes the original job names, tag object,
+manifest and attempt marker, including v1.0.0. The remaining API helper only
+reads documentation delivery evidence and attachments.
+
+The following decisions govern the later documentation migration.
 
 | Approved target | Intentionally retired guarantee |
 | --- | --- |
@@ -246,7 +259,7 @@ implementations.
 
 ## T10 documentation deployment architecture
 
-A01–A05 describe the Azure Static Web Apps architecture in use during T12.3a.
+A01–A05 describe the Azure Static Web Apps architecture in use through T12.3b.
 GitHub remains authoritative for source, CSS releases, validation and supply-chain
 provenance. The [current delivery workflow](releasing.md#documentation-delivery-and-redeployment)
 continues until the applicable [T12 replacement](#t12-native-tooling-first) lands.

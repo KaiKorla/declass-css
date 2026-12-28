@@ -318,7 +318,16 @@ also requires successful approved-reference comparisons for all three managed Li
 The aggregate emits the validated commit, attempt URL and manifest digest
 only on success. The [release workflow](releasing.md) uses that
 evidence and the verified distribution to prepare a draft. Human publication
-triggers delivery of the published documentation.
+of a stable release triggers documentation reconciliation.
+
+The static publication fixtures execute the workflow's Git, Bash and file
+checks in disposable repositories with an offline GitHub CLI stand-in. They
+cover event and ref binding, changed controls, authorization failures, stale
+attempts and distribution substitution. Review changes to the native filters
+and runner tools on Ubuntu. A new qualifying tag needs hosted evidence for
+the signed push, complete extended matrix, verified draft, all four downloaded
+attachments and the [manual gates](releasing.md#manual-publication-gates).
+A main push cannot exercise the tag-only draft path.
 
 CI uploads Playwright reports, traces, failure screenshots, diffs and Chromium
 PDFs only in private repositories. Public CI retains the result summary and

@@ -4,11 +4,34 @@ import { createHash } from 'node:crypto';
 import { appendFile, readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { githubAPI } from './github-api.mts';
-import { assertMaintainer, assertSignedTag } from './release-control.mts';
 import {
   git, gitOutput, assertAssetChecksums, assertPublishedRelease, releaseContentNames,
   resolveReleaseTag, selectHighestStableRelease, type ReleaseAssetName, type ReleaseTarget,
 } from './release-policy.mts';
+
+async function assertSignedTag(api: ReturnType<typeof githubAPI>, target: ReleaseTarget) {
+  const ref = await api.json<{ object: { type: string; sha: string } }>(`/git/ref/tags/${target.tag}`);
+  assert.equal(ref?.object.sha, target.tagObject, 'Remote release tag changed after validation');
+  assert.equal(ref.object.type, 'tag', 'A signed annotated tag is required');
+  const tag = await api.json<{
+    sha: string; tag: string; object: { type: string; sha: string };
+    verification: { verified: boolean; reason: string; signature: string | null };
+  }>(`/git/tags/${target.tagObject}`);
+  assert(tag && tag.sha === target.tagObject && tag.tag === target.tag, 'Signed tag identity mismatch');
+  assert(tag.object.type === 'commit' && tag.object.sha === target.commit, 'Tag must directly sign the release commit');
+  const signature = tag.verification;
+  assert(signature?.verified === true && signature.reason === 'valid' && signature.signature?.trim(),
+    'GitHub must verify the annotated tag signature');
+}
+
+export async function assertMaintainer(api: ReturnType<typeof githubAPI>, environment = process.env) {
+  for (const actor of new Set([environment.GITHUB_ACTOR, environment.GITHUB_TRIGGERING_ACTOR || environment.GITHUB_ACTOR])) {
+    assert(actor && /^[A-Za-z0-9-]+$/.test(actor), 'A human maintainer login is required');
+    const permission = await api.json<{ permission: string; role_name: string; user: { type: string } }>(`/collaborators/${actor}/permission`);
+    assert(permission?.user.type === 'User' && (permission.permission === 'admin' || permission.role_name === 'maintain'),
+      'Workflow and rerun actors must be human repository admins or maintainers');
+  }
+}
 
 function required(environment: NodeJS.ProcessEnv, name: string): string {
   const value = environment[name];

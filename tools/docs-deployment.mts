@@ -6,9 +6,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { productionBaseURL, siteDigest } from '../docs/production.mts';
 import { checkDocumentation } from '../docs/check.mts';
 import { githubAPI } from './github-api.mts';
-import { assertMaintainer } from './release-control.mts';
 import { compareStableVersions, git, gitOutput, parseReleaseTag, releaseContentNames, selectHighestStableRelease } from './release-policy.mts';
-import { verifyLatestStableRelease } from './verify-release.mts';
+import { assertMaintainer, verifyLatestStableRelease } from './verify-release.mts';
 
 const workflow = '.github/workflows/docs.yml';
 const mainRef = 'refs/heads/main';

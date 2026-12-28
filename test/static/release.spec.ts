@@ -5,10 +5,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  assertAssetChecksums, assertPublishedRelease, assertReleaseDraft,
+  assertAssetChecksums, assertPublishedRelease,
   parseReleaseTag, resolveReleaseTag, selectHighestStableRelease, type ReleaseTarget,
 } from '../../tools/release-policy.mts';
-import { releasePreflight } from '../../tools/release-preflight.mts';
 import { comparePublishedBuild, verifyLatestStableRelease, verifyPublishedRelease } from '../../tools/verify-release.mts';
 import { githubAPI } from '../../tools/github-api.mts';
 import { repository } from '../helpers/shell.js';
@@ -157,21 +156,6 @@ test('published release validation returns only required typed asset data', () =
   expect(result.assets['declass.css']).toEqual({ id: 101, name: 'declass.css', size: 100, state: 'uploaded' });
   const preview = { ...target, tag: 'v1.0.0-rc.1', prerelease: true };
   expect(() => assertPublishedRelease({ ...published(), tag_name: preview.tag, prerelease: true }, preview, 42)).not.toThrow();
-});
-
-test('complete release drafts use the same strict target and uploaded-asset contract before publication', () => {
-  const draft = { ...published(), draft: true, published_at: null };
-  expect(assertReleaseDraft(draft, target, '42')).toEqual(assertPublishedRelease(published(), target, 42));
-  for (const mutation of [
-    { id: 43 }, { tag_name: 'v2.0.0' }, { target_commitish: 'c'.repeat(40) },
-    { target_commitish: 'main' }, { prerelease: true }, { draft: false },
-    { published_at: '2026-11-05T12:00:00Z' }, { published_at: undefined },
-    { assets: draft.assets.slice(1) }, { assets: [...draft.assets, draft.assets[0]!] },
-  ]) {
-    expect(() => assertReleaseDraft({ ...draft, ...mutation }, target, 42), JSON.stringify(mutation)).toThrow();
-  }
-  const incomplete = { ...draft, assets: draft.assets.map(asset => ({ ...asset, state: 'new' })) };
-  expect(() => assertReleaseDraft(incomplete, target, 42)).toThrow(/upload must be complete/);
 });
 
 test('draft, wrong identity, moved tags and incomplete publication metadata fail closed', () => {
@@ -614,22 +598,6 @@ test('documentation rebuilds must match the published checksums and canonical ma
   writeFileSync(join(gitRepo.cwd, 'declass.min.css'), 'body{color:red}');
   await expect(comparePublishedBuild(environment)).rejects.toThrow(/checksum does not match/);
   await expect(comparePublishedBuild({ ...environment, PUBLISHED_CHECKSUMS_B64: `${encoded}\n` })).rejects.toThrow(/canonical base64/);
-});
-
-test('preflight emits pinned controls only for the signed tag push on the exact commit', async ({ gitRepo }) => {
-  const { environment, fetcher, proof, signed } = publishedFixture(gitRepo);
-  const output = join(gitRepo.cwd, 'outputs');
-  const push = { ...environment, GITHUB_EVENT_NAME: 'push', PUSH_AFTER: proof.tagObject, GITHUB_OUTPUT: output };
-  await releasePreflight(push, fetcher, gitRepo.cwd);
-  const fields = readFileSync(output, 'utf8');
-  expect(fields).toBe(`tag=v1.0.0\ncommit=${proof.commit}\ntag_object=${proof.tagObject}\ncontrol=${gitRepo.main}\n`);
-  for (const change of [{ GITHUB_REF: 'refs/heads/main' }, { GITHUB_SHA: otherCommit },
-    { PUSH_AFTER: otherCommit }, { GITHUB_EVENT_NAME: 'workflow_dispatch' }]) {
-    await expect(releasePreflight({ ...push, ...change }, fetcher, gitRepo.cwd)).rejects.toThrow();
-  }
-  signed.verification.verified = false;
-  await expect(releasePreflight(push, fetcher, gitRepo.cwd)).rejects.toThrow(/signature/);
-  expect(readFileSync(output, 'utf8')).toBe(fields);
 });
 
 test('Pages recovery derives the commit from a published tag and enforces the same checks as publication', async ({ gitRepo }) => {
