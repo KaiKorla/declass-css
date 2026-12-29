@@ -5,30 +5,107 @@ import { repository, runNative, shellPath, test } from '../helpers/shell.js';
 
 const workflow = (name: string) => readFileSync(join(repository, '.github/workflows', name + '.yml'), 'utf8');
 
-test('only a successful extended matrix can emit release evidence for a tag', ({ checkout }) => {
+const commit = 'a'.repeat(40);
+const manifest = 'c'.repeat(64);
+const attemptURL = 'https://github.com/example/framework/actions/runs/99/attempts/2';
+const profiles = {
+  standard: { DISTRIBUTION: 'skipped', BROWSER: 'success', PLATFORM: 'skipped', VISUAL: 'skipped' },
+  compatibility: { DISTRIBUTION: 'success', BROWSER: 'skipped', PLATFORM: 'success', VISUAL: 'skipped' },
+  extended: { DISTRIBUTION: 'success', BROWSER: 'success', PLATFORM: 'success', VISUAL: 'success' },
+};
+
+function gate(checkout: string, profile: keyof typeof profiles, changes: NodeJS.ProcessEnv = {}) {
   const output = join(checkout, 'output');
+  writeFileSync(output, '');
   const env = {
-    ...process.env, PROFILE: 'extended', GITHUB_REF_TYPE: 'tag',
-    STATIC: 'success', DOCS: 'success', DISTRIBUTION: 'success', BROWSER: 'success', VISUAL: 'success',
+    ...process.env, PROFILE: profile, GITHUB_REF_TYPE: 'branch', GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_SERVER_URL: 'https://github.com', GITHUB_REPOSITORY: 'example/framework',
+    GITHUB_RUN_ID: '99', GITHUB_RUN_ATTEMPT: '2', GITHUB_SHA: commit, EXPECTED_SHA: commit,
     GITHUB_OUTPUT: shellPath(output), GITHUB_STEP_SUMMARY: shellPath(join(checkout, 'summary')),
-    EXPECTED_SHA: 'a'.repeat(40), MANIFEST: 'c'.repeat(64), VALIDATION_URL: 'https://example.test/attempts/1',
+    STATIC: 'success', DOCS: 'success', ...profiles[profile],
+    MANIFEST: profile === 'standard' ? '' : manifest, COMPARED_ATTEMPT: profile === 'standard' ? '' : '2',
+    VALIDATION_URL: attemptURL, ...changes,
   };
-  const gate = (changes: NodeJS.ProcessEnv) => {
-    writeFileSync(output, '');
-    const { status } = runNative('tools/validation-gates.sh', [], { env: { ...env, ...changes } });
-    return { status, outputs: readFileSync(output, 'utf8') };
-  };
-  expect(gate({})).toEqual({ status: 0, outputs:
-    `manifest_sha256=${env.MANIFEST}\nvalidated_sha=${env.EXPECTED_SHA}\nvalidation_url=${env.VALIDATION_URL}\n` });
-  for (const job of ['STATIC', 'DOCS', 'DISTRIBUTION', 'BROWSER', 'VISUAL']) {
-    for (const outcome of ['failure', 'skipped', 'cancelled', '']) {
-      expect(gate({ [job]: outcome })).toEqual({ status: 1, outputs: '' });
+  const { status } = runNative('tools/validation-gates.sh', [], { env });
+  return { status, outputs: readFileSync(output, 'utf8') };
+}
+
+const rejected = { status: 1, outputs: '' };
+const authorized = { status: 0, outputs: `manifest_sha256=${manifest}\nvalidated_sha=${commit}\nvalidation_url=${attemptURL}\n` };
+for (const profile of ['standard', 'compatibility', 'extended'] as const) {
+  test(`${profile} requires exactly its selected jobs and skips`, ({ checkout }) => {
+    expect(gate(checkout, profile)).toEqual(profile === 'extended' ? authorized : { status: 0, outputs: '' });
+    for (const [job, expected] of Object.entries({ STATIC: 'success', DOCS: 'success', ...profiles[profile] })) {
+      for (const outcome of ['success', 'failure', 'cancelled', 'skipped', '']) {
+        if (outcome !== expected) {
+          expect(gate(checkout, profile, { [job]: outcome }), `${job}=${outcome}`).toEqual(rejected);
+        }
+      }
+    }
+    const tag = { GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'tag' };
+    expect(gate(checkout, profile, tag)).toEqual(profile === 'extended' ? authorized : rejected);
+    expect(gate(checkout, profile, { EXPECTED_SHA: 'b'.repeat(40) })).toEqual(rejected);
+  });
+}
+
+test('reduced profiles cannot authorize releases or substitute for an extended attempt', ({ checkout }) => {
+  for (const event of ['pull_request', 'push']) {
+    expect(gate(checkout, 'standard', { GITHUB_EVENT_NAME: event })).toEqual({ status: 0, outputs: '' });
+    expect(gate(checkout, 'compatibility', { GITHUB_EVENT_NAME: event })).toEqual(rejected);
+  }
+  for (const profile of ['standard', 'compatibility'] as const) {
+    expect(gate(checkout, profile, { GITHUB_REF_TYPE: 'tag' })).toEqual(rejected);
+    expect(gate(checkout, 'extended', { PROFILE: profile })).toEqual(rejected);
+  }
+  expect(gate(checkout, 'standard', { MANIFEST: manifest, COMPARED_ATTEMPT: '2' })).toEqual(rejected);
+  expect(gate(checkout, 'standard', { PROFILE: 'unknown' })).toEqual(rejected);
+});
+
+test('comparison must supply a valid digest from this attempt before acceptance', ({ checkout }) => {
+  for (const profile of ['compatibility', 'extended'] as const) {
+    for (const change of [{ MANIFEST: '' }, { MANIFEST: manifest.slice(1) }, { MANIFEST: 'g'.repeat(64) },
+      { MANIFEST: manifest.toUpperCase() }, { COMPARED_ATTEMPT: '' }, { COMPARED_ATTEMPT: '1' }]) {
+      expect(gate(checkout, profile, change)).toEqual(rejected);
     }
   }
-  for (const change of [{ PROFILE: 'functional' }, { PROFILE: 'unknown' }, { MANIFEST: '' }, { MANIFEST: 'z'.repeat(64) }]) {
-    expect(gate(change)).toEqual({ status: 1, outputs: '' });
+  for (const change of [{ EXPECTED_SHA: '' }, { VALIDATION_URL: '' }, { VALIDATION_URL: attemptURL.slice(0, -1) + '1' },
+    { GITHUB_RUN_ID: '98' }, { GITHUB_SHA: 'b'.repeat(40) }]) {
+    expect(gate(checkout, 'extended', change)).toEqual(rejected);
   }
-  expect(gate({ GITHUB_REF_TYPE: 'branch', PROFILE: 'functional', VISUAL: 'skipped' }).status).toBe(0);
+});
+
+test('native profiles keep Linux and platform jobs separate and force the extended tag contract', () => {
+  const ci = workflow('ci');
+  expect(ci).toContain('options: [standard, compatibility, extended]');
+  expect(ci).toContain('default: standard');
+  expect(ci).toContain("PROFILE: ${{ inputs.source_sha && 'extended' || inputs.profile || 'standard' }}");
+  expect(ci).not.toMatch(/^ +(schedule|paths|paths-ignore):/m);
+  expect(ci).toContain("cancel-in-progress: ${{ github.event_name == 'pull_request' && !inputs.source_sha }}");
+  expect(workflow('release')).toContain('source_sha: ${{ needs.validate.outputs.commit }}');
+  const job = (id: string) => ci.split(`\n  ${id}:\n`)[1]!.split(/^  [a-z-]+:$/m)[0]!;
+  const portable = "inputs.source_sha || inputs.profile == 'compatibility' || inputs.profile == 'extended'";
+  expect(job('static')).toContain(`fromJSON((${portable})`);
+  expect(job('static')).toContain(`'["ubuntu-24.04", "windows-2025", "macos-26"]' || '["ubuntu-24.04"]'`);
+  expect(job('distribution-equivalence')).toContain('if: &cross-platform');
+  expect(job('distribution-equivalence')).toContain(portable);
+  expect(job('distribution-equivalence')).toContain('compared_attempt=$GITHUB_RUN_ATTEMPT');
+  expect(job('browser')).toContain("inputs.source_sha || inputs.profile != 'compatibility'");
+  expect(job('browser').match(/project: (\S+)/g)).toEqual(['project: chromium', 'project: firefox', 'project: webkit']);
+  expect(job('platform')).toContain('if: *cross-platform');
+  expect(job('platform')).toContain('steps: *browser-steps');
+  expect(job('platform').match(/project: (\S+)/g)).toEqual(['project: edge', 'project: webkit-macos']);
+  expect(job('visual')).toContain("inputs.source_sha || inputs.profile == 'extended'");
+  expect(job('visual')).toContain('project: [chromium, firefox, webkit]');
+  expect(job('static')).toContain('name: Static and distribution / ${{ matrix.os }}');
+  expect(job('browser')).toContain('name: &browser-name Functional ${{ matrix.label }} / ${{ matrix.os }}');
+  expect(job('platform')).toContain('name: *browser-name');
+  expect(job('platform')).toContain('label: Playwright WebKit platform');
+  expect(job('validation-gates')).toContain('name: Required automated validation');
+  expect(job('validation-gates')).toContain('if: always()');
+  expect(job('validation-gates')).toContain('needs: [static, docs, distribution-equivalence, browser, platform, visual]');
+  for (const id of ['static', 'docs', 'distribution-equivalence', 'browser', 'platform', 'visual']) {
+    expect(job('validation-gates')).toContain(`needs.${id}.result`);
+  }
 });
 
 test('release writes and production deployment depend on their respective verification jobs', () => {
@@ -42,7 +119,6 @@ test('release writes and production deployment depend on their respective verifi
     }
   }
   expect(ci).toContain('run: sh tools/validation-gates.sh');
-  expect(ci).toContain("inputs.source_sha && 'extended'");
   expect(release).not.toMatch(/workflow_dispatch|pages: write|npm ci/);
   const [readOnly, draft] = release.split('\n  draft:');
   expect(readOnly).not.toContain('contents: write');

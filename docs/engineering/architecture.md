@@ -285,6 +285,37 @@ publication, release integrity, least-privilege job permissions and automatic
 delivery of validated main documentation with released CSS. Hosted acceptance requires the positive relay, native artifact handoff,
 Azure publication and recovery cases below.
 
+### T12.4 — CI profile boundaries
+
+Use the [existing CI workflow](../../.github/workflows/ci.yml) and its stable
+**Required automated validation** aggregate. PRs and main pushes require
+Standard (six Linux jobs). A maintainer can dispatch Compatibility for all
+three distribution hosts and both focused native platform projects (eight
+jobs including the aggregate). Extended adds full Linux engine coverage
+and all three visual jobs to that portability matrix (fourteen jobs).
+Compatibility runs only on manual dispatch. There is no schedule or
+path exemption. [Profile matrix and evidence](build-testing.md#ci-profiles-and-evidence).
+
+The split delays routine detection of Windows and Darwin tooling, branded Edge
+and macOS WebKit regressions until deliberate qualification. Linux WebKit cannot
+qualify the Darwin port. Runner acquisition failures remain blocking wherever
+the platform is selected. Production smoke uses verified published CSS and
+stays independent of this profile selection.
+
+Native job conditions select the matrices. The aggregate checks the exact
+success/skip pattern and commit. Both cross-platform profiles require a valid
+digest from the current comparison attempt. Only successful Extended emits
+the existing three evidence outputs. Release preparation forces that profile,
+rechecks the event commit and attempt URL and consumes the matching Ubuntu
+distribution. Historical published-release verification is unchanged.
+
+Compared with T12.3d, CI YAML and the existing POSIX aggregate together grow
+from 417 to 448 lines. Shared browser steps keep the two functional matrices
+on the same provisioning and reporting path. Standard drops five hosted jobs
+per ordinary revision. Compatibility has seven validation jobs plus the
+aggregate. Release preparation retains its two outer jobs. Recheck hosted
+runner times on the same revision before claiming a measured speedup.
+
 ## T10 documentation deployment architecture
 
 A01–A05 describe the Azure Static Web Apps implementation at T12.3d.

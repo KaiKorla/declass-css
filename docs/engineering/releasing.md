@@ -13,7 +13,7 @@ The repository has three principal workflows:
 
 | Workflow | Responsibility |
 | --- | --- |
-| `.github/workflows/ci.yml` | Pull requests and pushes to `main` run functional validation. Newer runs on the same ref cancel superseded checks. Release calls always add the strict visual matrix. |
+| `.github/workflows/ci.yml` | Every PR and main push requires Standard. Only obsolete PR runs are cancelled. Compatibility is manual. Signed release calls force Extended on the exact candidate SHA. |
 | `.github/workflows/release.yml` | A new signed SemVer tag starts extended CI. Only a successful run can prepare a verified GitHub draft. |
 | `.github/workflows/docs.yml` | Eligible main pushes and verified stable release notifications build and deploy the production site to Azure. A maintainer can dispatch a fresh recovery from main. |
 
@@ -60,9 +60,17 @@ including project-prefix asset/link resolution, scriptless operation, theme beha
 narrow navigation, visible keyboard focus and print styling. These checks complement
 the framework's native/manual gates; they do not close them.
 
-Functional CI leaves approved visuals **NOT EVALUATED**. `test:extended` remains
-the full local selection. Preserve parity positive controls, narrowly guarded
-expected failures and separate report classifications. Investigate unexpected passes.
+Standard and Compatibility emit no release evidence. Compatibility qualifies
+native development tooling and byte identity but omits full Linux browser
+coverage. Both reduced profiles leave approved visuals **NOT EVALUATED**.
+An unavailable required host blocks Extended even if Standard passed on the
+same SHA. Investigate the runner evidence, then start a full fresh attempt.
+Never combine results across attempts. Keep the aggregate, native macOS job
+names and manifest-bearing draft identity compatible with immutable v1.0.0.
+
+`test:extended` remains the full local selection. Preserve parity positive
+controls, narrowly guarded expected failures and separate report classifications.
+Investigate unexpected passes.
 
 Baseline capture is a proposal. Follow [visual baseline qualification](visual-baselines.md)
 before accepting screenshots; rerun comparison with updating disabled. CI never

@@ -215,7 +215,7 @@ scriptless core navigation and minimal site CSS.
 
 **Status:** T12.1 audit complete. The maintainer approved the T12.2
 [architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
-and authorized migration through T12.3d. The
+and authorized migration through T12.4. The
 [reviewed T12.3a.1 CI attempt](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/attempts/2)
 passed required validation on `dac8f73`, including Windows static checks and
 three-platform byte identity. Exact-tag extended validation remains a release gate.
@@ -238,7 +238,7 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   [Baseline run 52469394904](https://github.com/KaiKorla/declass-css/actions/runs/52469394904)
   failed required validation after both macOS jobs were cancelled and byte
   comparison skipped. Hosted qualification and maintainer acceptance remain open.
-  Runner work belongs to T12.4.
+  T12.4 changes routine runner selection. Release qualification still needs macOS.
 - **T12.3d** implemented for review. Main builds verify GitHub Latest and hand
   the smoke-tested site to the main-only Azure job by native ID and digest.
   Retired deployment history, downgrade floors and broad probes. Control-only
@@ -247,7 +247,18 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   needs positive release relay, main push, artifact, failure/recovery and
   public CSS evidence. [Baseline run 52542446202](https://github.com/KaiKorla/declass-css/actions/runs/52542446202)
   failed required validation after two macOS cancellations. Full hosted
-  qualification remains open. T12.4 and T13 acceptance gates remain pending.
+  qualification remains open. T13 acceptance gates remain pending.
+- **T12.4** implemented for review. The [approved profile boundary](docs/engineering/architecture.md#t124--ci-profile-boundaries)
+  requires Standard (6) on main and PRs. Manual Compatibility (8) includes the
+  aggregate. Exact-candidate Extended (14) remains mandatory for releases.
+  [Pre-split CI](https://github.com/KaiKorla/declass-css/actions/runs/52553647612)
+  failed after GitHub reported macOS runner acquisition failures.
+  [Production build](https://github.com/KaiKorla/declass-css/actions/runs/52553647616)
+  passed without Azure upload. Local static and gate fixtures passed, including
+  historical v1.0.0 verification. Qualify the exact revision on hosted PR/main,
+  Compatibility and Extended, including native jobs, byte equality, visual
+  evidence and tag-attempt binding. Retain T12.3d hosted delivery checks,
+  T13 and release acceptance gates. T11 scope classification remains deferred.
 
 ## Later milestones
 

@@ -282,18 +282,33 @@ integrity verification.
 
 The three principal workflows are `ci.yml`, `release.yml` and `docs.yml` under
 `.github/workflows/`. **Continuous integration** handles pull requests, pushes to
-`main`, manual dispatch and reusable invocation. Pull requests and `main` use the
-full `functional` profile. A newer run cancels superseded validation on the same
-ref. Manual and reusable runs have separate concurrency groups.
+`main`, manual dispatch and signed-tag release calls. **Required automated
+validation** runs on every applicable revision. Only a newer revision of the
+same PR can cancel a superseded run. Main pushes, dispatches and release calls
+use run-specific CI groups. Production delivery has independent concurrency.
 
-| Scope | Required work |
-| --- | --- |
-| Static jobs on `ubuntu-24.04`, `windows-2025` and `macos-26` | Type checking, Playwright static/source-integrity checks, two deterministic CSS outputs and checksum/size metadata |
-| Cross-platform distribution | Byte equality of both CSS files and metadata from all three OSes, plus checksum verification |
-| Documentation | Digest-verified pinned Zola build, local links/assets and same-revision CSS; share that artifact with browser jobs |
-| Linux browser engines | Full functional Chromium, Firefox and WebKit coverage by default, including source/readable/minified parity and documentation smoke cases |
-| Windows/macOS platform cases | Branded Edge on `windows-2025` and managed WebKit on `macos-26`, selecting focused `@platform` regressions |
-| Extended visual gate | Independent strict approved-reference comparisons for all three Linux engines |
+| Profile | Executing jobs | Required work |
+| --- | ---: | --- |
+| `standard` | 6 | Ubuntu static and distribution, Zola, three full Linux functional engines and the aggregate |
+| `compatibility` | 8 | Three native static and distribution jobs, Zola, one byte comparison, two focused platform jobs and the aggregate |
+| `extended` | 14 | All Compatibility jobs, the three full Linux functional engines and three independent Linux visual jobs |
+
+Pull requests and main pushes always select Standard. No path skips or schedules
+apply. Use **Actions → Continuous integration → Run workflow** on the reviewed
+branch to select any profile. Leave `baseline_candidates=false` for qualification.
+Run Compatibility explicitly when changing supported build hosts, shell fixtures,
+packaging or platform behavior. A signed-tag release always calls Extended.
+The counts include the aggregate and exclude the tag verifier and draft writer.
+
+All selected static runners typecheck, run the complete static suite and token
+audit, and check two deterministic builds. Standard uses `ubuntu-24.04`.
+Compatibility and Extended also use `windows-2025` and `macos-26`, then compare
+the readable and minified CSS, `LICENSE` and `SHA256SUMS` byte for byte and verify each hash.
+Pinned Zola checks local links and shares the same-revision site in every profile.
+Linux Chromium, Firefox and WebKit run the full functional suites, including
+distribution parity. Branded Windows Edge and managed macOS WebKit run the
+focused `@platform` cases. Extended adds 20 approved comparisons per Linux
+engine. The local `test:functional` command retains its existing meaning.
 
 Static build, documentation build and browser jobs have a 60-minute execution
 limit. Browser installation has a 20-minute step limit. Edge uses one worker.
@@ -303,20 +318,27 @@ delays occur before these execution limits apply. Runner acquisition failures
 and installation or job timeouts block validation. Tests retain the 30-second
 timeout and zero retries.
 
-A manual run selects `functional` or `extended`. The reusable release call
-requires the event's exact commit and always runs extended validation. Each
-source checkout verifies its full SHA against the event before running checks.
-External Actions use reviewed commit pins. CI has read-only contents access
-and checkout credentials are never persisted.
+Each checkout verifies the full source SHA against the event before running
+checks. External Actions retain reviewed pins, read-only contents access and
+non-persistent checkout credentials. The reusable call takes only the exact
+candidate SHA. Select a branch for reduced manual runs. The gate rejects a reduced tag
+profile.
+The former `functional` dispatch choice is retired. Select `extended` to cover
+the previous five functional projects in one run.
 
-**Required automated validation** requires every selected matrix. A failed,
-cancelled, missing or skipped mandatory job blocks the aggregate. Functional
-runs report approved comparisons as **NOT EVALUATED**. Extended validation
-also requires successful approved-reference comparisons for all three managed Linux engines.
-The aggregate emits the validated commit, attempt URL and manifest digest
-only on success. The [release workflow](releasing.md) uses that
-evidence and the verified distribution to prepare a draft. Human publication
-of a stable release triggers documentation reconciliation.
+The aggregate admits only the declared skips. Standard skips byte comparison,
+focused platforms and visuals. Compatibility skips Linux functional engines
+and visuals. Extended requires every job. Missing, cancelled or failed work
+blocks acceptance. Reduced runs leave release outputs empty. Compatibility
+still verifies the current attempt's manifest. Only Extended can emit a commit,
+attempt URL and manifest digest. A fresh aggregate cannot reuse comparison
+evidence from an earlier attempt. For release evidence rerun **all jobs**.
+
+A macOS acquisition failure leaves Compatibility and Extended incomplete.
+Review job annotations, runner assignment, steps and timings independently
+of test outcomes. Increasing test timeouts cannot fix an unassigned runner.
+Retain the hosted extended acceptance and human gates in the
+[release checklist](releasing.md#required-automated-acceptance).
 
 The static publication fixtures execute the workflow's Git, Bash and file
 checks in disposable repositories with an offline GitHub CLI stand-in.

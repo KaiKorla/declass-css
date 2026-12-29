@@ -105,7 +105,7 @@ or assertions merely to make the candidates acceptable.
 ## Execute and retain evidence
 
 After a maintainer reviews and authorizes making the exact test revision available
-on GitHub, functional CI runs this matrix and summarizes its results. Uploading
+on GitHub, Standard and Extended CI run this matrix and summarize its results. Uploading
 the reports requires a private repository. Verify the full tested SHA.
 Review the popover results alongside the separate iframe and modal limitations.
 Require a new reviewed capture when the actual rendering inputs change.

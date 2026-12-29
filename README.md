@@ -77,8 +77,9 @@ requires exact-candidate extended CI, native-browser and accessibility checks,
 contribution and fixture rights review, and explicit maintainer authorization.
 See the [release checklist](docs/engineering/releasing.md).
 
-Pull requests and pushes to `main` run functional CI. Signed release tags trigger
-extended validation and prepare a GitHub draft. A human maintainer publishes
+Pull requests and pushes to `main` run Standard CI on Linux. Dispatch Compatibility
+for Windows and macOS checks and distribution byte comparison. Signed release
+tags trigger Extended validation and prepare a GitHub draft. A human maintainer publishes
 the release. A verified stable publication starts Azure documentation delivery. See the
 [release lifecycle and GitHub setup](docs/engineering/releasing.md#workflow-responsibilities).
 The [T10 deployment design](docs/engineering/architecture.md#t10-documentation-deployment-architecture)

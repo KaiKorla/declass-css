@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: Functional regression by default; extended requires approved visual references
+        description: Standard Linux checks, compatibility across OSes, or extended with approved visuals
         type: choice
-        options: [extended, functional]
-        default: functional
+        options: [standard, compatibility, extended]
+        default: standard
       baseline_candidates:
         description: Private repository and extended profile only - capture candidates for human review
         type: boolean
@@ -26,16 +26,16 @@ on:
         description: Digest of the checksum manifest compared across all platforms
         value: ${{ jobs.validation-gates.outputs.manifest_sha256 }}
       validated_sha:
-        description: Exact commit accepted by the selected validation profile
+        description: Exact commit accepted by extended validation
         value: ${{ jobs.validation-gates.outputs.validated_sha }}
       validation_url:
         description: Workflow attempt containing the accepted automated evidence
         value: ${{ jobs.validation-gates.outputs.validation_url }}
 
-# Reusable release checks and manual reviews must not cancel one another.
+# Only newer revisions of the same PR may interrupt this workflow.
 concurrency:
-  group: ci-${{ (inputs.source_sha || github.event_name == 'workflow_dispatch') && github.run_id || github.ref }}
-  cancel-in-progress: ${{ !inputs.source_sha && github.event_name != 'workflow_dispatch' }}
+  group: ci-${{ github.repository }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !inputs.source_sha }}
 
 permissions:
   contents: read
@@ -46,7 +46,7 @@ defaults:
     shell: bash
 
 env:
-  PROFILE: ${{ inputs.source_sha && 'extended' || inputs.profile || 'functional' }}
+  PROFILE: ${{ inputs.source_sha && 'extended' || inputs.profile || 'standard' }}
   DECLASS_SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
   MSYS: winsymlinks:nativestrict
@@ -57,7 +57,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-26]
+        os: >-
+          ${{ fromJSON((inputs.source_sha || inputs.profile == 'compatibility' || inputs.profile == 'extended')
+            && '["ubuntu-24.04", "windows-2025", "macos-26"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -165,13 +167,16 @@ jobs:
   distribution-equivalence:
     name: Cross-platform distribution bytes
     needs: static
+    if: &cross-platform ${{ inputs.source_sha || inputs.profile == 'compatibility' || inputs.profile == 'extended' }}
     outputs:
+      compared_attempt: ${{ steps.compare.outputs.compared_attempt }}
       manifest_sha256: ${{ steps.compare.outputs.manifest_sha256 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          digest-mismatch: error
           pattern: distribution-${{ github.run_attempt }}-*
           path: distributions
       - id: compare
@@ -185,12 +190,14 @@ jobs:
             (cd "distributions/distribution-$GITHUB_RUN_ATTEMPT-$platform" && sha256sum -c SHA256SUMS)
           done
           digest=$(sha256sum "distributions/distribution-$GITHUB_RUN_ATTEMPT-ubuntu-24.04/SHA256SUMS")
+          echo "compared_attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           echo "manifest_sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
 
   browser:
-    name: Functional ${{ matrix.label }} / ${{ matrix.os }}
+    name: &browser-name Functional ${{ matrix.label }} / ${{ matrix.os }}
     needs: docs
-    env:
+    if: ${{ inputs.source_sha || inputs.profile != 'compatibility' }}
+    env: &browser-env
       DECLASS_DOCS_PREBUILT: '1'
     strategy:
       fail-fast: false
@@ -211,19 +218,9 @@ jobs:
             install: webkit
             scope: engine
             label: Playwright WebKit
-          - os: windows-2025
-            project: edge
-            install: msedge
-            scope: platform
-            label: Microsoft Edge (branded Blink)
-          - os: macos-26
-            project: webkit-macos
-            install: webkit
-            scope: platform
-            label: Playwright WebKit platform
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    steps:
+    steps: &browser-steps
       - run: git config --global core.autocrlf false
       - *checkout
       - *verify-source
@@ -268,10 +265,33 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  platform:
+    name: *browser-name
+    needs: docs
+    if: *cross-platform
+    env: *browser-env
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            project: edge
+            install: msedge
+            scope: platform
+            label: Microsoft Edge (branded Blink)
+          - os: macos-26
+            project: webkit-macos
+            install: webkit
+            scope: platform
+            label: Playwright WebKit platform
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps: *browser-steps
+
   visual:
     name: Approved visual comparison / ${{ matrix.project }} / ubuntu-24.04
     needs: docs
-    if: ${{ inputs.source_sha != '' || inputs.profile == 'extended' }}
+    if: ${{ inputs.source_sha || inputs.profile == 'extended' }}
     env:
       DECLASS_DOCS_PREBUILT: '1'
     strategy:
@@ -341,7 +361,7 @@ jobs:
 
   validation-gates:
     name: Required automated validation
-    needs: [static, docs, distribution-equivalence, browser, visual]
+    needs: [static, docs, distribution-equivalence, browser, platform, visual]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -363,15 +383,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: sh tools/check-commit-message.sh "$BASE_SHA" "$HEAD_SHA"
-      - name: Require every matrix job to pass
+      - name: Require exactly the selected validation profile
         id: accepted
         env:
           EXPECTED_SHA: ${{ inputs.source_sha || github.sha }}
           VALIDATION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+          COMPARED_ATTEMPT: ${{ needs.distribution-equivalence.outputs.compared_attempt }}
           MANIFEST: ${{ needs.distribution-equivalence.outputs.manifest_sha256 }}
           STATIC: ${{ needs.static.result }}
           DOCS: ${{ needs.docs.result }}
           DISTRIBUTION: ${{ needs.distribution-equivalence.result }}
           BROWSER: ${{ needs.browser.result }}
+          PLATFORM: ${{ needs.platform.result }}
           VISUAL: ${{ needs.visual.result }}
         run: sh tools/validation-gates.sh
