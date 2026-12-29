@@ -36,14 +36,13 @@ their bytes and `SHA256SUMS` across the three supported runner OSes.
 Draft preparation compares the standalone attachment with trusted main.
 Published-release verification compares it with the tagged source. Both verify
 the checksum manifest for all three files. The immutable v1.0.0 stylesheets
-retain their original full MIT comments. Production documentation compares a
-rebuild using that tag's packaging tools with the published manifest and stages
-the verified release files unchanged. No header conversion is needed.
+retain their original full MIT comments. Production documentation stages the
+verified published bytes unchanged, including the accompanying complete license.
 
 Documentation preparation copies both licensed sheets and `LICENSE` into ignored
 `docs/static/assets/`; the built site exposes the license through its footer.
-The documentation check verifies those bytes against the current build and root
-license. Redistribute the modular nine-file `src/` tree with `LICENSE`; individual
+Production verification checks the staged files against the release manifest.
+Redistribute the modular nine-file `src/` tree with `LICENSE`; individual
 source modules do not carry standalone distribution banners. Generated CSS/site
 files remain untracked.
 

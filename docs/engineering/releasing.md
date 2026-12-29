@@ -284,7 +284,7 @@ varies. Consult the [compatibility guide](../content/compatibility.md) for docum
 ## Documentation delivery and redeployment
 
 The [production documentation](https://declass.korla.cloud/) is built from
-protected main with the highest verified stable CSS release. An eligible docs
+protected main with GitHub's verified Latest stable CSS release. An eligible docs
 push, a stable release publication verified by the same workflow, or a fresh
 maintainer dispatch from main can request deployment. Manual recovery uses an
 empty dispatch. For content recovery use a reviewed revert on main.
@@ -292,9 +292,10 @@ empty dispatch. For content recovery use a reviewed revert on main.
 The read-only verifier ties the signed annotated tag and immutable release to
 the native release run and attempt, tag object, commit, release ID and CI
 manifest. It checks the required extended jobs and fetches the CSS, LICENSE
-and manifest by exact asset ID. The production build compares an independent
-rebuild from the exact published tag with the release manifest. It uses only
-the verified published bytes in the website. See the [production build guide](build-testing.md#production-documentation-validation).
+and manifest by exact asset ID. It verifies all four GitHub digests and checks
+the three content files against the CI-bound manifest. Reproducibility is
+qualified during release preparation. Production stages the published bytes
+directly and stops if evidence is missing. See the [production build guide](build-testing.md#production-documentation-validation).
 
 Freshness validation binds the site to its originating workflow run, checks
 protected main and the current stable release again, and requires the native
@@ -627,7 +628,7 @@ main recovery if its stable notification never relays.
    removed or renamed route to verify stale-file removal on both origins.
 2. On the next regular, independently authorized stable CSS release, observe human
    publication, the positive tag-event-to-main bot relay, and the serialized main
-   run selecting the highest stable release. Verify the new release identity,
+   run selecting GitHub Latest. Verify the new release identity,
    provenance, artifact hashes and live CSS on both origins. Existing hosted
    evidence covers rejection of relay impersonation. No artificial release is
    needed for qualification.

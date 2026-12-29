@@ -6,9 +6,8 @@ import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import type { JSONReport, JSONReportSuite } from '@playwright/test/reporter';
-import { git, releaseContentNames } from '../tools/release-policy.mts';
-import { comparePublishedBuild, verifyLatestStableRelease } from '../tools/verify-release.mts';
-import { checkDocumentation } from './check.mts';
+import { assertAssetChecksums, git, releaseContentNames } from '../tools/release-policy.mts';
+import { verifyLatestStableRelease } from '../tools/verify-release.mts';
 
 export function productionBaseURL(value: string) {
   const base = new URL(value);
@@ -27,6 +26,13 @@ async function treeFiles(directory: string): Promise<string[]> {
     assert(entry.isFile(), `Unexpected non-regular file in documentation tree: ${path}`);
     return [path];
   }))).flat();
+}
+
+export async function verifySiteAssets(site: string, checksums: string) {
+  const assets = join(site, 'assets');
+  assert.deepEqual((await readdir(assets)).sort(), [...releaseContentNames].sort(), 'Unexpected framework asset inventory');
+  assertAssetChecksums(checksums, new Map(await Promise.all(releaseContentNames.map(async name =>
+    [name, await readFile(join(assets, name))] as const))));
 }
 
 export async function siteDigest(site: string) {
@@ -59,7 +65,7 @@ export function assertDocumentationSmoke(report: JSONReport) {
   return cases.length;
 }
 
-export async function buildProductionDocs(environment = process.env, fetcher: typeof fetch = fetch, cwd = process.cwd()) {
+export async function buildProductionDocs(environment = process.env, cwd = process.cwd()) {
   const docsCommit = environment.DOCS_COMMIT ?? '';
   assert(/^[a-f0-9]{40}$/.test(docsCommit), 'DOCS_COMMIT must identify an exact trusted main commit');
   assert.equal(git(['rev-parse', 'HEAD'], cwd), docsCommit, 'Check out DOCS_COMMIT before building production documentation');
@@ -83,21 +89,10 @@ export async function buildProductionDocs(environment = process.env, fetcher: ty
     if (result.error) throw result.error;
     assert.equal(result.status, 0, `Failed to run ${command} ${args[0] ?? ''}`);
   }
-  const release = await verifyLatestStableRelease(environment, fetcher, cwd);
+  const release = await verifyLatestStableRelease(environment, undefined, cwd);
   const work = await mkdtemp(join(tmpdir(), 'declass-production-docs-'));
   let stagedArtifact: string | undefined;
   try {
-    const taggedSource = join(work, 'tagged-source');
-    run('git', ['clone', '--quiet', '--shared', '--no-checkout', '--no-tags', '--', cwd, taggedSource]);
-    run('git', ['checkout', '--quiet', '--detach', release.commit], taggedSource);
-    assert.equal(git(['rev-parse', 'HEAD'], taggedSource), release.commit);
-    run(process.execPath, [npm, 'ci', '--no-audit', '--no-fund'], taggedSource);
-    run(process.execPath, [npm, 'run', 'build:check'], taggedSource);
-    await comparePublishedBuild({
-      PUBLISHED_CHECKSUMS_B64: release.checksumsBase64,
-      RELEASE_BUILD_DIR: join(taggedSource, 'build'),
-    });
-
     const archive = join(work, 'docs.tar');
     run('git', ['archive', '--format=tar', `--output=${archive}`, docsCommit, 'docs/content', 'docs/templates', 'docs/static', 'docs/zola.toml']);
     run('tar', ['-xf', archive, '-C', work]);
@@ -119,7 +114,7 @@ export async function buildProductionDocs(environment = process.env, fetcher: ty
     const site = join(stagedArtifact, 'site');
     run('zola', ['--root', docs, 'check', '--skip-external-links']);
     run('zola', ['--root', docs, 'build', '--base-url', baseURL.href, '--output-dir', site]);
-    await checkDocumentation(site, { baseURL, checksums: release.checksums });
+    await verifySiteAssets(site, release.checksums);
     const siteSha256 = await siteDigest(site);
 
     const report = join(work, 'smoke.json');

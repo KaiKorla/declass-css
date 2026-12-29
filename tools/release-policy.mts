@@ -13,12 +13,6 @@ export interface ReleaseTarget extends ReleaseTag {
   tagObject: string;
 }
 
-interface StableReleaseSelection {
-  id: number;
-  tag: string;
-  commit: string;
-}
-
 export interface ResolveReleaseOptions {
   cwd?: string;
   expectedCommit?: string;
@@ -34,6 +28,7 @@ export interface ReleaseAsset {
   name: ReleaseAssetName;
   size: number;
   state: 'uploaded';
+  digest: string;
 }
 
 export interface ValidatedRelease extends ReleaseTag {
@@ -73,34 +68,6 @@ export function compareStableVersions(tag: string, current: string): number {
     if (candidate !== incumbent) return candidate > incumbent ? 1 : -1;
   }
   return 0;
-}
-
-export async function selectHighestStableRelease(inventory: AsyncIterable<unknown> | Iterable<unknown>): Promise<StableReleaseSelection> {
-  const ids = new Set<number>();
-  const tags = new Set<string>();
-  let highest: StableReleaseSelection | undefined;
-  for await (const release of inventory) {
-    assert(record(release) && positiveInteger(release.id) && typeof release.draft === 'boolean',
-      'Invalid release inventory record');
-    assert(!ids.has(release.id), `Duplicate release ID in inventory: ${release.id}`);
-    ids.add(release.id);
-    if (release.draft) continue;
-
-    assert(typeof release.tag_name === 'string' && typeof release.prerelease === 'boolean'
-      && publicationTimestamp(release.published_at), `Invalid published release inventory record: ${release.id}`);
-    const { tag, prerelease } = parseReleaseTag(release.tag_name);
-    assert.equal(release.prerelease, prerelease, `Release prerelease flag disagrees with tag ${tag}`);
-    assert(!tags.has(tag), `Duplicate published release tag in inventory: ${tag}`);
-    tags.add(tag);
-    if (prerelease) continue;
-
-    assert(typeof release.target_commitish === 'string', `Missing target commit for stable release ${tag}`);
-    if (!highest || compareStableVersions(tag, highest.tag) > 0) {
-      highest = { id: release.id, tag, commit: release.target_commitish };
-    }
-  }
-  assert(highest, 'No published stable release in the GitHub release inventory');
-  return highest;
 }
 
 export function git(args: string[], cwd?: string): string {
@@ -173,8 +140,9 @@ export function assertPublishedRelease(
     assert(positiveInteger(asset.id) && !ids.has(asset.id), `${name} must have a unique positive asset ID`);
     assert(positiveInteger(asset.size), `${name} must be nonempty`);
     assert.equal(asset.state, 'uploaded', `${name} upload must be complete`);
+    assert(typeof asset.digest === 'string' && /^sha256:[a-f0-9]{64}$/.test(asset.digest), `${name}: missing GitHub SHA-256 digest`);
     ids.add(asset.id);
-    assets[name] = { id: asset.id, name, size: asset.size, state: 'uploaded' };
+    assets[name] = { id: asset.id, name, size: asset.size, digest: asset.digest, state: 'uploaded' };
   }
   assert.equal(release.assets.length, releaseAssetNames.length, 'Unexpected release attachment');
   return { id: release.id, tag: target.tag, commit: target.commit, prerelease: target.prerelease, assets };

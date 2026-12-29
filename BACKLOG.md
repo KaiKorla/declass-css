@@ -136,7 +136,7 @@ remain open alongside qualification of the next eligible upload.
 This milestone requires no CSS release or version increment.
 
 **Goal:** Build documentation from protected `main` using exclusively the
-highest verified stable release's framework CSS and license. Migrate the
+verified GitHub Latest stable release's framework CSS and license. Migrate the
 production site to Azure Static Web Apps (`Microsoft.Web/staticSites`),
 preferably on the Free plan. Deploy only validated Zola output with
 `skip_app_build: true` through the existing GitHub Actions architecture.
@@ -153,7 +153,7 @@ the production site. Mixed pushes with website inputs qualify.
 | ID | Work package | Dependencies and exit criteria |
 | --- | --- | --- |
 | T10.1 | Technical architecture and deployment policy | Approved. Documented A01–A05, trust boundaries, platform limits, trigger behavior, verification and acceptance cases. |
-| T10.2 | Stable release selection and verification | Accepted. The read-only verifier selects the numeric maximum from the complete inventory and returns verified bytes and manifest evidence. |
+| T10.2 | Stable release selection and verification | Accepted. T12.3c supersedes numeric selection with GitHub Latest and retains verified bytes and manifest evidence. |
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
 | T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
 | T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. A protected documentation push also passed. Positive release relay, deployment-job freshness and native deployment evidence remain open. |
@@ -215,7 +215,7 @@ scriptless core navigation and minimal site CSS.
 
 **Status:** T12.1 audit complete. The maintainer approved the T12.2
 [architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
-and authorized migration through T12.3b. The
+and authorized migration through T12.3c. The
 [reviewed T12.3a.1 CI attempt](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/attempts/2)
 passed required validation on `dac8f73`, including Windows static checks and
 three-platform byte identity. Exact-tag extended validation remains a release gate.
@@ -229,11 +229,19 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   signed candidate. Maintainer acceptance remains open.
 - **T12.3b.1** fixes the [Windows publication fixture failure](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/job/161976461477)
   by matching Ubuntu checksum formatting in the offline test. Retain all three
-  static platforms. Hosted confirmation on the corrected revision remains open.
-- Subsequent documentation delivery slices target GitHub's designated Latest
-  stable release, native authorization and artifact handoff, and reduced public
-  probes. Keep current production behavior through T12.3b. Review fixture
-  maintenance separately. The tooling target remains zero `.mts` files.
+  static platforms. Windows and Linux passed on the corrected baseline.
+- **T12.3c** implemented for review. GitHub Latest supplies immutable CSS and
+  LICENSE with four GitHub digests, manifest and exact extended CI evidence.
+  Maintainer approved moving independent rebuild verification to release
+  qualification only. Zola, browser smoke and asset checks remain. PR review
+  owns HTML conventions. This supersedes T10.2 selection and T10.3 rebuild policy.
+  [Baseline run 52469394904](https://github.com/KaiKorla/declass-css/actions/runs/52469394904)
+  failed required validation after both macOS jobs were cancelled and byte
+  comparison skipped. Hosted qualification and maintainer acceptance remain open.
+  Runner work belongs to T12.4.
+- **T12.3d** pending. Preserve delivery authorization, deployment history,
+  downgrade floor, artifact transfer and live verification until that slice.
+  The tooling target remains zero `.mts` files.
 
 ## Later milestones
 

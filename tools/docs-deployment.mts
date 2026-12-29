@@ -3,11 +3,10 @@ import { createHash } from 'node:crypto';
 import { appendFile, readFile, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { productionBaseURL, siteDigest } from '../docs/production.mts';
-import { checkDocumentation } from '../docs/check.mts';
+import { productionBaseURL, siteDigest, verifySiteAssets } from '../docs/production.mts';
 import { githubAPI } from './github-api.mts';
-import { compareStableVersions, git, gitOutput, parseReleaseTag, releaseContentNames, selectHighestStableRelease } from './release-policy.mts';
-import { assertMaintainer, verifyLatestStableRelease } from './verify-release.mts';
+import { compareStableVersions, git, gitOutput, parseReleaseTag, releaseContentNames } from './release-policy.mts';
+import { assertMaintainer, latestStable, verifyLatestStableRelease } from './verify-release.mts';
 
 const workflow = '.github/workflows/docs.yml';
 const mainRef = 'refs/heads/main';
@@ -156,7 +155,7 @@ export async function verifyArtifact(directory: string, expected: { provenanceSh
   assert.equal(digest(manifest), provenance.manifestSha256, 'Artifact release manifest digest mismatch');
   const site = join(directory, 'site');
   assert.equal(await siteDigest(site), provenance.siteSha256, 'Documentation site digest mismatch');
-  await checkDocumentation(site, { baseURL: expected.baseURL, checksums: new TextDecoder('utf-8', { fatal: true }).decode(manifest) });
+  await verifySiteAssets(site, new TextDecoder('utf-8', { fatal: true }).decode(manifest));
   return { provenance, site };
 }
 
@@ -307,12 +306,12 @@ async function main(env = process.env) {
   const { provenance } = await verifyArtifact(required(env, 'DOCS_ARTIFACT_DIR'),
     { provenanceSha256: required(env, 'PROVENANCE_SHA256'), docsCommit, baseURL });
   assertCurrentDocumentation(docsCommit, head, cwd);
-  const release = await verifyLatestStableRelease(env, fetch, cwd);
+  const release = await verifyLatestStableRelease(env, undefined, cwd);
   assertCurrentRelease(provenance, release);
   await verifyDeploymentHistory(api, env, release);
-  const [selected] = await Promise.all([selectHighestStableRelease(api.releases()), assertProtectedMain(api, head)]);
+  const [selected] = await Promise.all([latestStable(api), assertProtectedMain(api, head)]);
   assert(selected.tag === release.tag && String(selected.id) === release.releaseId && selected.commit === release.commit,
-    'Stable release inventory changed during final validation. Start a fresh request');
+    'GitHub Latest release changed during final validation. Start a fresh request');
 }
 
 if (basename(process.argv[1] ?? '') === 'docs-deployment.mts') {

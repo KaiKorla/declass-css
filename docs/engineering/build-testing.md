@@ -95,10 +95,9 @@ current revision's stylesheets. Never copy an older release artifact into this t
 
 `docs:build` prepares assets and runs `zola --root docs build`, producing ignored
 `docs/public/`. `docs:check` builds, runs Zola's internal-link check with external
-requests disabled and checks emitted local links/assets. External destinations
-remain unverified by that command. The small documentation smoke suite exercises
-the generated site through the existing Playwright browser projects; it complements
-the framework's broader regression suites.
+requests disabled. Review generated semantics and editorial conventions in PRs.
+The documentation smoke suite exercises the generated site through the existing
+Playwright browser projects.
 
 Write documentation links as `@/path/to/page.md` so Zola resolves them under the
 configured base URL. Link repository source on GitHub or use plain filenames;
@@ -156,7 +155,7 @@ Local development and framework CI continue to use checkout CSS.
 From a trusted checkout at the exact reviewed main commit, install locked
 dependencies and provision managed Chromium and Zola. Fetch complete main
 and tag history before running. For hosted builds use the existing
-digest-verified Zola setup. Provide the repository and a GitHub token with
+digest-verified Zola setup and GitHub CLI. Set `GITHUB_REPOSITORY` and `GH_TOKEN` with
 read access to release and Actions evidence through the job environment.
 
 ```sh
@@ -168,12 +167,11 @@ Use the canonical absolute HTTP(S) base URL. A subpath such as
 The build normalizes a missing trailing slash. `DOCS_ARTIFACT_DIR` can select
 a fresh output directory and defaults to `build/docs-production`.
 
-The command checks main ancestry, verifies the highest released stable CSS
-through GitHub, and independently runs the reproducible distribution build
-in an isolated exact-tag checkout. It exports only committed documentation
-inputs and supplies only the verified release assets. Zola checks internal
-links with external requests disabled. The emitted-site check covers canonical
-URLs, local links, anchors, semantic structure and the exact framework asset
+The command checks main ancestry and verifies GitHub's immutable Latest stable
+release, including all four GitHub digests, the checksum manifest and the exact
+extended CI attempt. It exports committed documentation inputs and stages the
+verified published bytes directly. Zola checks internal content links with
+external requests disabled. The generated framework files must match the exact
 inventory and checksums. The existing Chromium docs smoke tests serve the
 actual prebuilt output without rebuilding CSS or documentation. All selected
 cases must pass without skips or expected failures. Site integrity is checked

@@ -241,7 +241,32 @@ published-release verifier still consumes the original job names, tag object,
 manifest and attempt marker, including v1.0.0. The remaining API helper only
 reads documentation delivery evidence and attachments.
 
-The following decisions govern the later documentation migration.
+T12.3c removes the HTML scanner, historical build comparison and release
+enumeration. The remaining production builder owns staging, smoke evidence
+and the current artifact contract. The release policy, verifier and GitHub
+reader also serve freshness and publication notifications. Delivery still
+requires its authorization and history module. The separate audio fixture
+generator has no role in this slice.
+
+Against the T12.3b.1 baseline, tracked tooling falls from 26 files, 2,942 lines
+and 147,254 bytes to 25 files, 2,766 lines and 137,222 bytes. This counts
+`.mts`, shell, AWK, hooks, workflow/action YAML and TypeScript test support
+including Playwright configuration. It excludes specifications and package
+metadata. The `.mts` subset falls from seven files to six.
+
+T12.3c uses GitHub CLI for read-only evidence and release downloads. The first
+two decisions below apply now. The remaining delivery decisions await T12.3d.
+The deployment floor can still reject a lower designated version during this
+transition. It never substitutes another release.
+
+The maintainer approved retiring independent source-to-CSS reproduction during
+documentation builds. Reproducibility remains a release qualification gate.
+The repository immutability setting protects future publications. Require
+`immutable: true` on each release, including historical v1.0.0. Native digests
+and the manifest prove byte identity. They cannot establish who approved those
+bytes or reproduce them from source. Signed tag verification, main ancestry,
+manual publication and the successful exact extended CI attempt provide the
+source and authorization evidence. Editable notes alone cannot authorize assets.
 
 | Approved target | Intentionally retired guarantee |
 | --- | --- |
@@ -259,7 +284,7 @@ implementations.
 
 ## T10 documentation deployment architecture
 
-A01–A05 describe the Azure Static Web Apps architecture in use through T12.3b.
+A01–A05 describe the Azure Static Web Apps architecture in use through T12.3c.
 GitHub remains authoritative for source, CSS releases, validation and supply-chain
 provenance. The [current delivery workflow](releasing.md#documentation-delivery-and-redeployment)
 continues until the applicable [T12 replacement](#t12-native-tooling-first) lands.
@@ -273,40 +298,24 @@ responsibilities continue.
 
 `docs.yml` accepts eligible main pushes, stable publication relays and fresh
 manual recovery on main. The production build takes website inputs from protected
-main and CSS and LICENSE from the verified highest stable release. It compares
-an isolated tagged rebuild with the release manifest and runs Zola checks,
-emitted-site checks and browser smoke. The upload uses the validated artifact
+main and CSS and LICENSE from the verified GitHub Latest stable release. Zola
+checks content links. Production compares emitted files with the release manifest
+and runs browser smoke. The upload uses the validated artifact
 after a final freshness and deployment-history check.
 
 ### A01 — Select the stable release
 
-Enumerate the repository's published release inventory using the GitHub REST API
-and follow pagination to completion. Consider the existing canonical stable
-`vMAJOR.MINOR.PATCH` namespace. Exclude drafts and prereleases, including
-prerelease tags. Compare major, minor and patch in order as exact integers.
-GitHub's “Latest” label, result order and timestamps carry no SemVer precedence.
-Reject inconsistent candidate metadata, duplicate identities and incomplete
-inventory. Select the maximum before checking immutability, signature,
-provenance or artifact health. If the inventory is unusable, has no stable
-candidate, or the maximum fails verification, stop with an actionable diagnostic.
-See the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#list-releases).
+Read [GitHub Latest](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+with `gh api` at build time and again for freshness. Require an immutable,
+published, canonical stable tag. Resolve its exact ID, tag and full target SHA
+against the release by tag. Missing, inconsistent or inaccessible evidence
+stops delivery. There is no search for another version or local CSS fallback.
 
-T10.2 adds the read-only `node tools/verify-release.mts verify-stable` command.
-Run it from a trusted checkout with the complete tag history, `origin/main`,
-the existing GitHub repository and token environment, and read access to
-release and Actions evidence. It takes the tag, release ID and target SHA
-from the inventory, then verifies that same release against Git, the release
-detail endpoint, native Actions evidence and the downloaded assets. The
-underlying verifier returns the checked CSS, LICENSE and manifest bytes in
-memory for the production build. It verifies artifact provenance. Human
-publication and authorization of a deployment request remain separate checks.
-The stable release notification invokes the event-bound `verify` command
-before dispatching the protected-main workflow.
-
-Run `npx playwright test test/static/release.spec.ts --project=static` for
-fixture coverage of selection, pagination, identity binding and verifier
-regressions. GitHub's paginated inventory is a live view. A04 owns final
-freshness checks and comparison with the last successful deployment.
+Run `node tools/verify-release.mts verify-stable` with GitHub CLI, a trusted
+full-history checkout, `origin/main`, `GITHUB_REPOSITORY` and a read-only
+`GH_TOKEN` for contents and Actions. The production build consumes the verified
+bytes in memory. Publication notifications separately verify the event release
+before dispatch. See `test/static/release.spec.ts` for failure cases.
 
 ### A02 — Admit and validate deployment requests
 
@@ -315,7 +324,7 @@ freshness checks and comparison with the last successful deployment.
 | Push to protected `main` changing rendered site inputs | Automatically build, validate and deploy after cutover. Include `docs/content/**`, `docs/templates/**`, tracked site assets under `docs/static/**` and `docs/zola.toml`. A mixed push qualifies if it changes any of these inputs. |
 | CSS source, test, workflow, tooling, root guide or generated-file changes alone | No production deployment. Keep CI and its required checks independent. Exclude generated framework assets from the website-input classification. |
 | New tag, draft, prerelease publication, PR, non-main push, release edit or deletion | No production deployment. The existing tag and release acceptance process continues. |
-| Stable release published by a human maintainer | Automatically reconcile current main and current stable releases, then build, validate and deploy after cutover. Validate the notification's own ID, tag ref and commit separately from selection. An older publication can only reconcile to the current maximum. |
+| Stable release published by a human maintainer | Automatically reconcile current main and current stable releases, then build, validate and deploy after cutover. Validate the notification's own ID, tag ref and commit separately from selection. An older publication can only reconcile to the current Latest designation. |
 | Manual recovery | A human admin or maintainer starts a fresh `workflow_dispatch` from `main`. Resolve the current inputs using the same gates. No tag, commit, site artifact or downgrade override. A content recovery uses a reviewed revert on main. |
 
 Use native branch and path filters and check the exact before/after Git diff
@@ -344,21 +353,17 @@ See [path filter behavior](https://docs.github.com/en/actions/reference/workflow
 3. Verify the unique notes marker against the exact successful native tag
    workflow run and attempt, tag object, commit, release ID, required extended
    aggregate and native jobs, and draft job's manifest SHA-256. Download the
-   four exact attachments by ID. Verify sizes, manifest digest, checksums and
-   exact tagged LICENSE. The manifest binds both stylesheets byte for byte,
-   including the header used by that tag. Release notes and event data are
+   four exact attachments by ID. Verify sizes, all four GitHub SHA-256 digests,
+   manifest digest, checksums and exact tagged LICENSE. The manifest binds both
+   stylesheets byte for byte, including the header used by that tag. Release notes and event data are
    claims until corroborated.
-4. In a separate exact-tag checkout, install locked build tooling and run the
-   independent reproducible build comparison. Require both standalone bundles
-   and LICENSE to match the verified manifest. The comparison checkout and its
-   build outputs never supply files to the production site.
-5. Export the exact documentation content, templates, site assets and configuration
+4. Export the exact documentation content, templates, site assets and configuration
    from the trusted main commit. Stage only the verified downloaded stylesheets
    and LICENSE in the framework asset directory. Use the configured production
    base URL at the root or a subpath and run the
    [production documentation checks](build-testing.md#production-documentation-validation).
    Development and framework CI continue to build with checkout CSS.
-6. Retain the validated, hosting-independent static directory and its evidence.
+5. Retain the validated, hosting-independent static directory and its evidence.
    Record the docs SHA, CSS tag/commit/release ID and tag object, release
    run/attempt, manifest SHA-256, Zola version and site digest. Display the
    verified CSS tag in the site footer. The documentation workflow binds the
@@ -396,10 +401,10 @@ requires a fresh authorized dispatch. See
 
 **Freshness.** Confirm the running production workflow matches the reviewed main
 definition at resolution and at publication. Just before authorizing an upload
-to Azure Static Web Apps, re-read main and the complete stable inventory.
+to Azure Static Web Apps, re-read main and GitHub Latest.
 Confirm
 protected-main ancestry and matching site inputs and trusted controls, the same
-highest stable release ID/tag/target, remote signed tag object, immutable
+designated release ID/tag/target, remote signed tag object, immutable
 metadata, provenance and artifact/manifest binding. An unrelated CSS-only
 advance on main can leave the validated documentation inputs current. If
 relevant inputs changed or evidence is unavailable, stop and let a fresh run
@@ -413,7 +418,7 @@ See [rerun semantics](https://docs.github.com/en/actions/how-tos/manage-workflow
 
 **Downgrade floor and publication boundary.** Require the selected tag to be at
 least the last successfully deployed verified stable tag. Require the same
-release identity for equal versions. This covers loss of inventory entries
+release identity for equal versions. This covers changes to the designation
 through deletion, reclassification or incomplete visibility between runs.
 Bind the last successful GitHub deployment record to the exact Actions attempt,
 verified artifact and confirmed Azure endpoint. Use native deployment evidence
@@ -475,10 +480,10 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
 
 | Area | Positive evidence | Negative evidence |
 | --- | --- | --- |
-| Selection | Unordered, paginated inventory selects `v1.10.0` over `v1.9.9`, regardless of publication order or Latest label; large version components compare exactly. | Drafts, prereleases and tag-only entries never select. No stable release, incomplete inventory or a failed maximum blocks delivery even with an older valid release. |
+| Selection | GitHub Latest selects a stable publication even if another tag sorts higher. | Missing, draft, mutable, prerelease or invalid Latest blocks delivery without fallback. |
 | Triggers and actor | Docs-only and mixed pushes on main request deployment without awaiting framework CI. Authorized stable publication and fresh main recovery reconcile to the same current inputs. | CSS/test/CI-only, PR and non-main pushes, drafts and prereleases cannot deploy. Reject untrusted actor, forged or stale relay evidence, manual overrides and a missed/ambiguous diff as a basis for publication. |
-| Release integrity | Known-good release binds verified bytes to exact tag, commit, release ID, run/attempt and manifest. Independent rebuild matches all three published files. | Bad signature, moved or lightweight tag, wrong ancestry/ID/commit, mutable release, invalid or missing native evidence, wrong manifest, missing/extra/tampered asset, invalid license or differing rebuild blocks deployment. |
-| Site validation | Zola builds at the configured root or subpath with valid internal links, exact released assets and strict prebuilt browser smoke. Unreleased checkout CSS can differ without leaking into output. | Broken anchor/base path, wrong or extra framework asset, smoke failure/skip, stale output or interrupted validation produces no deployable artifact. |
+| Release integrity | Known-good release binds verified bytes to exact tag, commit, release ID, run/attempt and manifest. All four GitHub digests match the downloaded bytes. | Bad signature, moved or lightweight tag, wrong ancestry/ID/commit, mutable release, invalid or missing native evidence, wrong manifest, missing/extra/tampered asset, tagged LICENSE mismatch or missing digest blocks deployment. |
+| Site validation | Zola builds at the configured root or subpath with valid internal links, exact released assets and strict prebuilt browser smoke. Unreleased checkout CSS can differ without leaking into output. | Zola link error or failed browser navigation, wrong or extra framework asset, smoke failure/skip, stale output or interrupted validation produces no deployable artifact. |
 | Concurrency and cutover | Overlapping pushes, publications and recovery keep the active publication running. Delayed requests select current inputs and older publications cannot downgrade. | Changed docs, controls or release during validation blocks stale publication. Removed deployed release, unavailable last-success evidence, wrong artifact/attempt, queued overflow, reruns and legacy tag/main execution cannot deploy older inputs. |
 | Hosting and permissions | Azure Static Web Apps serves the same prebuilt artifact validated in GitHub Actions. A separately scoped main-only deployment produces auditable evidence. | A server-side build, API source, denied environment or missing verification evidence blocks publication. Ambiguous results require live endpoint and deployment-state reconciliation. |
 

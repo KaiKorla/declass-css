@@ -1,12 +1,12 @@
 // Read-only release validation for documentation delivery. Imports perform no API calls.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { appendFile, readFile } from 'node:fs/promises';
-import { basename, resolve } from 'node:path';
-import { githubAPI } from './github-api.mts';
+import { appendFile } from 'node:fs/promises';
+import { basename } from 'node:path';
+import { githubAPI, type GitHubRead } from './github-api.mts';
 import {
   git, gitOutput, assertAssetChecksums, assertPublishedRelease, releaseContentNames,
-  resolveReleaseTag, selectHighestStableRelease, type ReleaseAssetName, type ReleaseTarget,
+  resolveReleaseTag, parseReleaseTag, type ReleaseAssetName, type ReleaseTarget,
 } from './release-policy.mts';
 
 async function assertSignedTag(api: ReturnType<typeof githubAPI>, target: ReleaseTarget) {
@@ -111,7 +111,7 @@ async function verifyNativeReleaseRun(api: ReturnType<typeof githubAPI>, proof: 
   }
 }
 
-export async function verifyPublishedRelease(environment: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch, cwd = process.cwd()) {
+export async function verifyPublishedRelease(environment: NodeJS.ProcessEnv = process.env, fetcher?: GitHubRead, cwd = process.cwd()) {
   const tag = required(environment, 'RELEASE_TAG');
   const published = environment.GITHUB_EVENT_NAME === 'release';
   if (published) {
@@ -127,16 +127,22 @@ export async function verifyPublishedRelease(environment: NodeJS.ProcessEnv = pr
 }
 
 // Read-only evidence. The caller must authorize the deployment request separately.
-export async function verifyLatestStableRelease(environment: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch, cwd = process.cwd()) {
+export async function verifyLatestStableRelease(environment: NodeJS.ProcessEnv = process.env, fetcher?: GitHubRead, cwd = process.cwd()) {
   const api = githubAPI(environment, fetcher);
-  const selected = await selectHighestStableRelease(api.releases());
-  try {
-    const target = resolveReleaseTag(selected.tag, { cwd, expectedCommit: selected.commit });
-    return await verifyRelease(api, target, selected.id, cwd);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : 'Unknown verification error';
-    throw new Error(`Highest stable release ${selected.tag} (ID ${selected.id}) failed verification: ${reason}`, { cause: error });
-  }
+  const selected = await latestStable(api);
+  const target = resolveReleaseTag(selected.tag, { cwd, expectedCommit: selected.commit });
+  return verifyRelease(api, target, selected.id, cwd);
+}
+
+export async function latestStable(api: ReturnType<typeof githubAPI>) {
+  const release = await api.json<unknown>('/releases/latest');
+  assert(record(release) && positiveInteger(release.id) && typeof release.tag_name === 'string'
+    && typeof release.target_commitish === 'string' && /^[a-f0-9]{40}$/.test(release.target_commitish),
+    'Missing Latest release identity');
+  assert(release.draft === false && release.prerelease === false && !parseReleaseTag(release.tag_name).prerelease
+    && release.immutable === true && typeof release.published_at === 'string' && Number.isFinite(Date.parse(release.published_at)),
+    'Latest must be an immutable published stable release');
+  return { tag: release.tag_name, id: release.id, commit: release.target_commitish };
 }
 
 async function verifyRelease(
@@ -156,6 +162,7 @@ async function verifyRelease(
     const asset = release.assets[name];
     const bytes = await api.bytes(`/releases/assets/${asset.id}`);
     assert.equal(bytes.length, asset.size, `${name}: published asset size mismatch`);
+    assert.equal(`sha256:${createHash('sha256').update(bytes).digest('hex')}`, asset.digest, `${name}: GitHub digest mismatch`);
     return bytes;
   };
   const files = new Map(await Promise.all(releaseContentNames.map(async name => [name, await download(name)] as const)));
@@ -167,34 +174,18 @@ async function verifyRelease(
   assert.deepEqual(Buffer.from(files.get('LICENSE')!), Buffer.from(taggedLicense), 'Release LICENSE must match the tagged source');
   return {
     ...target, releaseId: String(release.id), provenance,
-    files, manifest, checksums, checksumsBase64: Buffer.from(checksums).toString('base64'),
+    files, manifest, checksums,
   };
-}
-
-export async function comparePublishedBuild(environment: NodeJS.ProcessEnv = process.env) {
-  const encoded = required(environment, 'PUBLISHED_CHECKSUMS_B64');
-  const manifest = Buffer.from(encoded, 'base64');
-  assert.equal(manifest.toString('base64'), encoded, 'Published checksums must be canonical base64');
-  const directory = resolve(environment.RELEASE_BUILD_DIR || 'build');
-  const files = new Map(await Promise.all(releaseContentNames.map(async name =>
-    [name, await readFile(resolve(directory, name))] as const)));
-  assertAssetChecksums(new TextDecoder('utf-8', { fatal: true }).decode(manifest), files);
 }
 
 async function main() {
   const command = process.argv[2] || 'verify';
-  if (command === 'compare') {
-    await comparePublishedBuild();
-    console.log('Both rebuilt CSS files and LICENSE match the published release checksums.');
-    return;
-  }
-  assert(command === 'verify' || command === 'verify-stable', 'Usage: node tools/verify-release.mts [verify|verify-stable|compare]');
+  assert(command === 'verify' || command === 'verify-stable', 'Usage: node tools/verify-release.mts [verify|verify-stable]');
   const verified = command === 'verify-stable' ? await verifyLatestStableRelease() : await verifyPublishedRelease();
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, [
     `tag=${verified.tag}`, `commit=${verified.commit}`, `release_id=${verified.releaseId}`,
     `release_run_id=${verified.provenance.runId}`, `release_run_attempt=${verified.provenance.runAttempt}`,
     `control=${git(['rev-parse', 'HEAD'])}`,
-    `checksums_b64=${verified.checksumsBase64}`,
     ...(command === 'verify-stable' ? [`tag_object=${verified.tagObject}`, `manifest_sha256=${verified.provenance.manifest}`] : []),
     '',
   ].join('\n'));
