@@ -227,6 +227,9 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   documentation evidence contract and immutable v1.0.0. Qualify the exact
   revision in hosted CI and confirm draft behavior on a separately authorized
   signed candidate. Maintainer acceptance remains open.
+- **T12.3b.1** fixes the [Windows publication fixture failure](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/job/161976461477)
+  by matching Ubuntu checksum formatting in the offline test. Retain all three
+  static platforms. Hosted confirmation on the corrected revision remains open.
 - Subsequent documentation delivery slices target GitHub's designated Latest
   stable release, native authorization and artifact handoff, and reduced public
   probes. Keep current production behavior through T12.3b. Review fixture

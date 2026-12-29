@@ -321,7 +321,10 @@ evidence and the verified distribution to prepare a draft. Human publication
 of a stable release triggers documentation reconciliation.
 
 The static publication fixtures execute the workflow's Git, Bash and file
-checks in disposable repositories with an offline GitHub CLI stand-in. They
+checks in disposable repositories with an offline GitHub CLI stand-in.
+The fixture hashes binary input and converts the ` *` mode marker to Ubuntu's
+two spaces before the workflow compares the manifest byte for byte. Unexpected
+exit codes include stdout and the Bash trace on stderr. The fixtures
 cover event and ref binding, changed controls, authorization failures, stale
 attempts and distribution substitution. Review changes to the native filters
 and runner tools on Ubuntu. A new qualifying tag needs hosted evidence for
