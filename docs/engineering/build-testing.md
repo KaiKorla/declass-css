@@ -157,6 +157,8 @@ dependencies and provision managed Chromium and Zola. Fetch complete main
 and tag history before running. For hosted builds use the existing
 digest-verified Zola setup and GitHub CLI. Set `GITHUB_REPOSITORY` and `GH_TOKEN` with
 read access to release and Actions evidence through the job environment.
+Leave `RELEASE_RUN_ID` unset for local qualification. It is reserved for the
+automated publication handoff.
 
 ```sh
 DOCS_COMMIT="$(git rev-parse HEAD)" DOCS_BASE_URL=https://docs.example.org/ npm run docs:build:production
@@ -177,12 +179,10 @@ actual prebuilt output without rebuilding CSS or documentation. All selected
 cases must pass without skips or expected failures. Site integrity is checked
 again after smoke validation.
 
-The completed artifact contains `site/` (the deployable files),
-`provenance.json` (input identities, Zola version, site SHA-256 and smoke
-result), and the release `SHA256SUMS`. Keep both evidence files with the
-artifact. The build performs no upload. A failed build never promotes the
-temporary output to the requested artifact path. Inspect the reported error
-and run again with a fresh destination.
+The successful command promotes only `site/` to the chosen directory.
+The workflow uploads that subtree by itself. GitHub supplies the artifact ID
+and digest. Keep the corresponding workflow log for the source and release
+identities. Use a fresh destination on retry. Local builds perform no upload.
 
 ## Browser commands
 

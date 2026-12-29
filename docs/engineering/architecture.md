@@ -238,26 +238,30 @@ The write job uses hosted tools without a source checkout. It retains the projec
 checks for actor eligibility, remote tag identity, cross-platform manifest binding,
 attachment readback and the documentation evidence contract. The read-only
 published-release verifier still consumes the original job names, tag object,
-manifest and attempt marker, including v1.0.0. The remaining API helper only
-reads documentation delivery evidence and attachments.
+manifest and attempt marker, including v1.0.0.
 
-T12.3c removes the HTML scanner, historical build comparison and release
-enumeration. The remaining production builder owns staging, smoke evidence
-and the current artifact contract. The release policy, verifier and GitHub
-reader also serve freshness and publication notifications. Delivery still
-requires its authorization and history module. The separate audio fixture
-generator has no role in this slice.
+T12.3c removed the HTML scanner, historical CSS rebuild and release enumeration.
+T12.3d replaces the delivery controller with native Actions jobs, Git, GitHub CLI,
+the protected environment and exact-ID artifact download. Together they retire
+the custom history, floor and broad live probes in the table below.
 
-Against the T12.3b.1 baseline, tracked tooling falls from 26 files, 2,942 lines
-and 147,254 bytes to 25 files, 2,766 lines and 137,222 bytes. This counts
-`.mts`, shell, AWK, hooks, workflow/action YAML and TypeScript test support
-including Playwright configuration. It excludes specifications and package
-metadata. The `.mts` subset falls from seven files to six.
+Four typed files remain. The zero-`.mts` target still applies.
 
-T12.3c uses GitHub CLI for read-only evidence and release downloads. The first
-two decisions below apply now. The remaining delivery decisions await T12.3d.
-The deployment floor can still reject a lower designated version during this
-transition. It never substitutes another release.
+- `tools/verify-release.mts` checks signed object identity, notification evidence
+  and exact-attempt job and manifest binding. GitHub has no aggregate assertion
+  for that evidence. The read-only GitHub CLI adapter lives with its only caller.
+- `tools/release-policy.mts` checks canonical refs, ancestry, the precise attachment
+  schema and independent manifest, including standalone CSS and tagged LICENSE.
+- `docs/production.mts` isolates committed site inputs from checkout CSS,
+  checks emitted bytes and requires every selected Chromium case to pass once.
+  A normal successful Playwright exit can include skipped cases.
+- `tools/synthesize-tone.mts` generates audio fixtures and awaits separate cleanup.
+
+Against the T12.3c revision, the same scope falls from 25 files, 2,766 lines
+and 137,222 bytes to 23 files, 2,413 lines and 118,410 bytes. The documentation
+workflow and its typed runtime together shrink from 1,113 to 760 lines.
+The extra eight workflow lines cover qualification paths, native authorization,
+input freshness and bounded public checks. No shell helper is added.
 
 The maintainer approved retiring independent source-to-CSS reproduction during
 documentation builds. Reproducibility remains a release qualification gate.
@@ -278,16 +282,14 @@ source and authorization evidence. Editable notes alone cannot authorize assets.
 
 Preserve signed release tags, exact-source extended validation, human release
 publication, release integrity, least-privilege job permissions and automatic
-delivery of validated main documentation with released CSS. Qualify the native
-controls and cover their failure paths before removing the current
-implementations.
+delivery of validated main documentation with released CSS. Hosted acceptance requires the positive relay, native artifact handoff,
+Azure publication and recovery cases below.
 
 ## T10 documentation deployment architecture
 
-A01–A05 describe the Azure Static Web Apps architecture in use through T12.3c.
-GitHub remains authoritative for source, CSS releases, validation and supply-chain
-provenance. The [current delivery workflow](releasing.md#documentation-delivery-and-redeployment)
-continues until the applicable [T12 replacement](#t12-native-tooling-first) lands.
+A01–A05 describe the Azure Static Web Apps implementation at T12.3d.
+GitHub supplies source, release bytes and CI evidence. See the
+[delivery runbook](releasing.md#documentation-delivery-and-redeployment).
 
 ### Current implementation and gaps
 
@@ -301,7 +303,7 @@ manual recovery on main. The production build takes website inputs from protecte
 main and CSS and LICENSE from the verified GitHub Latest stable release. Zola
 checks content links. Production compares emitted files with the release manifest
 and runs browser smoke. The upload uses the validated artifact
-after a final freshness and deployment-history check.
+after a final input freshness check.
 
 ### A01 — Select the stable release
 
@@ -311,18 +313,17 @@ published, canonical stable tag. Resolve its exact ID, tag and full target SHA
 against the release by tag. Missing, inconsistent or inaccessible evidence
 stops delivery. There is no search for another version or local CSS fallback.
 
-Run `node tools/verify-release.mts verify-stable` with GitHub CLI, a trusted
-full-history checkout, `origin/main`, `GITHUB_REPOSITORY` and a read-only
-`GH_TOKEN` for contents and Actions. The production build consumes the verified
-bytes in memory. Publication notifications separately verify the event release
-before dispatch. See `test/static/release.spec.ts` for failure cases.
+The [production command](build-testing.md#production-documentation-validation)
+uses GitHub CLI from a trusted checkout. See `test/static/release.spec.ts`
+for offline evidence and failure cases.
 
 ### A02 — Admit and validate deployment requests
 
 | Trigger | Expected behavior |
 | --- | --- |
 | Push to protected `main` changing rendered site inputs | Automatically build, validate and deploy after cutover. Include `docs/content/**`, `docs/templates/**`, tracked site assets under `docs/static/**` and `docs/zola.toml`. A mixed push qualifies if it changes any of these inputs. |
-| CSS source, test, workflow, tooling, root guide or generated-file changes alone | No production deployment. Keep CI and its required checks independent. Exclude generated framework assets from the website-input classification. |
+| Build and delivery controls alone | Pinned Zola, delivery workflow, verifier, packaging inputs and relevant smoke harness changes qualify a production build. They do not upload to Azure. |
+| Unrelated framework CSS, tests, root guides or generated assets alone | No production delivery. Native path filters exclude generated release inputs. |
 | New tag, draft, prerelease publication, PR, non-main push, release edit or deletion | No production deployment. The existing tag and release acceptance process continues. |
 | Stable release published by a human maintainer | Automatically reconcile current main and current stable releases, then build, validate and deploy after cutover. Validate the notification's own ID, tag ref and commit separately from selection. An older publication can only reconcile to the current Latest designation. |
 | Manual recovery | A human admin or maintainer starts a fresh `workflow_dispatch` from `main`. Resolve the current inputs using the same gates. No tag, commit, site artifact or downgrade override. A content recovery uses a reviewed revert on main. |
@@ -363,29 +364,29 @@ See [path filter behavior](https://docs.github.com/en/actions/reference/workflow
    base URL at the root or a subpath and run the
    [production documentation checks](build-testing.md#production-documentation-validation).
    Development and framework CI continue to build with checkout CSS.
-5. Retain the validated, hosting-independent static directory and its evidence.
-   Record the docs SHA, CSS tag/commit/release ID and tag object, release
-   run/attempt, manifest SHA-256, Zola version and site digest. Display the
-   verified CSS tag in the site footer. The documentation workflow binds the
-   complete artifact to the current run and attempt.
+5. Validate the output inventory and bytes, check that smoke leaves the site
+   unchanged, and upload only the static tree. Pass its native artifact ID through
+   the build dependency. Download by ID with fatal digest mismatch. Only the
+   environment job receives the Azure secret, exclusively in the pinned upload step.
 
 ### A04 — Serialize, revalidate and cut over
 
-**Event revisions.** GitHub can load a tag's workflow on a release event.
-Use a release-event job in the same `docs.yml` to validate notification identity
-with read-only controls before handing off to a main-ref dispatch of that
-workflow. The relay uses only the existing job-scoped `GITHUB_TOKEN` with
-`actions: write` for dispatch, isolated from verification and deployment privileges.
-The write-scoped job calls the fixed same-repository workflow and main ref.
-It executes no source or downloaded artifacts and treats payload fields as data.
-The main workflow must authenticate the automation origin and corroborate the
-native source run, event, authorized actors and live release identity. A
-dispatch input alone grants no authority. Manual recovery has its own human
-authorization check. A release ref cannot enter the production deployment
-environment. Qualify the dispatch and its actor/run evidence on GitHub before
-adopting the design.
-See [workflow revision selection](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows#workflow-triggers)
-and [token-triggered dispatch](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-within-a-workflow).
+**Event revisions.** A release event uses the tag revision. A read-only native
+job checks the stable name and human maintainer role. A successful job name
+binds the tag, release ID and event SHA. A separate checkout-free relay holds
+only Actions write permission and dispatches `docs.yml` at main with its run ID.
+Neither job builds a site or accesses the production environment.
+
+The main workflow admits fresh main pushes and dispatches. Native manual
+dispatch admits writers, so require a human admin or maintainer for recovery.
+A supplied run ID instead requires the Actions bot and native same-repository
+first-attempt release evidence, matching workflow, authorized publication actors
+and successful notification identity. The build verifies the publication against
+the selected Latest once when they coincide. A delayed notice for a different
+tag must also pass its own release checks. Its bytes never supply the site.
+Historical tags without a relay need a fresh main dispatch.
+See [event revisions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
+and [manual dispatch access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
 
 **Queue.** All eligible main production runs share one workflow-level, repository
 deployment concurrency group, including verification, validation and publication.
@@ -399,48 +400,20 @@ older notification recomputes current inputs. Queue overflow or a lost handoff
 requires a fresh authorized dispatch. See
 [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
 
-**Freshness.** Confirm the running production workflow matches the reviewed main
-definition at resolution and at publication. Just before authorizing an upload
-to Azure Static Web Apps, re-read main and GitHub Latest.
-Confirm
-protected-main ancestry and matching site inputs and trusted controls, the same
-designated release ID/tag/target, remote signed tag object, immutable
-metadata, provenance and artifact/manifest binding. An unrelated CSS-only
-advance on main can leave the validated documentation inputs current. If
-relevant inputs changed or evidence is unavailable, stop and let a fresh run
-resolve them. Reject production reruns, including deploy-only reruns, at the
-publication gate. The event's original ref and SHA persist on rerun.
-Give the isolated deployment job narrowly scoped GitHub reads for the final
-check and only the permissions required by the authentication mechanism
-qualified in T10.4. Use a reviewed, commit-pinned deployment action and
-consume the tested artifact without executing its contents.
-See [rerun semantics](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+**Freshness.** Only a first attempt using the current main workflow and
+protected main checkout can build. Before upload re-read protected main. If
+it moved, require a forward comparison with fewer than 300 files and no changed
+or renamed documentation or validation controls. Reject a truncated comparison.
+Re-read GitHub Latest and require the same immutable stable ID, unchanged notes
+and verified CSS digest. Immutability binds published bytes and tag. Notes
+remain editable. The final comparison avoids a second full download and CI
+audit. Selection and upload are separate operations, so later changes can race
+the check. Use a fresh dispatch for recovery.
 
-**Downgrade floor and publication boundary.** Require the selected tag to be at
-least the last successfully deployed verified stable tag. Require the same
-release identity for equal versions. This covers changes to the designation
-through deletion, reclassification or incomplete visibility between runs.
-Bind the last successful GitHub deployment record to the exact Actions attempt,
-verified artifact and confirmed Azure endpoint. Use native deployment evidence
-and consider the expected site digest in a validated, durable record; GitHub
-workflow SHA and a cached public page alone cannot establish the live CSS
-version. The configured baseline comes from the historic Pages deployment.
-The [first Azure deployment](releasing.md#t106-cutover-evidence)
-established the native success record. Each subsequent deployment requires the
-preceding successful Azure record, including its trusted Actions job.
-Missing or ambiguous evidence blocks automated publication. Git, Releases and
-Azure uploads do not share a transaction.
-Keep the final check adjacent to publication. A fresher qualifying event can
-reconcile after the active deployment completes.
-
-**Legacy cutover.** Keep Azure deployment disabled during qualification. Before
-production traffic moves, obtain separate maintainer authorization for Azure
-and GitHub changes. Quiesce legacy deploy-capable Pages runs without
-interrupting an active publication and account for reruns retaining the old
-workflow. A pre-cutover tag's immutable workflow may never relay a publication;
-use fresh authorized main recovery. Preserve release-run evidence and tag rules.
-Retiring Pages and redirecting traffic require explicit authorization.
-See [environment ref restrictions](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags).
+No prior deployment result or version floor authorizes or vetoes the next
+request. GitHub can designate a lower verified stable release. Native records
+remain useful to operators. Only the public homepage and minified CSS are
+checked automatically after upload. Failures are visible on that attempt.
 
 ### A05 — Host on Azure Static Web Apps
 
@@ -450,8 +423,7 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   Functions, Storage Accounts and Azure Front Door.
 - Deploy only the prebuilt and validated Zola `site/` tree from the exact
   production artifact. Set `skip_app_build: true`, point `app_location` to that
-  tree, and leave `output_location` empty. Supply no API source. Keep provenance
-  and the release manifest with the Actions artifact.
+  tree, and leave `output_location` empty. Supply no API source. Keep release evidence in GitHub and exclude control files from the site.
   [Prebuilt deployment configuration](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration#skip-building-front-end-app)
 - Keep the GitHub production environment restricted to protected `main`.
   Use automated deployment without environment reviewers. T10.6 is a one-time
@@ -462,14 +434,11 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
   app-scoped deployment token supported for deployment source Other. The
   maintainer trusts the official SHA-pinned Microsoft action and accepts the
   mutable client image. The signed cutover established the first success
-  record. Azure publication requires native deployment history, the exact
-  validated artifact and the environment token.
-  See the [deployment client trust decision](releasing.md#accepted-deployment-client-trust).
-- Qualify the service's behavior for interrupted or ambiguous deployments, stale
-  files and caching. Verify live canonical URLs, entry and error pages, MIME
-  types, CSS and LICENSE hashes, and the expected file inventory before recording
-  success. Retain the validated artifact and its provenance for recovery under
-  A04's freshness and downgrade rules.
+  record. Azure publication requires the exact validated artifact and the
+  environment token. See the [deployment client trust decision](releasing.md#accepted-deployment-client-trust).
+- Verify HTTP 200 on the public homepage and the published minified CSS digest.
+  Verify routing, stale paths, cache behavior and additional origins separately
+  during hosted qualification or incident investigation.
 - Keep the production base URL configurable. The maintainer confirmed
   `https://declass.korla.cloud/` as canonical. The native endpoint is recorded in the
   [qualification evidence](releasing.md#hosted-qualification-evidence).
@@ -484,8 +453,8 @@ See [environment ref restrictions](https://docs.github.com/en/actions/reference/
 | Triggers and actor | Docs-only and mixed pushes on main request deployment without awaiting framework CI. Authorized stable publication and fresh main recovery reconcile to the same current inputs. | CSS/test/CI-only, PR and non-main pushes, drafts and prereleases cannot deploy. Reject untrusted actor, forged or stale relay evidence, manual overrides and a missed/ambiguous diff as a basis for publication. |
 | Release integrity | Known-good release binds verified bytes to exact tag, commit, release ID, run/attempt and manifest. All four GitHub digests match the downloaded bytes. | Bad signature, moved or lightweight tag, wrong ancestry/ID/commit, mutable release, invalid or missing native evidence, wrong manifest, missing/extra/tampered asset, tagged LICENSE mismatch or missing digest blocks deployment. |
 | Site validation | Zola builds at the configured root or subpath with valid internal links, exact released assets and strict prebuilt browser smoke. Unreleased checkout CSS can differ without leaking into output. | Zola link error or failed browser navigation, wrong or extra framework asset, smoke failure/skip, stale output or interrupted validation produces no deployable artifact. |
-| Concurrency and cutover | Overlapping pushes, publications and recovery keep the active publication running. Delayed requests select current inputs and older publications cannot downgrade. | Changed docs, controls or release during validation blocks stale publication. Removed deployed release, unavailable last-success evidence, wrong artifact/attempt, queued overflow, reruns and legacy tag/main execution cannot deploy older inputs. |
-| Hosting and permissions | Azure Static Web Apps serves the same prebuilt artifact validated in GitHub Actions. A separately scoped main-only deployment produces auditable evidence. | A server-side build, API source, denied environment or missing verification evidence blocks publication. Ambiguous results require live endpoint and deployment-state reconciliation. |
+| Concurrency and recovery | Delayed work resolves current inputs. A failed public probe permits a fresh authorized dispatch. | Changed inputs, truncated comparison, wrong artifact, rerun or untrusted ref prevents upload. |
+| Hosting and permissions | Azure serves the validated static tree from the main-only environment. | Missing site, digest mismatch or environment denial blocks upload. A failed public check fails the job. Inspect ambiguous uploads independently. |
 
 Qualify selection, path classification and trust failures with deterministic
 local fixtures. Review hosted evidence for event revision, relay identity,

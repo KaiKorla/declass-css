@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { appendFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import type { JSONReport, JSONReportSuite } from '@playwright/test/reporter';
@@ -103,12 +103,6 @@ export async function buildProductionDocs(environment = process.env, cwd = proce
     await Promise.all(releaseContentNames.map(name => writeFile(join(assets, name), release.files.get(name)!, { flag: 'wx' })));
     await writeFile(join(docs, 'release.json'), JSON.stringify({ tag: release.tag }), { flag: 'wx' });
     await rm(join(docs, 'static', '.nojekyll'), { force: true });
-    const zola = spawnSync('zola', ['--version'], { env: childEnv, encoding: 'utf8', timeout: 30_000 });
-    if (zola.error) throw zola.error;
-    assert.equal(zola.status, 0, 'Unable to identify Zola version');
-    const zolaVersion = zola.stdout.trim();
-    assert(/^zola \S+$/.test(zolaVersion), 'Unexpected Zola version output');
-
     await mkdir(dirname(artifact), { recursive: true });
     stagedArtifact = await mkdtemp(join(dirname(artifact), '.declass-docs-'));
     const site = join(stagedArtifact, 'site');
@@ -131,18 +125,11 @@ export async function buildProductionDocs(environment = process.env, cwd = proce
     const passed = assertDocumentationSmoke(JSON.parse(await readFile(report, 'utf8')));
     assert.equal(await siteDigest(site), siteSha256, 'Production site changed during smoke validation');
 
-    const provenance = {
-      docsCommit, baseURL: baseURL.href, zolaVersion, siteSha256,
-      cssTag: release.tag, releaseId: release.releaseId, releaseCommit: release.commit,
-      tagObject: release.tagObject, manifestSha256: release.provenance.manifest,
-      releaseRunId: release.provenance.runId, releaseRunAttempt: release.provenance.runAttempt,
-      chromiumSmokeTests: passed,
-    };
-    await writeFile(join(stagedArtifact, 'provenance.json'), `${JSON.stringify(provenance, null, 2)}\n`);
-    await writeFile(join(stagedArtifact, 'SHA256SUMS'), release.manifest);
     await rename(stagedArtifact, artifact);
-    console.log(`Validated static documentation artifact: ${artifact}\n${JSON.stringify(provenance, null, 2)}`);
-    return provenance;
+    console.log(`Validated ${release.tag} at ${release.commit} with ${passed} Chromium cases`);
+    if (environment.GITHUB_OUTPUT) {
+      await appendFile(environment.GITHUB_OUTPUT, `release_id=${release.releaseId}\nnotes=${release.notes}\ncss_sha256=${release.cssDigest}\n`);
+    }
   } finally {
     if (stagedArtifact) await rm(stagedArtifact, { recursive: true, force: true });
     await rm(work, { recursive: true, force: true });

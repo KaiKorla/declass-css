@@ -297,11 +297,10 @@ the three content files against the CI-bound manifest. Reproducibility is
 qualified during release preparation. Production stages the published bytes
 directly and stops if evidence is missing. See the [production build guide](build-testing.md#production-documentation-validation).
 
-Freshness validation binds the site to its originating workflow run, checks
-protected main and the current stable release again, and requires the native
-record for the preceding successful deployment. The main-only deployment job
-uploads only the validated `site/` tree and verifies both public origins before
-reporting success.
+The build uploads only the smoke-tested static site. The deployment job
+consumes the exact native artifact ID, fails on digest mismatch, then checks
+protected main and GitHub Latest before uploading. A bounded public homepage
+and CSS check reports the result. See the [operating procedure](#operate-and-verify-delivery).
 
 ## Azure Static Web Apps qualification and setup
 
@@ -362,9 +361,10 @@ Use these settings for the Azure production environment.
 | Setting | Scope | Verified or designated value |
 | --- | --- | --- |
 | `DOCS_BASE_URL` | Repository variable | `https://declass.korla.cloud/`, confirmed as canonical by the maintainer. |
-| `DOCS_SWA_URL` | `documentation-production` environment variable | `https://jolly-tree-0d8d47f03.6.azurestaticapps.net/`, the Azure-reported native endpoint. |
-| `DOCS_DEPLOYMENT_BASELINE` | `documentation-production` environment variable | `v1.0.0/485305451`, verified against the successful native Pages deployment and immutable release at `aceba48`. Keep this minimum across deployments. |
-Set each variable only at its listed scope. Verify the environment-scoped token
+
+The environment variables `DOCS_SWA_URL` and `DOCS_DEPLOYMENT_BASELINE`
+are obsolete. The maintainer can retire them after hosted qualification.
+Keep `DOCS_BASE_URL` at repository scope. Verify the environment-scoped token
 through its GitHub secret metadata.
 
 ### Accepted deployment client trust
@@ -395,8 +395,7 @@ setup.
   release repository. Keep the job isolated from other Azure credentials.
 - `production-build` uses `contents: read` and `actions: read`. Only the
   fixed release relay has `actions: write` to dispatch the same workflow on
-  main. `deploy-azure` uses `contents: read`, `actions: read` and
-  `deployments: read` for artifact and freshness checks. Checkout does not
+  main. `deploy-azure` uses only `contents: read` for freshness. Checkout does not
   persist credentials. The upload action receives the app token and no
   `repo_token` or OIDC credential. The repository token has no write scopes in
   the Azure job. GitHub can still
@@ -407,8 +406,8 @@ setup.
   [GitHub runner container handler](https://github.com/actions/runner/blob/main/src/Runner.Worker/Handlers/ContainerActionHandler.cs)
 - The main-only environment, serialization, artifact digests and freshness
   checks limit which inputs and credentials reach the
-  client. Public byte and MIME probes detect ordinary upload, routing and cache
-  failures. Those probes execute after the client in the same job. A malicious
+  client. Public probes detect an unavailable homepage or stale minified CSS.
+  They run after the upload on the same runner. A compromised
   client could tamper with the expected files, verifier or runner outputs, or
   serve correct bytes during probes and publish different content later. Verify
   suspected incidents out of band from a clean system against separately
@@ -433,48 +432,50 @@ while investigating. Removing the GitHub secret alone leaves the old Azure
 token usable. Confirm the GitHub release assets, signed tags and workflows
 independently, and compare both site origins with the retained trusted artifact.
 
-Determine whether Azure accepted an upload before authorizing a fresh run.
-Resolve any ambiguous native deployment status with the maintainer. Rebuild
-or retrieve a known-good validated artifact that meets the stable CSS floor,
-and use a reviewed documentation revert on `main` if content recovery is
-needed. Supply the replacement token only in the environment after review and
+Inspect Azure's upload records and rebuild from protected main and the
+verified Latest release. Use a reviewed documentation revert on `main` for
+content recovery. Supply the replacement token only in the environment after review and
 require a fresh authorized run. Verify the result from a clean context before
 restoring normal delivery.
 [Azure token reset procedure](https://learn.microsoft.com/en-us/azure/static-web-apps/deployment-token-management#reset-a-deployment-token)
 
 ### Operate and verify delivery
 
-- Eligible main pushes use the native path filter and the exact push diff. Stable
-  publication creates a read-only notification tied to the verified release and
-  dispatches this same workflow from main. The receiver checks the GitHub bot,
-  native release run, actors, immutable metadata and successful notification job.
-  For manual recovery, dispatch from `main` with no inputs. Old tags can carry
-  legacy workflow revisions. Use the current main workflow when an old tag
-  has no stable relay.
-- After serialization, the production build captures the main SHA and publishes
-  the T10.3 artifact named `documentation-<run-id>-<attempt>`. The upload
-  and provenance digests bind that artifact to the current run. Before uploading,
-  verify the download, site and manifest, recheck protected
-  main and the selected stable release, and compare with the previous native
-  deployment bound to the successful job and artifact identity. Missing or
-  ambiguous previous evidence blocks upload.
-- SWA receives only `site/` with `skip_app_build: true`, an empty output
-  location, and no API. After upload, require the Azure response to identify the
-  configured native endpoint. Probe the public home and Getting started pages,
-  both standalone CSS files, site CSS and release LICENSE. The job retries
-  read-only probes for propagation and fails if HTTP status, applicable MIME
-  type or expected bytes differ. Check stale files, error routing and caching
-  independently after a deployment changes the site.
-- An upload failure or a failed public probe can leave Azure's actual state
-  uncertain. Inspect native run and deployment evidence and the live endpoints
-  before any retry. The workflow does not replay the upload or mark the run
-  successful on an ambiguous result. Reconcile the previous native status
-  under maintainer review before a fresh deployment can pass the history check.
+Three triggers share the same main controls. Use the existing
+`documentation-production` environment and repository-level canonical URL.
+Record the native run and artifact ID before examining a failed upload.
+The workflow reads no deployment history. A fresh request resolves the
+current main checkout and Latest even after an unsuccessful public check.
 
-Run the fixture tests with
-`npm exec -- playwright test test/static/docs-deployment.spec.ts test/static/workflows.spec.ts --project=static`.
+- Site changes on protected main deploy automatically. The native path list also
+  qualifies delivery control changes. An exact Git diff prevents a control-only
+  push from uploading. GitHub limits path matching to a bounded diff. Reconcile
+  a missed change with a fresh main dispatch, leaving the relay field empty.
+- A stable human publication triggers a metadata-only notification. A dedicated
+  write-scoped job dispatches the same workflow on main. The receiver checks the
+  Actions bot and native source attempt and binds the publication before using
+  Latest. A historical tag may predate the relay.
+- Main builds share a bounded queue. Order of events is not guaranteed. Each
+  build resolves current inputs. Review the build log, extended release evidence
+  and Chromium results. The pinned artifact actions transfer only the site by
+  exact ID within the same run and reject digest mismatches. Control files and
+  release evidence stay outside Azure's prebuilt input.
+- Check protected main and Latest just before upload. A changed designation,
+  edited release notes or stale controls block publication. The deployment
+  action skips both app and API builds. Inspect the canonical home HTTP 200
+  and minified CSS SHA-256 step. A failed probe marks this job failed and can
+  follow an accepted upload. Inspect the live site and run log, then issue a
+  fresh main dispatch. Previous success, history reconciliation and downgrade
+  floors are retired. There is no automatic upload retry or version override.
+
+Run the offline static release and workflow fixtures with
+`npm exec -- playwright test test/static/release.spec.ts test/static/workflows.spec.ts --project=static`.
 
 ### Hosted qualification evidence
+
+These records describe the earlier T10 workflow. Its rebuild,
+sidecars, downgrade guards and dual-origin probes are historical evidence.
+T12.3d requires its own hosted qualification.
 
 The T10.5 dispatches used signed commit `b825131` on protected `main`. The
 subsequent push used signed commit `55f08ef`. Every run below skipped both
@@ -629,12 +630,12 @@ main recovery if its stable notification never relays.
 2. On the next regular, independently authorized stable CSS release, observe human
    publication, the positive tag-event-to-main bot relay, and the serialized main
    run selecting GitHub Latest. Verify the new release identity,
-   provenance, artifact hashes and live CSS on both origins. Existing hosted
+   extended CI evidence, native artifact digest and canonical live CSS. Existing hosted
    evidence covers rejection of relay impersonation. No artificial release is
    needed for qualification.
 3. For any failed or ambiguous publication, preserve the native evidence and
-   reconcile both public origins against the exact artifact before authorizing
-   recovery. The normal guard requires the preceding successful native record.
+   inspect the current public state against the site and release. A failed
+   probe permits a fresh authorized request without prior status reconciliation.
 
 ## Maintainer GitHub setup
 

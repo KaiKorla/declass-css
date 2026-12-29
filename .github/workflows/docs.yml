@@ -9,12 +9,24 @@ on:
       - 'docs/static/**'
       - '!docs/static/assets/**'
       - 'docs/zola.toml'
+      - 'docs/production.mts'
+      - '.github/workflows/docs.yml'
+      - '.github/actions/setup-zola/**'
+      - 'tools/verify-release.mts'
+      - 'tools/release-policy.mts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.ts'
+      - 'test/browser/docs.spec.ts'
+      - 'test/helpers/colors.ts'
+      - 'test/public-tokens.tsv'
+      - 'test/server.ts'
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       release_run_id:
-        description: Internal stable release relay evidence
+        description: Internal stable relay only. Leave empty for manual recovery.
         required: false
         type: string
 
@@ -25,59 +37,29 @@ concurrency:
   cancel-in-progress: false
   queue: max
 
-jobs:
-  verify:
-    if: github.event_name == 'release' && github.run_attempt == 1 && github.event.release.draft == false && github.event.release.prerelease == false
-    name: Verify published release
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      tag: ${{ steps.release.outputs.tag }}
-      commit: ${{ steps.release.outputs.commit }}
-      release_id: ${{ steps.release.outputs.release_id }}
-    steps:
-      - name: Require a human release publication
-        env:
-          ACTOR_TYPE: ${{ github.event.sender.type }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          test "$ACTOR_TYPE" = User
-          test "$DEFAULT_BRANCH" = main
-          test "$GITHUB_EVENT_NAME" = release
-      - name: Check out trusted control code and complete tag/main history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/heads/main
-          fetch-depth: 0
-          fetch-tags: true
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.15.0
-          package-manager-cache: false
-      - name: Validate tag, immutable release target and published CSS assets
-        id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_ID: ${{ github.event.release.id }}
-        run: node tools/verify-release.mts verify
+env:
+  GH_REPO: ${{ github.repository }}
 
+defaults:
+  run:
+    shell: bash
+
+jobs:
   stable-notification:
-    name: Stable notification ${{ needs.verify.outputs.tag }} / ${{ needs.verify.outputs.release_id }} / ${{ needs.verify.outputs.commit }}
     if: github.event_name == 'release' && github.run_attempt == 1 && github.event.release.draft == false && github.event.release.prerelease == false
-    needs: verify
+    name: Stable notification ${{ github.event.release.tag_name }} / ${{ github.event.release.id }} / ${{ github.sha }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Require a canonical stable notification
+      - name: Require a human maintainer publishing a stable tag
         env:
-          TAG: ${{ needs.verify.outputs.tag }}
-        run: '[[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]'
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          gh api "repos/{owner}/{repo}/collaborators/$GITHUB_ACTOR/permission" |
+            jq -e '.user.type == "User" and (.permission == "admin" or .role_name == "maintain")'
 
   relay:
     name: Dispatch stable publication to main
@@ -102,12 +84,12 @@ jobs:
       contents: read
       actions: read
     outputs:
-      docs_commit: ${{ steps.request.outputs.docs_commit }}
-      provenance_sha256: ${{ steps.evidence.outputs.provenance_sha256 }}
-      css_tag: ${{ steps.evidence.outputs.css_tag }}
-      release_id: ${{ steps.evidence.outputs.release_id }}
+      source: ${{ steps.request.outputs.source }}
+      publish: ${{ steps.request.outputs.publish }}
+      notes: ${{ steps.build.outputs.notes }}
+      release_id: ${{ steps.build.outputs.release_id }}
+      css_sha256: ${{ steps.build.outputs.css_sha256 }}
       artifact_id: ${{ steps.artifact.outputs.artifact-id }}
-      artifact_digest: ${{ steps.artifact.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -119,54 +101,75 @@ jobs:
         with:
           node-version: 24.15.0
           package-manager-cache: false
-      - name: Authorize the request and resolve the main revision
+      - name: Require current protected main and authorize dispatch
         id: request
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node tools/docs-deployment.mts authorize
-      - if: steps.request.outputs.eligible == 'true'
+          BEFORE: ${{ github.event.before }}
+          RELEASE_RUN_ID: ${{ inputs.release_run_id }}
+        run: |
+          test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"
+          test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/docs.yml@refs/heads/main"
+          test "$(jq -r '.repository.default_branch' "$GITHUB_EVENT_PATH")" = main
+          source=$(git rev-parse HEAD)
+          test "$(gh api repos/{owner}/{repo}/branches/main --jq 'select(.protected) | .commit.sha')" = "$source"
+          git merge-base --is-ancestor "$GITHUB_WORKFLOW_SHA" "$source"
+          git diff --quiet "$GITHUB_WORKFLOW_SHA" "$source" -- .github/workflows/docs.yml
+          publish=true
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            jq -e '.forced == false and .created == false and .deleted == false' "$GITHUB_EVENT_PATH"
+            [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            git merge-base --is-ancestor "$BEFORE" "$GITHUB_SHA"
+            git merge-base --is-ancestor "$GITHUB_SHA" "$source"
+            # Control-only changes qualify the production build without uploading to Azure.
+            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- docs/content docs/templates docs/static docs/zola.toml ':!docs/static/assets'; then
+              publish=false
+            else
+              test "$?" = 1
+            fi
+          elif [[ -z "$RELEASE_RUN_ID" ]]; then
+            gh api "repos/{owner}/{repo}/collaborators/$GITHUB_ACTOR/permission" |
+              jq -e '.user.type == "User" and (.permission == "admin" or .role_name == "maintain")'
+          else
+            test "$GITHUB_ACTOR" = 'github-actions[bot]'
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+      - name: Install pinned Zola
         uses: ./.github/actions/setup-zola
       - name: Install locked validation tools
-        if: steps.request.outputs.eligible == 'true'
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
         run: npm ci
       - name: Provision Chromium
-        if: steps.request.outputs.eligible == 'true'
         timeout-minutes: 20
         run: npm exec -- playwright install --with-deps chromium
       - name: Verify GitHub Latest assets and build the production site
-        if: steps.request.outputs.eligible == 'true'
+        id: build
         env:
           GH_TOKEN: ${{ github.token }}
-          DOCS_COMMIT: ${{ steps.request.outputs.docs_commit }}
+          DOCS_COMMIT: ${{ steps.request.outputs.source }}
+          RELEASE_RUN_ID: ${{ inputs.release_run_id }}
           DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL }}
         run: npm run docs:build:production
-      - name: Bind the provenance to the validated run
-        if: steps.request.outputs.eligible == 'true'
-        id: evidence
-        run: node tools/docs-deployment.mts capture
       - name: Upload the validated production artifact
-        if: steps.request.outputs.eligible == 'true'
         id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: documentation-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/docs-production
+          path: build/docs-production/site
           if-no-files-found: error
           include-hidden-files: true
-          retention-days: 30
+          retention-days: 1
 
   deploy-azure:
-    name: Deploy stable ${{ needs.production-build.outputs.css_tag }} / ${{ needs.production-build.outputs.release_id }} / artifact ${{ needs.production-build.outputs.artifact_id }}
-    if: ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.production-build.outputs.artifact_id != '' }}
+    name: Deploy validated documentation to Azure
+    if: ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.production-build.outputs.publish == 'true' && needs.production-build.outputs.artifact_id != '' }}
     needs: production-build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read
-      deployments: read
     environment:
       name: documentation-production
       url: ${{ vars.DOCS_BASE_URL }}
@@ -175,46 +178,51 @@ jobs:
         with:
           artifact-ids: ${{ needs.production-build.outputs.artifact_id }}
           path: candidate
+          merge-multiple: true
           digest-mismatch: error
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/heads/main
-          path: control
-          fetch-depth: 0
-          fetch-tags: true
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.15.0
-          package-manager-cache: false
-      - name: Revalidate deployment inputs before upload
-        working-directory: control
+      - name: Reject stale main controls or a changed Latest release
         env:
           GH_TOKEN: ${{ github.token }}
-          DOCS_COMMIT: ${{ needs.production-build.outputs.docs_commit }}
-          DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL }}
-          DOCS_SWA_URL: ${{ vars.DOCS_SWA_URL }}
-          DOCS_DEPLOYMENT_BASELINE: ${{ vars.DOCS_DEPLOYMENT_BASELINE }}
-          ARTIFACT_ID: ${{ needs.production-build.outputs.artifact_id }}
-          ARTIFACT_DIGEST: ${{ needs.production-build.outputs.artifact_digest }}
-          PROVENANCE_SHA256: ${{ needs.production-build.outputs.provenance_sha256 }}
-          DOCS_ARTIFACT_DIR: ../candidate
-        run: node tools/docs-deployment.mts freshness
+          SOURCE: ${{ needs.production-build.outputs.source }}
+          NOTES: ${{ needs.production-build.outputs.notes }}
+          BASE: ${{ vars.DOCS_BASE_URL }}
+          RELEASE_ID: ${{ needs.production-build.outputs.release_id }}
+          CSS_SHA256: ${{ needs.production-build.outputs.css_sha256 }}
+        run: |
+          [[ "$BASE" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || exit 1
+          head=$(gh api repos/{owner}/{repo}/branches/main --jq 'select(.protected) | .commit.sha')
+          [[ "$head" =~ ^[0-9a-f]{40}$ && "$SOURCE" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          if [[ "$head" != "$SOURCE" ]]; then
+            gh api "repos/{owner}/{repo}/compare/$SOURCE...$head" |
+              jq -e '.status == "ahead" and (.files | type == "array" and length < 300) and
+                all(.files[] | .filename, .previous_filename? // empty;
+                  test("^(docs/|tools/|[.]github/(workflows/docs.yml|actions/setup-zola/)|package.*json$|playwright.config.ts$|test/)") | not)'
+          fi
+          [[ "$RELEASE_ID" =~ ^[1-9][0-9]*$ && "$CSS_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          gh api repos/{owner}/{repo}/releases/latest > latest.json
+          [[ "$NOTES" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          jq -j '.body | strings' latest.json | sha256sum | grep -Fx "$NOTES  -"
+          jq -e --arg id "$RELEASE_ID" --arg digest "sha256:$CSS_SHA256" '
+              (.id | tostring) == $id and .immutable == true and .draft == false and .prerelease == false and
+              (.assets | length == 4) and [.assets[] | select(.name == "declass.min.css").digest] == [$digest]' latest.json
       - name: Upload only the prebuilt static site
-        id: azure
         uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
         with:
           action: upload
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
-          app_location: candidate/site
+          app_location: candidate
           api_location: ''
           output_location: ''
           skip_app_build: true
           skip_api_build: true
           production_branch: main
-      - name: Verify the deployed site and CSS before reporting success
+      - name: Check public homepage and published CSS
+        timeout-minutes: 3
         env:
-          DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL }}
-          DOCS_SWA_URL: ${{ vars.DOCS_SWA_URL }}
-          SWA_REPORTED_URL: ${{ steps.azure.outputs.static_web_app_url }}
-        run: node control/tools/docs-deployment.mts live
+          BASE: ${{ vars.DOCS_BASE_URL }}
+          EXPECTED: ${{ needs.production-build.outputs.css_sha256 }}
+        run: |
+          [[ "$BASE" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || exit 1
+          curl --fail --silent --show-error --max-time 15 --retry 2 --retry-max-time 40 -o /dev/null -w '%{http_code}' "${BASE%/}/" | grep -qx 200
+          curl --fail --silent --show-error --max-time 15 --retry 2 --retry-max-time 40 -w '%{http_code}' -o public.css "${BASE%/}/assets/declass.min.css" | grep -qx 200
+          echo "$EXPECTED  public.css" | sha256sum -c -

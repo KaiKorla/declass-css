@@ -59,17 +59,6 @@ export function parseReleaseTag(tag: string): ReleaseTag {
   return { tag, prerelease: prerelease !== undefined };
 }
 
-export function compareStableVersions(tag: string, current: string): number {
-  assert(!parseReleaseTag(tag).prerelease && !parseReleaseTag(current).prerelease, 'Expected stable release tags');
-  const currentParts = current.slice(1).split('.');
-  for (const [index, part] of tag.slice(1).split('.').entries()) {
-    const candidate = BigInt(part);
-    const incumbent = BigInt(currentParts[index]!);
-    if (candidate !== incumbent) return candidate > incumbent ? 1 : -1;
-  }
-  return 0;
-}
-
 export function git(args: string[], cwd?: string): string {
   return gitOutput(args, cwd).trim();
 }

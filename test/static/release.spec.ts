@@ -8,8 +8,7 @@ import {
   assertAssetChecksums, assertPublishedRelease,
   parseReleaseTag, resolveReleaseTag, type ReleaseTarget,
 } from '../../tools/release-policy.mts';
-import { verifyLatestStableRelease, verifyPublishedRelease } from '../../tools/verify-release.mts';
-import type { GitHubRead } from '../../tools/github-api.mts';
+import { verifyLatestStableRelease, type GitHubRead } from '../../tools/verify-release.mts';
 import { repository } from '../helpers/shell.js';
 
 const license = readFileSync(join(repository, 'LICENSE'), 'utf8');
@@ -284,6 +283,7 @@ function publishedFixture(gitRepo: GitFixture) {
     calls.push(url.href);
     expect(url.origin).toBe('https://api.github.com');
     expect(accept).toBe(url.pathname.includes('/releases/assets/') ? 'application/octet-stream' : 'application/vnd.github+json');
+    if (url.href === latestURL) return Response.json(metadata);
     if (url.pathname.endsWith('/collaborators/maintainer/permission')) return Response.json({ user: { type: 'User' }, permission: 'admin' });
     if (url.pathname.endsWith('/git/ref/tags/v1.0.0')) return Response.json({ object: { type: 'tag', sha: tagObject } });
     if (url.pathname.endsWith(`/git/tags/${tagObject}`)) return Response.json(signed);
@@ -303,8 +303,6 @@ function publishedFixture(gitRepo: GitFixture) {
   };
   const environment = {
     GH_TOKEN: 'fixture-only-token', GITHUB_REPOSITORY: 'example/declass-css',
-    RELEASE_TAG: 'v1.0.0', GITHUB_SHA: gitRepo.main, RELEASE_ID: '42',
-    GITHUB_EVENT_NAME: 'release', GITHUB_REF: 'refs/tags/v1.0.0', GITHUB_ACTOR: 'maintainer',
   };
   return { files, checksums, metadata, proof, signed, run, jobState, bodies, calls, fetcher, environment };
 }
@@ -313,10 +311,9 @@ const latestURL = 'https://api.github.com/repos/example/declass-css/releases/lat
 
 test('stable verification binds the selected release and exposes only verified bytes and manifest evidence', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);
-  const automated = { ...fixture.environment, GITHUB_ACTOR: 'github-actions[bot]', RELEASE_TAG: 'v9.9.9', RELEASE_ID: '99', GITHUB_SHA: otherCommit };
   const fetcher: GitHubRead = async (input, accept) => String(input) === latestURL
     ? Response.json(fixture.metadata) : fixture.fetcher(input, accept);
-  const result = await verifyLatestStableRelease(automated, fetcher, gitRepo.cwd);
+  const result = await verifyLatestStableRelease(fixture.environment, fetcher, gitRepo.cwd);
   expect(result).toMatchObject({
     tag: 'v1.0.0', commit: gitRepo.main, releaseId: '42',
     provenance: { runId: fixture.proof.runId, runAttempt: fixture.proof.runAttempt, manifest: fixture.proof.manifest },
@@ -324,8 +321,6 @@ test('stable verification binds the selected release and exposes only verified b
   expect(result.files).toEqual(new Map([...fixture.files].map(([name, bytes]) => [name, new Uint8Array(bytes)])));
   expect(Buffer.from(result.manifest).toString()).toBe(fixture.checksums);
   expect(fixture.calls.some(call => call.includes('/collaborators/'))).toBe(false);
-  await expect(verifyPublishedRelease({ ...fixture.environment, GITHUB_ACTOR: automated.GITHUB_ACTOR }, fixture.fetcher, gitRepo.cwd))
-    .rejects.toThrow(/human maintainer/);
 });
 
 test('missing or invalid GitHub Latest fails without trying another release', async ({ gitRepo }) => {
@@ -374,12 +369,12 @@ test('stable verification rejects identity changes and enforces signature, prove
 
 test('documentation verification reads only the immutable published release and its fixed API asset IDs', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);
-  const result = await verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd);
+  const result = await verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd);
   expect(result).toMatchObject({ tag: 'v1.0.0', commit: gitRepo.main, releaseId: '42', checksums: fixture.checksums });
   expect(fixture.calls).toHaveLength(10);
   expect(fixture.calls).toEqual([
+    latestURL,
     'https://api.github.com/repos/example/declass-css/releases/tags/v1.0.0',
-    'https://api.github.com/repos/example/declass-css/collaborators/maintainer/permission',
     'https://api.github.com/repos/example/declass-css/git/ref/tags/v1.0.0',
     `https://api.github.com/repos/example/declass-css/git/tags/${fixture.proof.tagObject}`,
     'https://api.github.com/repos/example/declass-css/actions/runs/123/attempts/2',
@@ -404,7 +399,7 @@ test('documentation rejects absent, repeated or mismatched workflow proof before
   for (const body of invalidBodies) {
     fixture.metadata.body = body;
     fixture.calls.length = 0;
-    await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow();
+    await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow();
     expect(fixture.calls.some(call => call.includes('/releases/assets/'))).toBe(false);
   }
 });
@@ -420,7 +415,7 @@ test('documentation requires a completed successful tag push for the exact draft
   ]) {
     Object.assign(fixture.run, validRun, mutation);
     fixture.calls.length = 0;
-    await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow();
+    await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow();
     expect(fixture.calls.some(call => call.includes('/releases/assets/'))).toBe(false);
   }
 });
@@ -432,7 +427,7 @@ for (const [label, suffix] of [
   test(`documentation accepts the official ${label} serialization`, async ({ gitRepo }) => {
     const fixture = publishedFixture(gitRepo);
     fixture.run.path = `.github/workflows/release.yml${suffix.replace('commit', gitRepo.main)}`;
-    await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).resolves.toMatchObject({ releaseId: '42' });
+    await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).resolves.toMatchObject({ releaseId: '42' });
   });
 }
 
@@ -444,7 +439,7 @@ for (const [label, path] of [
   test(`documentation rejects workflow path serialization for ${label} before downloading assets`, async ({ gitRepo }) => {
     const fixture = publishedFixture(gitRepo);
     fixture.run.path = path;
-    await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow();
+    await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow();
     expect(fixture.calls.some(call => call.includes('/releases/assets/'))).toBe(false);
   });
 }
@@ -459,7 +454,7 @@ test('documentation requires successful signature, aggregate, macOS 26 and exact
       ...['failure', 'skipped', 'cancelled'].map(conclusion => [...others, { ...job, conclusion }])]) {
       fixture.jobState.jobs = jobs;
       fixture.calls.length = 0;
-      await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow();
+      await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow();
       expect(fixture.calls.some(call => call.includes('/releases/assets/'))).toBe(false);
     }
   }
@@ -472,19 +467,19 @@ test('documentation finds draft evidence on paginated job listings', async ({ gi
     ...Array.from({ length: 100 }, (_, index) => ({ id: index + 10, name: `Other job ${index}`, status: 'completed', conclusion: 'success' })),
     ...required,
   ];
-  await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).resolves.toMatchObject({ releaseId: '42' });
+  await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).resolves.toMatchObject({ releaseId: '42' });
   expect(fixture.calls.filter(call => call.includes('/jobs?')).map(call => new URL(call).searchParams.get('page'))).toEqual(['1', '2']);
 });
 
 test('documentation rejects unpublished or retargeted metadata before downloading assets', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);
   fixture.metadata.draft = true;
-  await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/Draft/);
+  await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/immutable published stable/);
   expect(fixture.calls).toHaveLength(1);
   fixture.calls.length = 0;
   fixture.metadata.draft = false;
   fixture.metadata.target_commitish = otherCommit;
-  await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/complete target SHA/);
+  await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/expected commit/);
   expect(fixture.calls).toHaveLength(1);
 });
 
@@ -493,24 +488,24 @@ test('documentation rejects asset tampering and API failures without a successfu
   for (const asset of fixture.metadata.assets) {
     const original = asset.digest;
     asset.digest = `sha256:${'0'.repeat(64)}`;
-    await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/GitHub digest mismatch/);
+    await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/GitHub digest mismatch/);
     asset.digest = original;
   }
   const tampered = new Uint8Array(fixture.bodies.get(101)!);
   tampered[0] = 33;
   fixture.bodies.set(101, tampered);
-  await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/GitHub digest mismatch/);
+  await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/GitHub digest mismatch/);
   bindDigests(fixture.metadata.assets, fixture.bodies);
-  await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/checksum does not match/);
+  await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/checksum does not match/);
   const failedAPI: GitHubRead = async () => new Response('Unavailable', { status: 503 });
-  await expect(verifyPublishedRelease(fixture.environment, failedAPI, gitRepo.cwd)).rejects.toThrow(/HTTP 503/);
+  await expect(verifyLatestStableRelease(fixture.environment, failedAPI, gitRepo.cwd)).rejects.toThrow(/HTTP 503/);
 });
 
 test('documentation accepts historical v1.0.0 CSS and binds the standalone LICENSE to the tag', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);
   // Trusted controls may be newer than the tag; only the tag's license is authoritative here.
   writeFileSync(join(gitRepo.cwd, 'LICENSE'), 'Unreleased working-tree license\n');
-  await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).resolves.toMatchObject({ releaseId: '42' });
+  await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).resolves.toMatchObject({ releaseId: '42' });
   const changed = Buffer.from('Substituted attachment');
   fixture.files.set('LICENSE', changed);
   fixture.bodies.set(104, changed);
@@ -519,27 +514,46 @@ test('documentation accepts historical v1.0.0 CSS and binds the standalone LICEN
   const digest = createHash('sha256').update(fixture.bodies.get(103)!).digest('hex');
   fixture.metadata.body = `<!-- declass-css-release ${JSON.stringify({ ...fixture.proof, manifest: digest })} -->`;
   fixture.jobState.jobs[1]!.name = `Draft ${fixture.proof.tagObject} / ${digest}`;
-  await expect(verifyPublishedRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/LICENSE must match/);
+  await expect(verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd)).rejects.toThrow(/LICENSE must match/);
 });
 
-test('Pages recovery derives the commit from a published tag and enforces the same checks as publication', async ({ gitRepo }) => {
-  const { environment, fetcher, signed, metadata } = publishedFixture(gitRepo);
-  const manual = { ...environment, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main',
-    GITHUB_SHA: otherCommit, RELEASE_ID: '' };
-  await expect(verifyPublishedRelease(manual, fetcher, gitRepo.cwd)).resolves.toMatchObject({ commit: gitRepo.main });
-  for (const event of [{ ...manual, GITHUB_REF: 'refs/heads/other' }, { ...environment, RELEASE_ID: '' },
-    { ...environment, RELEASE_ID: '99' }, { ...environment, GITHUB_SHA: otherCommit },
-    { ...environment, GITHUB_REF: 'refs/tags/v2.0.0' }, { ...environment, GITHUB_EVENT_NAME: 'push' }]) {
-    await expect(verifyPublishedRelease(event, fetcher, gitRepo.cwd)).rejects.toThrow();
+test('the notification must bind a successful same-repository release job to its exact publication', async ({ gitRepo }) => {
+  const fixture = publishedFixture(gitRepo);
+  const env = { ...fixture.environment, RELEASE_RUN_ID: '88' };
+  const actor = { login: 'maintainer', type: 'User' };
+  const run = {
+    id: 88, run_attempt: 1, event: 'release', head_repository: { full_name: env.GITHUB_REPOSITORY },
+    head_branch: 'v1.0.0', head_sha: gitRepo.main, path: '.github/workflows/docs.yml', actor, triggering_actor: actor,
+  };
+  const job = { name: `Stable notification v1.0.0 / 42 / ${gitRepo.main}`, status: 'completed', conclusion: 'success' };
+  const read: GitHubRead = async (url, accept) => {
+    if (url.pathname.endsWith('/actions/runs/88/attempts/1')) return Response.json(run);
+    if (url.pathname.endsWith('/actions/runs/88/attempts/1/jobs')) return Response.json({ total_count: 1, jobs: [job] });
+    return fixture.fetcher(url, accept);
+  };
+  const verify = () => verifyLatestStableRelease(env, read, gitRepo.cwd);
+  await expect(verify()).resolves.toMatchObject({ releaseId: '42' });
+  expect(fixture.calls.filter(url => url.includes('/releases/assets/'))).toHaveLength(4);
+  for (const change of [{ event: 'push' }, { run_attempt: 2 }, { path: 'other.yml' }, { head_branch: 'v1.0.0-rc' },
+    { head_repository: { full_name: 'other/repo' } }, { actor: { ...actor, type: 'Bot' } }, { head_sha: otherCommit }]) {
+    const original = { ...run };
+    Object.assign(run, change);
+    await expect(verify()).rejects.toThrow();
+    Object.assign(run, original);
   }
-  for (const event of [environment, manual]) {
-    metadata.immutable = false;
-    await expect(verifyPublishedRelease(event, fetcher, gitRepo.cwd)).rejects.toThrow(/immutable/);
-    metadata.immutable = true;
-    signed.verification.verified = false;
-    await expect(verifyPublishedRelease(event, fetcher, gitRepo.cwd)).rejects.toThrow(/signature/);
-    signed.verification.verified = true;
-  }
+  const denied: GitHubRead = async (url, accept) => url.pathname.includes('/collaborators/')
+    ? Response.json({ user: { type: 'User' }, permission: 'write' }) : read(url, accept);
+  await expect(verifyLatestStableRelease(env, denied, gitRepo.cwd)).rejects.toThrow(/maintainer/);
+  const incomplete: GitHubRead = async (url, accept) => url.pathname.endsWith('/attempts/1/jobs')
+    ? Response.json({ total_count: 2, jobs: [job] }) : read(url, accept);
+  await expect(verifyLatestStableRelease(env, incomplete, gitRepo.cwd)).rejects.toThrow(/notification evidence/);
+  job.conclusion = 'failure';
+  await expect(verify()).rejects.toThrow(/stable notification/);
+  job.conclusion = 'success';
+  job.name = job.name.replace(' / 42 / ', ' / 43 / ');
+  await expect(verify()).rejects.toThrow(/identity changed/);
+  env.RELEASE_RUN_ID = '../88';
+  await expect(verify()).rejects.toThrow(/run ID/);
 });
 
 test('published files and replacement checksums must still match native CI evidence', async ({ gitRepo }) => {
@@ -549,7 +563,7 @@ test('published files and replacement checksums must still match native CI evide
   bodies.set(101, changed);
   bodies.set(103, Buffer.from(manifest(files)));
   bindDigests(metadata.assets, bodies);
-  await expect(verifyPublishedRelease(environment, fetcher, gitRepo.cwd)).rejects.toThrow(/manifest differs/);
+  await expect(verifyLatestStableRelease(environment, fetcher, gitRepo.cwd)).rejects.toThrow(/manifest differs/);
   metadata.body = metadata.body.replace(proof.manifest, createHash('sha256').update(bodies.get(103)!).digest('hex'));
-  await expect(verifyPublishedRelease(environment, fetcher, gitRepo.cwd)).rejects.toThrow(/release job/);
+  await expect(verifyLatestStableRelease(environment, fetcher, gitRepo.cwd)).rejects.toThrow(/release job/);
 });

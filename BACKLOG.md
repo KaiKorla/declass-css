@@ -215,7 +215,7 @@ scriptless core navigation and minimal site CSS.
 
 **Status:** T12.1 audit complete. The maintainer approved the T12.2
 [architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
-and authorized migration through T12.3c. The
+and authorized migration through T12.3d. The
 [reviewed T12.3a.1 CI attempt](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/attempts/2)
 passed required validation on `dac8f73`, including Windows static checks and
 three-platform byte identity. Exact-tag extended validation remains a release gate.
@@ -230,7 +230,7 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
 - **T12.3b.1** fixes the [Windows publication fixture failure](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/job/161976461477)
   by matching Ubuntu checksum formatting in the offline test. Retain all three
   static platforms. Windows and Linux passed on the corrected baseline.
-- **T12.3c** implemented for review. GitHub Latest supplies immutable CSS and
+- **T12.3c** implemented. GitHub Latest supplies immutable CSS and
   LICENSE with four GitHub digests, manifest and exact extended CI evidence.
   Maintainer approved moving independent rebuild verification to release
   qualification only. Zola, browser smoke and asset checks remain. PR review
@@ -239,9 +239,15 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   failed required validation after both macOS jobs were cancelled and byte
   comparison skipped. Hosted qualification and maintainer acceptance remain open.
   Runner work belongs to T12.4.
-- **T12.3d** pending. Preserve delivery authorization, deployment history,
-  downgrade floor, artifact transfer and live verification until that slice.
-  The tooling target remains zero `.mts` files.
+- **T12.3d** implemented for review. Main builds verify GitHub Latest and hand
+  the smoke-tested site to the main-only Azure job by native ID and digest.
+  Retired deployment history, downgrade floors and broad probes. Control-only
+  pushes qualify the build without uploading. Fresh manual recovery remains
+  available after probe failures. Four `.mts` files remain. Hosted acceptance
+  needs positive release relay, main push, artifact, failure/recovery and
+  public CSS evidence. [Baseline run 52542446202](https://github.com/KaiKorla/declass-css/actions/runs/52542446202)
+  failed required validation after two macOS cancellations. Full hosted
+  qualification remains open. T12.4 and T13 acceptance gates remain pending.
 
 ## Later milestones
 

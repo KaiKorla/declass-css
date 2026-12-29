@@ -1,15 +1,51 @@
 // Read-only release validation for documentation delivery. Imports perform no API calls.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { appendFile } from 'node:fs/promises';
-import { basename } from 'node:path';
-import { githubAPI, type GitHubRead } from './github-api.mts';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
 import {
-  git, gitOutput, assertAssetChecksums, assertPublishedRelease, releaseContentNames,
+  gitOutput, assertAssetChecksums, assertPublishedRelease, releaseContentNames,
   resolveReleaseTag, parseReleaseTag, type ReleaseAssetName, type ReleaseTarget,
 } from './release-policy.mts';
 
-async function assertSignedTag(api: ReturnType<typeof githubAPI>, target: ReleaseTarget) {
+export type GitHubRead = (url: URL, accept: string) => Promise<Response>;
+
+// gh owns authentication, redirects and binary transfer. Tests inject offline responses.
+function githubAPI(environment = process.env, request?: GitHubRead) {
+  const repository = environment.GITHUB_REPOSITORY ?? '';
+  assert(/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(repository), 'Invalid GitHub repository');
+  const token = environment.GH_TOKEN || environment.GITHUB_TOKEN;
+  assert(token, 'The built-in GitHub token is required');
+  assert(!environment.GITHUB_API_URL || environment.GITHUB_API_URL === 'https://api.github.com', 'Only the GitHub.com API is supported');
+  const root = `https://api.github.com/repos/${repository}`;
+  const read: GitHubRead = request ?? (async (url, accept) => {
+    const { stdout } = await promisify(execFile)('gh', [
+      'api', '--method', 'GET', '--hostname', 'github.com', url.pathname.slice(1) + url.search,
+      '-H', `Accept: ${accept}`, '-H', 'X-GitHub-Api-Version: 2022-11-28',
+    ], { env: { ...environment, GH_TOKEN: token }, encoding: 'buffer', timeout: 30_000, maxBuffer: 16 * 1024 * 1024 });
+    return new Response(new Uint8Array(stdout));
+  });
+  async function response(suffix: string, accept?: string) {
+    assert(suffix.startsWith('/') && !suffix.includes('..'), 'Invalid repository API path');
+    const result = await read(new URL(root + suffix), accept ?? 'application/vnd.github+json');
+    assert(result.ok, `GitHub API request failed: GET ${suffix} (HTTP ${result.status})`);
+    return result;
+  }
+  return {
+    repository,
+    async json<T = unknown>(suffix: string): Promise<T> {
+      const result = await response(suffix);
+      return await result.json() as T;
+    },
+    async bytes(suffix: string) {
+      const result = await response(suffix, 'application/octet-stream');
+      return new Uint8Array(await result.arrayBuffer());
+    },
+  };
+}
+
+async function assertSignedTag(api: API, target: ReleaseTarget) {
   const ref = await api.json<{ object: { type: string; sha: string } }>(`/git/ref/tags/${target.tag}`);
   assert.equal(ref?.object.sha, target.tagObject, 'Remote release tag changed after validation');
   assert.equal(ref.object.type, 'tag', 'A signed annotated tag is required');
@@ -24,22 +60,17 @@ async function assertSignedTag(api: ReturnType<typeof githubAPI>, target: Releas
     'GitHub must verify the annotated tag signature');
 }
 
-export async function assertMaintainer(api: ReturnType<typeof githubAPI>, environment = process.env) {
-  for (const actor of new Set([environment.GITHUB_ACTOR, environment.GITHUB_TRIGGERING_ACTOR || environment.GITHUB_ACTOR])) {
-    assert(actor && /^[A-Za-z0-9-]+$/.test(actor), 'A human maintainer login is required');
-    const permission = await api.json<{ permission: string; role_name: string; user: { type: string } }>(`/collaborators/${actor}/permission`);
-    assert(permission?.user.type === 'User' && (permission.permission === 'admin' || permission.role_name === 'maintain'),
-      'Workflow and rerun actors must be human repository admins or maintainers');
-  }
+type API = ReturnType<typeof githubAPI>;
+
+// Native dispatch allows writers too. Recovery and publication require a human maintainer.
+async function assertMaintainer(api: API, actor: unknown) {
+  assert(typeof actor === 'string' && /^[A-Za-z0-9-]+$/.test(actor), 'A human maintainer login is required');
+  const role = await api.json<{ permission: string; role_name: string; user: { type: string } }>(`/collaborators/${actor}/permission`);
+  assert(role.user.type === 'User' && (role.permission === 'admin' || role.role_name === 'maintain'),
+    'A human repository admin or maintainer is required');
 }
 
-function required(environment: NodeJS.ProcessEnv, name: string): string {
-  const value = environment[name];
-  assert(value, `${name} is required`);
-  return value;
-}
-
-export interface ReleaseProvenance {
+interface ReleaseProvenance {
   tag: string;
   commit: string;
   tagObject: string;
@@ -53,8 +84,7 @@ const record = (value: unknown): value is Record<string, unknown> =>
 const positiveInteger = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
-export function parseReleaseProvenance(release: unknown, target: ReleaseTarget): ReleaseProvenance {
-  assert(record(release) && typeof release.body === 'string', 'Published release must contain native workflow provenance');
+function parseReleaseProvenance(release: { id: number; body: string }, target: ReleaseTarget): ReleaseProvenance {
   const starts = release.body.match(/<!--\s*declass-css-release\b/g) ?? [];
   const markers = [...release.body.matchAll(/<!-- declass-css-release (\{[^\r\n]*\}) -->/g)];
   assert(starts.length === 1 && markers.length === 1, 'Published release must contain exactly one release provenance marker');
@@ -70,7 +100,7 @@ export function parseReleaseProvenance(release: unknown, target: ReleaseTarget):
     runId: proof.runId, runAttempt: proof.runAttempt, manifest: proof.manifest };
 }
 
-async function verifyNativeReleaseRun(api: ReturnType<typeof githubAPI>, proof: ReleaseProvenance) {
+async function verifyNativeReleaseRun(api: API, proof: ReleaseProvenance) {
   const attempt = `/actions/runs/${proof.runId}/attempts/${proof.runAttempt}`;
   const run = await api.json<unknown>(attempt);
   assert(record(run), 'Native release workflow attempt is missing');
@@ -111,30 +141,46 @@ async function verifyNativeReleaseRun(api: ReturnType<typeof githubAPI>, proof: 
   }
 }
 
-export async function verifyPublishedRelease(environment: NodeJS.ProcessEnv = process.env, fetcher?: GitHubRead, cwd = process.cwd()) {
-  const tag = required(environment, 'RELEASE_TAG');
-  const published = environment.GITHUB_EVENT_NAME === 'release';
-  if (published) {
-    assert.equal(environment.GITHUB_REF, `refs/tags/${tag}`);
-    required(environment, 'RELEASE_ID');
-  } else {
-    assert.equal(environment.GITHUB_EVENT_NAME, 'workflow_dispatch');
-    assert.equal(environment.GITHUB_REF, 'refs/heads/main');
-  }
-  const target = resolveReleaseTag(tag, { cwd, expectedCommit: published ? required(environment, 'GITHUB_SHA') : undefined });
-  const api = githubAPI(environment, fetcher);
-  return verifyRelease(api, target, environment.RELEASE_ID || undefined, cwd, () => assertMaintainer(api, environment));
+// A relay supplies a notification identity, never an asset selector.
+async function publication(api: API, runId: string) {
+  assert(/^[1-9][0-9]*$/.test(runId), 'Invalid release notification run ID');
+  const attempt = `/actions/runs/${runId}/attempts/1`;
+  const run = await api.json(attempt);
+  const workflow = '.github/workflows/docs.yml';
+  assert(record(run) && String(run.id) === runId && run.run_attempt === 1 && run.event === 'release'
+    && record(run.head_repository) && run.head_repository.full_name === api.repository
+    && typeof run.head_branch === 'string' && !parseReleaseTag(run.head_branch).prerelease
+    && typeof run.head_sha === 'string' && /^[a-f0-9]{40}$/.test(run.head_sha), 'Invalid release notification');
+  const tag = run.head_branch;
+  const commit = run.head_sha;
+  assert([workflow, `${workflow}@${tag}`, `${workflow}@refs/tags/${tag}`, `${workflow}@${commit}`].includes(String(run.path)));
+  assert(record(run.actor) && run.actor.type === 'User' && record(run.triggering_actor) && run.triggering_actor.type === 'User');
+  for (const actor of new Set([run.actor.login, run.triggering_actor.login])) await assertMaintainer(api, actor);
+  const jobs = await api.json(`${attempt}/jobs?per_page=100`);
+  assert(record(jobs) && Array.isArray(jobs.jobs) && jobs.total_count === jobs.jobs.length, 'Incomplete notification evidence');
+  const matches = jobs.jobs.filter(job => record(job)
+    && typeof job.name === 'string' && job.name.startsWith(`Stable notification ${tag} / `) && job.name.endsWith(` / ${commit}`));
+  assert(matches.length === 1 && matches[0].status === 'completed' && matches[0].conclusion === 'success',
+    'Missing or ambiguous successful stable notification');
+  const id = Number(matches[0].name.split(' / ')[1]);
+  assert(positiveInteger(id) && matches[0].name === `Stable notification ${tag} / ${id} / ${commit}`, 'Invalid notification identity');
+  return { tag, commit, id };
 }
 
-// Read-only evidence. The caller must authorize the deployment request separately.
 export async function verifyLatestStableRelease(environment: NodeJS.ProcessEnv = process.env, fetcher?: GitHubRead, cwd = process.cwd()) {
   const api = githubAPI(environment, fetcher);
+  const notice = environment.RELEASE_RUN_ID ? await publication(api, environment.RELEASE_RUN_ID) : undefined;
   const selected = await latestStable(api);
+  if (notice && notice.tag === selected.tag) assert.deepEqual(notice, selected, 'Publication identity changed');
+  if (notice && notice.tag !== selected.tag) {
+    // A delayed notification must prove its own publication before reconciling Latest.
+    await verifyRelease(api, resolveReleaseTag(notice.tag, { cwd, expectedCommit: notice.commit }), notice.id, cwd);
+  }
   const target = resolveReleaseTag(selected.tag, { cwd, expectedCommit: selected.commit });
   return verifyRelease(api, target, selected.id, cwd);
 }
 
-export async function latestStable(api: ReturnType<typeof githubAPI>) {
+async function latestStable(api: API) {
   const release = await api.json<unknown>('/releases/latest');
   assert(record(release) && positiveInteger(release.id) && typeof release.tag_name === 'string'
     && typeof release.target_commitish === 'string' && /^[a-f0-9]{40}$/.test(release.target_commitish),
@@ -146,16 +192,16 @@ export async function latestStable(api: ReturnType<typeof githubAPI>) {
 }
 
 async function verifyRelease(
-  api: ReturnType<typeof githubAPI>,
+  api: API,
   target: ReleaseTarget,
-  expectedReleaseId: string | number | undefined,
+  expectedReleaseId: number,
   cwd: string,
-  authorize?: () => Promise<void>,
 ) {
   const metadata = await api.json<unknown>(`/releases/tags/${encodeURIComponent(target.tag)}`);
+  assert(!target.prerelease, 'A stable tag is required');
   const release = assertPublishedRelease(metadata, target, expectedReleaseId);
-  const provenance = parseReleaseProvenance(metadata, target);
-  if (authorize) await authorize();
+  assert(record(metadata) && typeof metadata.body === 'string', 'Published release must contain workflow provenance');
+  const provenance = parseReleaseProvenance({ id: release.id, body: metadata.body }, target);
   await assertSignedTag(api, target);
   await verifyNativeReleaseRun(api, provenance);
   const download = async (name: ReleaseAssetName) => {
@@ -174,24 +220,7 @@ async function verifyRelease(
   assert.deepEqual(Buffer.from(files.get('LICENSE')!), Buffer.from(taggedLicense), 'Release LICENSE must match the tagged source');
   return {
     ...target, releaseId: String(release.id), provenance,
-    files, manifest, checksums,
+    notes: createHash('sha256').update(metadata.body).digest('hex'),
+    files, manifest, checksums, cssDigest: release.assets['declass.min.css'].digest.slice(7),
   };
-}
-
-async function main() {
-  const command = process.argv[2] || 'verify';
-  assert(command === 'verify' || command === 'verify-stable', 'Usage: node tools/verify-release.mts [verify|verify-stable]');
-  const verified = command === 'verify-stable' ? await verifyLatestStableRelease() : await verifyPublishedRelease();
-  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, [
-    `tag=${verified.tag}`, `commit=${verified.commit}`, `release_id=${verified.releaseId}`,
-    `release_run_id=${verified.provenance.runId}`, `release_run_attempt=${verified.provenance.runAttempt}`,
-    `control=${git(['rev-parse', 'HEAD'])}`,
-    ...(command === 'verify-stable' ? [`tag_object=${verified.tagObject}`, `manifest_sha256=${verified.provenance.manifest}`] : []),
-    '',
-  ].join('\n'));
-  console.log(`Verified published release ${verified.releaseId}: ${verified.tag} at ${verified.commit}, with both licensed CSS assets, LICENSE and SHA256SUMS.`);
-}
-
-if (basename(process.argv[1] ?? '') === 'verify-release.mts') {
-  main().catch(error => { console.error(error instanceof Error ? error.message : 'Release validation failed'); process.exitCode = 1; });
 }
