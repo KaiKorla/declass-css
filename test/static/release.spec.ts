@@ -104,15 +104,16 @@ test('missing tags fail without branch fallback or creating refs', ({ gitRepo })
   expect(git('for-each-ref', '--format=%(refname) %(objectname)')).toBe(refs);
 });
 
-test('tag targets must match a complete expected SHA and the requested main ref', ({ history }) => {
+test('tag targets must match a complete expected SHA and the origin/main', ({ history }) => {
   const { cwd, first, main, git } = history;
   git('tag', '-a', 'v1.0.0', first, '-m', 'Ancestor');
   expect(() => resolveReleaseTag('v1.0.0', { cwd, expectedCommit: main })).toThrow(/expected commit/);
   for (const expectedCommit of [first.slice(0, 12), `${first}\n`, first.toUpperCase(), 'main']) {
     expect(() => resolveReleaseTag('v1.0.0', { cwd, expectedCommit })).toThrow(/complete lowercase/);
   }
-  expect(() => resolveReleaseTag('v1.0.0', { cwd, mainRef: 'refs/remotes/origin/absent' })).toThrow();
-  expect(resolveReleaseTag('v1.0.0', { cwd, mainRef: 'refs/heads/main' }).commit).toBe(first);
+  expect(resolveReleaseTag('v1.0.0', { cwd }).commit).toBe(first);
+  git('update-ref', '-d', 'refs/remotes/origin/main');
+  expect(() => resolveReleaseTag('v1.0.0', { cwd })).toThrow();
 });
 
 test('an unmerged branch cannot supply a release target', ({ history }) => {
@@ -157,7 +158,7 @@ const published = () => ({
 
 test('published release validation returns only required typed asset data', () => {
   const release = published();
-  const result = assertPublishedRelease(release, target, '42');
+  const result = assertPublishedRelease(release, target, 42);
   expect(result).toMatchObject({ id: 42, tag: target.tag, commit: target.commit, prerelease: false });
   expect(Object.keys(result.assets)).toEqual(['declass.css', 'declass.min.css', 'LICENSE', 'SHA256SUMS']);
   expect(result.assets['declass.css']).toEqual({ id: 101, name: 'declass.css', size: 100, state: 'uploaded', digest: `sha256:${'0'.repeat(64)}` });
@@ -172,10 +173,10 @@ test('draft, wrong identity, moved tags and incomplete publication metadata fail
     { target_commitish: 'c'.repeat(40) }, { target_commitish: target.commit.slice(0, 12) },
     { prerelease: true }, { prerelease: undefined }, { id: 0 }, { id: '42' }, { assets: undefined },
   ]) {
-    expect(() => assertPublishedRelease({ ...published(), ...mutation }, target), JSON.stringify(mutation)).toThrow();
+    expect(() => assertPublishedRelease({ ...published(), ...mutation }, target, 42), JSON.stringify(mutation)).toThrow();
   }
   expect(() => assertPublishedRelease(published(), target, 43)).toThrow(/ID/);
-  for (const badId of ['042', '42\n', '4e1', '', Number.MAX_SAFE_INTEGER + 1]) {
+  for (const badId of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
     expect(() => assertPublishedRelease(published(), target, badId)).toThrow(/ID/);
   }
 });
@@ -184,22 +185,22 @@ test('required assets must be uniquely named, fully uploaded, nonempty and indep
   for (const index of [0, 1, 2, 3]) {
     const absent = published();
     absent.assets.splice(index, 1);
-    expect(() => assertPublishedRelease(absent, target)).toThrow(/exactly one/);
+    expect(() => assertPublishedRelease(absent, target, 42)).toThrow(/exactly one/);
     const duplicate = published();
     duplicate.assets.push({ ...duplicate.assets[index]! });
-    expect(() => assertPublishedRelease(duplicate, target)).toThrow(/exactly one/);
+    expect(() => assertPublishedRelease(duplicate, target, 42)).toThrow(/exactly one/);
     for (const mutation of [{ digest: undefined }, { digest: 'sha256:abc' }, { size: 0 }, { size: -1 }, { size: 0.5 }, { state: 'new' }, { id: 0 }, { id: 1.5 }]) {
       const incomplete = published();
       Object.assign(incomplete.assets[index]!, mutation);
-      expect(() => assertPublishedRelease(incomplete, target), JSON.stringify(mutation)).toThrow();
+      expect(() => assertPublishedRelease(incomplete, target, 42), JSON.stringify(mutation)).toThrow();
     }
   }
   const extra = published();
   extra.assets.push({ id: 105, name: 'debug.zip', size: 20, state: 'uploaded', digest: `sha256:${'0'.repeat(64)}` });
-  expect(() => assertPublishedRelease(extra, target)).toThrow(/Unexpected release attachment/);
+  expect(() => assertPublishedRelease(extra, target, 42)).toThrow(/Unexpected release attachment/);
   const repeatedId = published();
   repeatedId.assets[1]!.id = repeatedId.assets[0]!.id;
-  expect(() => assertPublishedRelease(repeatedId, target)).toThrow(/unique/);
+  expect(() => assertPublishedRelease(repeatedId, target, 42)).toThrow(/unique/);
 });
 
 const cssFiles = () => new Map<string, Uint8Array>([
@@ -311,9 +312,7 @@ const latestURL = 'https://api.github.com/repos/example/declass-css/releases/lat
 
 test('stable verification binds the selected release and exposes only verified bytes and manifest evidence', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);
-  const fetcher: GitHubRead = async (input, accept) => String(input) === latestURL
-    ? Response.json(fixture.metadata) : fixture.fetcher(input, accept);
-  const result = await verifyLatestStableRelease(fixture.environment, fetcher, gitRepo.cwd);
+  const result = await verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd);
   expect(result).toMatchObject({
     tag: 'v1.0.0', commit: gitRepo.main, releaseId: '42',
     provenance: { runId: fixture.proof.runId, runAttempt: fixture.proof.runAttempt, manifest: fixture.proof.manifest },
@@ -370,7 +369,7 @@ test('stable verification rejects identity changes and enforces signature, prove
 test('documentation verification reads only the immutable published release and its fixed API asset IDs', async ({ gitRepo }) => {
   const fixture = publishedFixture(gitRepo);
   const result = await verifyLatestStableRelease(fixture.environment, fixture.fetcher, gitRepo.cwd);
-  expect(result).toMatchObject({ tag: 'v1.0.0', commit: gitRepo.main, releaseId: '42', checksums: fixture.checksums });
+  expect(result).toMatchObject({ tag: 'v1.0.0', commit: gitRepo.main, releaseId: '42' });
   expect(fixture.calls).toHaveLength(10);
   expect(fixture.calls).toEqual([
     latestURL,

@@ -1,9 +1,9 @@
 // Fail-closed release policy. Git reads and pure assertions only; never publish or alter tags.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
 
-export interface ReleaseTag {
+interface ReleaseTag {
   tag: string;
   prerelease: boolean;
 }
@@ -13,17 +13,16 @@ export interface ReleaseTarget extends ReleaseTag {
   tagObject: string;
 }
 
-export interface ResolveReleaseOptions {
+interface ResolveReleaseOptions {
   cwd?: string;
   expectedCommit?: string;
-  mainRef?: string;
 }
 
 export const releaseContentNames = ['declass.css', 'declass.min.css', 'LICENSE'] as const;
 const releaseAssetNames = [...releaseContentNames, 'SHA256SUMS'] as const;
 export type ReleaseAssetName = typeof releaseAssetNames[number];
 
-export interface ReleaseAsset {
+interface ReleaseAsset {
   id: number;
   name: ReleaseAssetName;
   size: number;
@@ -31,7 +30,7 @@ export interface ReleaseAsset {
   digest: string;
 }
 
-export interface ValidatedRelease extends ReleaseTag {
+interface ValidatedRelease extends ReleaseTag {
   id: number;
   commit: string;
   assets: Record<ReleaseAssetName, ReleaseAsset>;
@@ -60,21 +59,20 @@ export function parseReleaseTag(tag: string): ReleaseTag {
 }
 
 export function git(args: string[], cwd?: string): string {
-  return gitOutput(args, cwd).trim();
+  return gitBytes(args, cwd).toString('utf8').trim();
 }
 
-export function gitOutput(args: string[], cwd?: string): string {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 15_000, maxBuffer: 1024 * 1024 });
+export function gitBytes(args: string[], cwd?: string): Buffer {
+  const result = spawnSync('git', args, { cwd, timeout: 15_000, maxBuffer: 1024 * 1024 });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, `Git release validation failed (${args[0]})`);
   return result.stdout;
 }
 
-function checkedTarget(target: ReleaseTarget): ReleaseTag {
+function checkedTarget(target: ReleaseTarget) {
   const parsed = parseReleaseTag(target.tag);
   assert.equal(target.prerelease, parsed.prerelease, 'Target prerelease state must agree with its tag');
   assert(completeCommit(target.commit), 'Target commit must be a complete lowercase 40-character SHA');
-  return parsed;
 }
 
 export function resolveReleaseTag(tag: string, options: ResolveReleaseOptions = {}): ReleaseTarget {
@@ -91,7 +89,7 @@ export function resolveReleaseTag(tag: string, options: ResolveReleaseOptions = 
   if (options.expectedCommit !== undefined) {
     assert.equal(commit, options.expectedCommit, 'Release tag does not match the expected commit');
   }
-  const main = git(['rev-parse', '--verify', '--end-of-options', `${options.mainRef ?? 'refs/remotes/origin/main'}^{commit}`], options.cwd);
+  const main = git(['rev-parse', '--verify', '--end-of-options', 'refs/remotes/origin/main^{commit}'], options.cwd);
   git(['merge-base', '--is-ancestor', commit, main], options.cwd);
   return { ...parsed, commit, tagObject };
 }
@@ -99,18 +97,13 @@ export function resolveReleaseTag(tag: string, options: ResolveReleaseOptions = 
 export function assertPublishedRelease(
   release: unknown,
   target: ReleaseTarget,
-  expectedReleaseId?: string | number,
+  expectedReleaseId: number,
 ): ValidatedRelease {
   checkedTarget(target);
   assert(record(release), 'Release metadata must be an object');
   assert(positiveInteger(release.id), 'Release must have a positive safe integer ID');
-  if (expectedReleaseId !== undefined) {
-    const expected = typeof expectedReleaseId === 'string' && /^[1-9][0-9]*$/.test(expectedReleaseId)
-      && String(Number(expectedReleaseId)) === expectedReleaseId
-      ? Number(expectedReleaseId) : expectedReleaseId;
-    assert(positiveInteger(expected), 'Expected release ID must be a positive safe integer');
-    assert.equal(release.id, expected, 'Release ID does not match the authorized release');
-  }
+  assert(positiveInteger(expectedReleaseId), 'Expected release ID must be a positive safe integer');
+  assert.equal(release.id, expectedReleaseId, 'Release ID does not match the authorized release');
   assert.equal(release.draft, false, 'Draft releases cannot deploy documentation');
   assert.equal(release.immutable, true, 'Only immutable published releases can deploy documentation');
   assert(publicationTimestamp(release.published_at),
@@ -156,7 +149,7 @@ export function assertAssetChecksums(checksumText: string, files: ReadonlyMap<st
     if (name !== 'LICENSE') {
       assert(!/@import\b/i.test(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), `${name} must have no CSS imports`);
     }
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), digest.toLowerCase(), `${name} checksum does not match`);
+    assert.equal(hash('sha256', bytes), digest.toLowerCase(), `${name} checksum does not match`);
   }
   assert(releaseContentNames.every(name => seen.has(name)), 'SHA256SUMS must cover both required stylesheets and LICENSE');
 }

@@ -26,5 +26,5 @@ may use AI; they remain responsible for the complete submitted work.
 - [Navigation capability assessment](navigation-capabilities.md)
 - [Pre-v1 token history](pre-v1-token-history.md)
 
-Production documentation is built from reviewed main with CSS from a verified
-stable Git tag. Local previews use checkout CSS.
+Production documentation is built from reviewed main with CSS from GitHub’s verified
+immutable Latest stable release. Local previews use checkout CSS.

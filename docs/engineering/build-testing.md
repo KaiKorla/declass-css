@@ -174,9 +174,10 @@ release, including all four GitHub digests, the checksum manifest and the exact
 extended CI attempt. It exports committed documentation inputs and stages the
 verified published bytes directly. Zola checks internal content links with
 external requests disabled. The generated framework files must match the exact
-inventory and checksums. The existing Chromium docs smoke tests serve the
-actual prebuilt output without rebuilding CSS or documentation. All selected
-cases must pass without skips or expected failures. Site integrity is checked
+inventory and verified release bytes. The existing Chromium docs smoke tests serve the
+actual prebuilt output without rebuilding CSS or documentation. All seven cases must pass on the first attempt.
+When changing the suite, compare `npm run test:docs -- --list --project=chromium`
+with the required count in `docs/production.mts` and its static fixture. Site integrity is checked
 again after smoke validation.
 
 The successful command promotes only `site/` to the chosen directory.

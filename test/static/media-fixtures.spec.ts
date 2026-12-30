@@ -1,15 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { synthesizeTone } from '../../tools/synthesize-tone.mts';
+import { hash } from 'node:crypto';
 import { repository } from '../helpers/shell.js';
-
-test('the local audio fixture reproduces its recorded synthesis', () => {
-  expect(readFileSync(join(repository, 'examples/media/tone.wav'))).toEqual(synthesizeTone());
-});
 
 test('the synthesized WAV retains native PCM metadata, duration and a quiet nonempty signal', () => {
   const wav = readFileSync(join(repository, 'examples/media/tone.wav'));
+  expect(hash('sha256', wav)).toBe('ff9a655e085f80b75fef3472d9158a149e1676429c21ff7d59fb02f58c81b8c1');
   expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
   expect(wav.readUInt32LE(4)).toBe(wav.length - 8);
   expect(wav.toString('ascii', 8, 16)).toBe('WAVEfmt ');

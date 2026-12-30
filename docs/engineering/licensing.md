@@ -59,14 +59,14 @@ The synthetic replacements were created directly for this project on
 coordinates and compositions. The audio uses calculated integer samples, and
 the HTML prose and sample quotations were newly written. No old artwork, sampled recording, external text, logo, stock
 media or model of an existing work was used as replacement material. The fresh source
-and reproducible synthesis provide creation evidence; they do not establish rights
+and the original synthesis in Git history provide creation evidence; they do not establish rights
 to the retired files or constitute human contribution acceptance.
 
 | Asset path | Functional purpose | Source/creation method and evidence | Redistribution status / human confirmation |
 | --- | --- | --- | --- |
 | `examples/media/landscape.svg` | Intrinsic sizing, inline/list images, poster and international fixture; 960×480, 2:1. | New circle, triangle and bars, authored directly as SVG primitives with title/description. No fonts, external references or copied grid artwork. | New project fixture for distribution with root MIT terms; human review of the submitted source remains required. |
 | `examples/media/portrait.svg` | Responsive picture selection and scoped media; 480×640, 3:4. | New diamond, ring and squares, authored directly as SVG primitives with title/description. | New project fixture under the same MIT delivery; human contribution review remains required. |
-| `examples/media/tone.wav` | Native audio metadata/controls; mono 16-bit PCM, 8 kHz, 0.25 seconds. | `tools/synthesize-tone.mts` creates a quiet 200 Hz triangle wave with 10 ms fades using Node's standard library and integer arithmetic; no audio input. Static tests reproduce the exact bytes and independently check RIFF metadata/samples. | New synthetic signal distributed with root MIT terms; no external recording or attribution identified. Human source review remains required. |
+| `examples/media/tone.wav` | Native audio metadata/controls; mono 16-bit PCM, 8 kHz, 0.25 seconds. | The project generated a quiet 200 Hz triangle wave with 10 ms fades using Node's standard library and integer arithmetic; no audio input. Static tests pin the SHA-256 and independently check RIFF metadata/samples. | New synthetic signal distributed with root MIT terms; no external recording or attribution identified. Human source review remains required. |
 | `examples/media/document.html` | Same-origin styled iframe and trusted keyboard entry. | New three-paragraph prose. Original structural test contract retained: local stylesheet and one link to the demo, named `Open the full example`. This short functional label is preserved for the strict regression. | New fixture under root MIT terms; no external prose used. Human contribution review remains required. |
 | Sample remarks in `examples/demo.html#intl-mixed` and `test/international.html#intl-quote` | Language changes and native RTL quotation styling. | New fictional reviewer remarks about the geometric fixture replace unattributed sayings. IDs, language/direction metadata and quote elements are retained. | New project fixture wording; no external quote/source or attribution claimed. |
 | Inline SVG in `examples/print.html`; `docs/static/favicon.svg`; SVG/canvas probes in `test/browser/media.spec.ts` | Print boundaries, site identity and intrinsic media tests. | Source-defined rectangles/lines/labels, a system-rendered letter, blank canvas and viewport probes. Inspection found no imported art or embedded font. | Retained as ordinary project source under intended MIT coverage. Independent historical creator evidence is unavailable; maintainer contribution-rights confirmation remains open. No separate upstream terms identified. |
@@ -75,8 +75,8 @@ to the retired files or constitute human contribution acceptance.
 | The 60 approved Linux PNGs under `test/baselines/` | Visual regression references. | The images include rendered demo content and native browser controls. | Maintainer-approved for baseline use and redistribution. See the [per-file approval record](visual-reference-approval.md). |
 | Framework CSS, documentation, build tools, workflows and test code | Maintained project source, including AI-assisted contributions. | Review the source manifest and contribution records for copied or adapted material. | Confirm the right to contribute and redistribute each retained contribution under the stated terms. Record any applicable third-party notices and material AI assistance. |
 
-Regenerate the WAV from the repository root with `node tools/synthesize-tone.mts`;
-it writes only `examples/media/tone.wav` and is not a consumer runtime or build step.
+Use the tracked WAV directly offline. The generator at revision `72f5c121`
+records its creation. Review any replacement and its digest together.
 The existing paths, MIME types, image dimensions, WAV duration/format, preload/no-autoplay
 behavior and iframe link/stylesheet contract remain intact. Updated alternative text
 describes the new shapes, and the audio description identifies the new frequency.

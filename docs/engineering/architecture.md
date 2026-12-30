@@ -245,7 +245,17 @@ T12.3d replaces the delivery controller with native Actions jobs, Git, GitHub CL
 the protected environment and exact-ID artifact download. Together they retire
 the custom history, floor and broad live probes in the table below.
 
-Four typed files remain. The zero-`.mts` target still applies.
+### T12.5 — Tooling checkpoint
+
+At `72f5c121`, four typed tools occupied 566 lines and 31,508 bytes.
+Three remain (526 lines, 29,792 bytes). Including hooks, shell, AWK,
+workflow/action YAML and non-spec TypeScript, 23 files / 2,444 lines /
+119,801 bytes became 22 / 2,404 / 118,085. Separately, 29 Playwright
+specifications went from 4,851 lines / 284,918 bytes to 4,846 / 284,817.
+Counts use tracked source, LF counts and raw bytes, excluding generated output.
+
+The tracked offline WAV has a pinned digest and independent PCM checks.
+Its generator had no build or runtime consumer. The zero-`.mts` target still applies.
 
 - `tools/verify-release.mts` checks signed object identity, notification evidence
   and exact-attempt job and manifest binding. GitHub has no aggregate assertion
@@ -255,9 +265,18 @@ Four typed files remain. The zero-`.mts` target still applies.
 - `docs/production.mts` isolates committed site inputs from checkout CSS,
   checks emitted bytes and requires every selected Chromium case to pass once.
   A normal successful Playwright exit can include skipped cases.
-- `tools/synthesize-tone.mts` generates audio fixtures and awaits separate cleanup.
 
-Against the T12.3c revision, the same scope falls from 25 files, 2,766 lines
+[GitHub immutability](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+and [release verification](https://cli.github.com/manual/gh_release_verify)
+bind the tag, commit and asset digests. The project still needs to connect
+those identities to the signed tag, reviewed main and successful jobs from
+[one attempt](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt).
+A checksum utility alone accepts inventories outside the four-file contract.
+Git archive and Zola own extraction and generation. Playwright reports actual
+outcomes. The production gate compares all emitted assets with verified bytes,
+checks the complete smoke count and protects the site through artifact handoff.
+
+At T12.3d, against the T12.3c revision, the same scope falls from 25 files, 2,766 lines
 and 137,222 bytes to 23 files, 2,413 lines and 118,410 bytes. The documentation
 workflow and its typed runtime together shrink from 1,113 to 760 lines.
 The extra eight workflow lines cover qualification paths, native authorization,

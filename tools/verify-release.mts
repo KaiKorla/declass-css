@@ -1,11 +1,11 @@
 // Read-only release validation for documentation delivery. Imports perform no API calls.
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 import {
-  gitOutput, assertAssetChecksums, assertPublishedRelease, releaseContentNames,
+  gitBytes, assertAssetChecksums, assertPublishedRelease, releaseContentNames,
   resolveReleaseTag, parseReleaseTag, type ReleaseAssetName, type ReleaseTarget,
 } from './release-policy.mts';
 
@@ -208,19 +208,19 @@ async function verifyRelease(
     const asset = release.assets[name];
     const bytes = await api.bytes(`/releases/assets/${asset.id}`);
     assert.equal(bytes.length, asset.size, `${name}: published asset size mismatch`);
-    assert.equal(`sha256:${createHash('sha256').update(bytes).digest('hex')}`, asset.digest, `${name}: GitHub digest mismatch`);
+    assert.equal(`sha256:${hash('sha256', bytes)}`, asset.digest, `${name}: GitHub digest mismatch`);
     return bytes;
   };
   const files = new Map(await Promise.all(releaseContentNames.map(async name => [name, await download(name)] as const)));
   const manifest = await download('SHA256SUMS');
   const checksums = new TextDecoder('utf-8', { fatal: true }).decode(manifest);
   assertAssetChecksums(checksums, files);
-  assert.equal(createHash('sha256').update(manifest).digest('hex'), provenance.manifest, 'Published manifest differs from extended CI');
-  const taggedLicense = gitOutput(['show', `${target.commit}:LICENSE`], cwd);
-  assert.deepEqual(Buffer.from(files.get('LICENSE')!), Buffer.from(taggedLicense), 'Release LICENSE must match the tagged source');
+  assert.equal(hash('sha256', manifest), provenance.manifest, 'Published manifest differs from extended CI');
+  const taggedLicense = gitBytes(['show', `${target.commit}:LICENSE`], cwd);
+  assert.deepEqual(Buffer.from(files.get('LICENSE')!), taggedLicense, 'Release LICENSE must match the tagged source');
   return {
     ...target, releaseId: String(release.id), provenance,
-    notes: createHash('sha256').update(metadata.body).digest('hex'),
-    files, manifest, checksums, cssDigest: release.assets['declass.min.css'].digest.slice(7),
+    notes: hash('sha256', metadata.body),
+    files, manifest, cssDigest: release.assets['declass.min.css'].digest.slice(7),
   };
 }

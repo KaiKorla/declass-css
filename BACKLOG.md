@@ -215,7 +215,7 @@ scriptless core navigation and minimal site CSS.
 
 **Status:** T12.1 audit complete. The maintainer approved the T12.2
 [architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
-and authorized migration through T12.4. The
+and authorized migration through T12.5. The
 [reviewed T12.3a.1 CI attempt](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/attempts/2)
 passed required validation on `dac8f73`, including Windows static checks and
 three-platform byte identity. Exact-tag extended validation remains a release gate.
@@ -243,7 +243,7 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   the smoke-tested site to the main-only Azure job by native ID and digest.
   Retired deployment history, downgrade floors and broad probes. Control-only
   pushes qualify the build without uploading. Fresh manual recovery remains
-  available after probe failures. Four `.mts` files remain. Hosted acceptance
+  available after probe failures. Four `.mts` files remained at T12.3d. Hosted acceptance
   needs positive release relay, main push, artifact, failure/recovery and
   public CSS evidence. [Baseline run 52542446202](https://github.com/KaiKorla/declass-css/actions/runs/52542446202)
   failed required validation after two macOS cancellations. Full hosted
@@ -259,6 +259,14 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   Compatibility and Extended, including native jobs, byte equality, visual
   evidence and tag-attempt binding. Retain T12.3d hosted delivery checks,
   T13 and release acceptance gates. T11 scope classification remains deferred.
+
+- **T12.5** implemented for review. The [tooling checkpoint](docs/engineering/architecture.md#t125--tooling-checkpoint)
+  retains three release and production modules. Static WAV integrity replaces
+  generator comparison. [T12.4 Standard](https://github.com/KaiKorla/declass-css/actions/runs/52582324256)
+  passed all six jobs on attempt one at `72f5c121`.
+- **T12.6** pending separate hosted qualification of the cleanup revision.
+  Standard, Compatibility, Extended, production smoke, stable publication relay
+  and Azure delivery evidence remain open. Maintainer acceptance is pending.
 
 ## Later milestones
 

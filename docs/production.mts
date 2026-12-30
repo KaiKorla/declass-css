@@ -1,12 +1,12 @@
 // Build and validate a static documentation artifact from reviewed Git and release inputs.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
 import { appendFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import type { JSONReport, JSONReportSuite } from '@playwright/test/reporter';
-import { assertAssetChecksums, git, releaseContentNames } from '../tools/release-policy.mts';
+import { git, releaseContentNames } from '../tools/release-policy.mts';
 import { verifyLatestStableRelease } from '../tools/verify-release.mts';
 
 export function productionBaseURL(value: string) {
@@ -19,20 +19,20 @@ export function productionBaseURL(value: string) {
 }
 
 async function treeFiles(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
-  return (await Promise.all(entries.map(entry => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return treeFiles(path);
+  const entries = await readdir(directory, { recursive: true, withFileTypes: true });
+  return entries.filter(entry => !entry.isDirectory()).map(entry => {
+    const path = join(entry.parentPath, entry.name);
     assert(entry.isFile(), `Unexpected non-regular file in documentation tree: ${path}`);
-    return [path];
-  }))).flat();
+    return path;
+  });
 }
 
-export async function verifySiteAssets(site: string, checksums: string) {
+export async function verifySiteAssets(site: string, verified: ReadonlyMap<string, Uint8Array>) {
   const assets = join(site, 'assets');
   assert.deepEqual((await readdir(assets)).sort(), [...releaseContentNames].sort(), 'Unexpected framework asset inventory');
-  assertAssetChecksums(checksums, new Map(await Promise.all(releaseContentNames.map(async name =>
-    [name, await readFile(join(assets, name))] as const))));
+  for (const name of releaseContentNames) {
+    assert.deepEqual(await readFile(join(assets, name)), Buffer.from(verified.get(name)!), `${name} differs from verified release`);
+  }
 }
 
 export async function siteDigest(site: string) {
@@ -47,9 +47,9 @@ export async function siteDigest(site: string) {
     if (path === 'site.css' || path === 'example-navigation.css') {
       assert(!/@import\b/i.test(bytes.toString('utf8')), 'Site stylesheet cannot import other CSS');
     }
-    return [path, createHash('sha256').update(bytes).digest('hex')];
+    return [path, hash('sha256', bytes)];
   }));
-  return createHash('sha256').update(JSON.stringify(records)).digest('hex');
+  return hash('sha256', JSON.stringify(records));
 }
 
 export function assertDocumentationSmoke(report: JSONReport) {
@@ -58,14 +58,15 @@ export function assertDocumentationSmoke(report: JSONReport) {
     return suites.flatMap(suite => [...suite.specs.flatMap(spec => spec.tests), ...tests(suite.suites ?? [])]);
   }
   const cases = tests(report.suites);
-  assert(cases.length > 0 && cases.length === report.stats.expected && cases.every(test =>
+  // Match npm run test:docs -- --list --project=chromium even if a partial report is internally consistent.
+  assert(cases.length === 7 && cases.length === report.stats.expected && cases.every(test =>
     test.projectName === 'chromium' && test.expectedStatus === 'passed' && test.status === 'expected'
-    && test.results.length === 1 && test.results[0]?.status === 'passed'),
+    && test.results.length === 1 && test.results[0]?.status === 'passed' && test.results[0].retry === 0),
   'Every production documentation smoke case must execute once and pass in Chromium');
   return cases.length;
 }
 
-export async function buildProductionDocs(environment = process.env, cwd = process.cwd()) {
+async function buildProductionDocs(environment = process.env, cwd = process.cwd()) {
   const docsCommit = environment.DOCS_COMMIT ?? '';
   assert(/^[a-f0-9]{40}$/.test(docsCommit), 'DOCS_COMMIT must identify an exact trusted main commit');
   assert.equal(git(['rev-parse', 'HEAD'], cwd), docsCommit, 'Check out DOCS_COMMIT before building production documentation');
@@ -108,7 +109,7 @@ export async function buildProductionDocs(environment = process.env, cwd = proce
     const site = join(stagedArtifact, 'site');
     run('zola', ['--root', docs, 'check', '--skip-external-links']);
     run('zola', ['--root', docs, 'build', '--base-url', baseURL.href, '--output-dir', site]);
-    await verifySiteAssets(site, release.checksums);
+    await verifySiteAssets(site, release.files);
     const siteSha256 = await siteDigest(site);
 
     const report = join(work, 'smoke.json');
