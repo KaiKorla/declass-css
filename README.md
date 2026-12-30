@@ -80,10 +80,11 @@ See the [release checklist](docs/engineering/releasing.md).
 Pull requests and pushes to `main` run Standard CI on Linux. Dispatch Compatibility
 for Windows and macOS checks and distribution byte comparison. Signed release
 tags trigger Extended validation and prepare a GitHub draft. A human maintainer publishes
-the release. A verified stable publication starts Azure documentation delivery. See the
+the release. Only publication of an immutable Latest stable release starts automatic
+Azure delivery of the documentation and assets from that release. See the
 [release lifecycle and GitHub setup](docs/engineering/releasing.md#workflow-responsibilities).
 The [T10 deployment design](docs/engineering/architecture.md#t10-documentation-deployment-architecture)
-also covers eligible documentation pushes and manual recovery.
+covers manual recovery of Latest. Main pushes only validate changes.
 
 ## Documentation
 

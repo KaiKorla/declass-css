@@ -93,7 +93,6 @@ jobs:
       source_sha: ${{ needs.validate.outputs.commit }}
 
   draft:
-    # Documentation delivery verifies this job identity and the release marker.
     name: Draft ${{ needs.validate.outputs.tag_object }} / ${{ needs.checks.outputs.manifest_sha256 }}
     needs: [validate, checks]
     runs-on: ubuntu-24.04
@@ -176,7 +175,6 @@ jobs:
             gh api "repos/{owner}/{repo}/releases/assets/$asset" -H 'Accept: application/octet-stream' | cmp - "$file"
             printf '\n- `%s` (%s bytes) `%s`\n' "$file" "$size" "${hash%% *}" >> ../notes
           done
-          # Published releases are consumed by the existing documentation verifier.
           proof=$(jq -cn '{tag:env.TAG, commit:env.GITHUB_SHA, tagObject:env.OBJECT,
             runId:(env.GITHUB_RUN_ID|tonumber), runAttempt:(env.GITHUB_RUN_ATTEMPT|tonumber),
             releaseId:(env.ID|tonumber), manifest:env.MANIFEST}')

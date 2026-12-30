@@ -121,8 +121,7 @@ the explorer, and wraps long code listings at narrow widths. Token documentation
 uses native definition lists. Published standalone examples load the framework
 stylesheet and a dedicated `example-navigation.css`. The publication template
 inserts the utility bar before the example's own header. The stylesheet
-scopes all rules to that bar, including its print exclusion. The production
-stylesheet allowlist and CI artifact inventory include its exact path.
+scopes all rules to that bar, including its print exclusion. The CI artifact inventory includes its exact path.
 The Examples overview reads the original sources for its copyable listings.
 Both publication templates use `document-title.html` to format titles from
 page metadata. Published standalone examples retain their original visible
@@ -152,38 +151,23 @@ The production build assembles a host-independent static site for the
 [Azure Static Web Apps deployment](releasing.md#documentation-delivery-and-redeployment).
 Local development and framework CI continue to use checkout CSS.
 
-From a trusted checkout at the exact reviewed main commit, install locked
-dependencies and provision managed Chromium and Zola. Fetch complete main
-and tag history before running. For hosted builds use the existing
-digest-verified Zola setup and GitHub CLI. Set `GITHUB_REPOSITORY` and `GH_TOKEN` with
-read access to release and Actions evidence through the job environment.
-Leave `RELEASE_RUN_ID` unset for local qualification. It is reserved for the
-automated publication handoff.
+For production, start with a clean checkout of the immutable Latest tag.
+Use the pinned Zola installer, locked dependencies and steps in
+[`docs.yml`](../../.github/workflows/docs.yml). Verify the release with
+`gh release verify "$TAG"` and each downloaded file with
+`gh release verify-asset "$TAG" "$file"`. Check the manifest in the download
+directory. Stage the two sheets and LICENSE in `docs/static/assets/` and
+write `docs/release.json` with the selected `tag`. Local asset preparation
+would overwrite these bytes. Use separate clean workspaces for previews.
 
-```sh
-DOCS_COMMIT="$(git rev-parse HEAD)" DOCS_BASE_URL=https://docs.example.org/ npm run docs:build:production
-```
-
-Use the canonical absolute HTTP(S) base URL. A subpath such as
-`https://docs.example.org/manual/` mounts the emitted site under that path.
-The build normalizes a missing trailing slash. `DOCS_ARTIFACT_DIR` can select
-a fresh output directory and defaults to `build/docs-production`.
-
-The command checks main ancestry and verifies GitHub's immutable Latest stable
-release, including all four GitHub digests, the checksum manifest and the exact
-extended CI attempt. It exports committed documentation inputs and stages the
-verified published bytes directly. Zola checks internal content links with
-external requests disabled. The generated framework files must match the exact
-inventory and verified release bytes. The existing Chromium docs smoke tests serve the
-actual prebuilt output without rebuilding CSS or documentation. All seven cases must pass on the first attempt.
-When changing the suite, compare `npm run test:docs -- --list --project=chromium`
-with the required count in `docs/production.mts` and its static fixture. Site integrity is checked
-again after smoke validation.
-
-The successful command promotes only `site/` to the chosen directory.
-The workflow uploads that subtree by itself. GitHub supplies the artifact ID
-and digest. Keep the corresponding workflow log for the source and release
-identities. Use a fresh destination on retry. Local builds perform no upload.
+Run Zola check with external requests disabled and build with the canonical
+HTTPS base URL. For subpath qualification use a trailing slash and set
+`DECLASS_DOCS_BASE_PATH` to that mount. Set `DECLASS_DOCS_OUTPUT` to the absolute
+prebuilt site directory and `DECLASS_DOCS_CSS_REFERENCE` to the downloaded
+minified sheet. The hosted gate uses `npm run test:docs -- --project=chromium`
+with zero retries and native Playwright status. Only a successful build
+can provide the site artifact. The pinned tagged installer and production
+server contract are mandatory. Never substitute newer checkout inputs.
 
 ## Browser commands
 

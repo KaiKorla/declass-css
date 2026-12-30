@@ -132,38 +132,33 @@ test('release writes and production deployment depend on their respective verifi
   expect(release.match(/run: \*authorize/g)).toHaveLength(2);
   expect(docs).toContain('types: [published]');
   expect(docs).not.toMatch(/workflow_call|contents: write|pages: (read|write)|id-token: write|github-pages|actions\/(configure-pages|upload-pages-artifact|deploy-pages)@/);
-  const [notification, relay] = docs.split('\n  relay:');
-  expect(notification).not.toContain(': write');
-  expect(notification).toContain("github.event.release.prerelease == false");
-  expect(notification).toContain("collaborators/$GITHUB_ACTOR/permission");
-  expect(relay).toMatch(/needs: stable-notification[\s\S]*actions: write[\s\S]*--ref main/);
-  expect(docs.match(/: write/g)).toHaveLength(1);
-  expect(notification).not.toMatch(/checkout@|npm ci|setup-node|docs:build/);
-  expect(relay!.split('\n  production-build:')[0]).not.toMatch(/checkout@|uses:|secrets\./);
+  expect(docs).not.toMatch(/push:|pull_request|: write|inputs:|workflow run|relay:/);
 });
 
-test('Azure publication requires a fresh main run with its validated artifact and no bootstrap override', () => {
+test('only stable publication or input-free main recovery builds the Latest tag', () => {
   const docs = workflow('docs');
-  expect(docs).toMatch(/push:\s+branches: \[main\][\s\S]*docs\/content\/\*\*[\s\S]*!docs\/static\/assets\/\*\*/);
+  expect(docs).toContain('workflow_dispatch:');
+  expect(docs).toContain("github.event.release.prerelease == false");
+  expect(docs).toContain("github.event.release.draft == false");
+  expect(docs).toContain("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'");
   expect(docs).toMatch(/cancel-in-progress: false\s+queue: max/);
-  expect(docs).toMatch(/relay:\s+name:[^\n]+\s+if:[^\n]+run_attempt == 1\s+needs: stable-notification[\s\S]*actions: write[\s\S]*gh workflow run docs\.yml --repo "\$GITHUB_REPOSITORY" --ref main/);
-  expect(docs).not.toContain('pull_request');
   const [build, deploy] = docs.split('\n  deploy-azure:');
-  expect(build).toMatch(/branches\/main[\s\S]*git diff --quiet[\s\S]*github-actions\[bot\][\s\S]*npm run docs:build:production[\s\S]*actions\/upload-artifact@/);
-  expect(build).toContain('path: build/docs-production/site');
-  expect(build).toContain('publish=false');
-  expect(build).toContain('git diff --quiet "$BEFORE" "$GITHUB_SHA"');
-  expect(build).toContain(`test "$GITHUB_ACTOR" = 'github-actions[bot]'`);
-  for (const control of ['tools/release-policy.mts', 'tools/verify-release.mts', '.github/workflows/docs.yml',
-    'docs/production.mts', 'test/browser/docs.spec.ts', '.github/actions/setup-zola/**']) {
-    expect(build).toContain(`- '${control}'`);
-  }
-  expect(build).toContain("github.event_name == 'workflow_dispatch'");
-  expect(build).toContain("github.ref == 'refs/heads/main'");
-  expect(build).not.toContain('secrets.AZURE_STATIC_WEB_APPS_API_TOKEN');
-  expect(deploy).toContain("if: ${{ github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.production-build.outputs.publish == 'true' && needs.production-build.outputs.artifact_id != '' }}");
+  expect(build).toContain('EVENT_ID: ${{ github.event.release.id }}');
+  expect(build).toContain('(.id | tostring) == $id');
+  expect(build).toContain('.immutable == true and .draft == false and .prerelease == false');
+  expect(build).toContain('ref: refs/tags/${{ steps.latest.outputs.tag }}');
+  expect(build).toMatch(/gh release verify [^\n]+[\s\S]*gh release download[\s\S]*gh release verify-asset[\s\S]*sha256sum --strict --check[\s\S]*zola --root docs check[\s\S]*zola --root docs build[\s\S]*npm run test:docs -- --project=chromium[\s\S]*actions\/upload-artifact@/);
+  expect(build).toContain('path: docs/public');
+  expect(build).toContain('DOCS_OUTPUT: ${{ github.workspace }}/docs/public');
+  expect(build).toContain('DOCS_BASE_PATH: /');
+  expect(build).toContain('DOCS_CSS_REFERENCE: ${{ github.workspace }}/distribution/declass.min.css');
+  expect(build).toContain('gh release verify-asset "$TAG" "$file"');
+  expect(build).toContain('for file in declass.css declass.min.css LICENSE SHA256SUMS');
+  expect(deploy).toContain('production_branch: ${{ github.ref_name }}');
+  expect(build).not.toMatch(/secrets\.|npm run docs:build|npm run build/);
   expect(deploy).toContain('needs: production-build');
-  expect(docs).not.toMatch(/DOCS_BOOTSTRAP_COMMIT|inputs\.tag|^ {6}tag:\s*$/m);
+  expect(deploy).toContain('RELEASE_ID: ${{ needs.production-build.outputs.release_id }}');
+  expect(deploy).toContain('(.id | tostring) == $id');
   expect(deploy).not.toMatch(/: write|id-token|repo_token|always\(\)|npm ci/);
   expect(deploy).toMatch(/artifact-ids: \$\{\{ needs\.production-build\.outputs\.artifact_id \}\}[\s\S]*digest-mismatch: error[\s\S]*releases\/latest[\s\S]*Azure\/static-web-apps-deploy@[0-9a-f]{40}[\s\S]*skip_app_build: true[\s\S]*sha256sum -c -/);
   expect(deploy).toContain('app_location: candidate');

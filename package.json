@@ -12,7 +12,6 @@
     "docs:prepare": "npm run build && sh -c \"mkdir -p docs/static/assets && cp build/declass.css build/declass.min.css build/LICENSE docs/static/assets/\"",
     "docs:serve": "npm run docs:prepare && zola --root docs serve --base-url http://127.0.0.1/declass-css/",
     "docs:build": "npm run docs:prepare && zola --root docs build",
-    "docs:build:production": "node docs/production.mts",
     "docs:check": "npm run docs:build && zola --root docs check --skip-external-links",
     "test:docs": "playwright test test/browser/docs.spec.ts",
     "typecheck": "tsc --noEmit",

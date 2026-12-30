@@ -15,11 +15,11 @@ The repository has three principal workflows:
 | --- | --- |
 | `.github/workflows/ci.yml` | Every PR and main push requires Standard. Only obsolete PR runs are cancelled. Compatibility is manual. Signed release calls force Extended on the exact candidate SHA. |
 | `.github/workflows/release.yml` | A new signed SemVer tag starts extended CI. Only a successful run can prepare a verified GitHub draft. |
-| `.github/workflows/docs.yml` | Eligible main pushes and verified stable release notifications build and deploy the production site to Azure. A maintainer can dispatch a fresh recovery from main. |
+| `.github/workflows/docs.yml` | Publication of immutable stable Latest deploys its own tagged site. A fresh main dispatch retries Latest only. |
 
 **Only a human maintainer publishes the draft in GitHub Releases.** Publication
-of a stable release starts documentation reconciliation from protected main.
-The first supported tag must already contain these workflows and helpers.
+of an immutable Latest stable release starts delivery from its tag.
+The first tag on this path must include the release-driven workflow and tagged build inputs.
 
 The 60 Linux visual references are [approved for redistribution](visual-reference-approval.md).
 Publication records release status. Exact-candidate extended validation,
@@ -65,8 +65,8 @@ native development tooling and byte identity but omits full Linux browser
 coverage. Both reduced profiles leave approved visuals **NOT EVALUATED**.
 An unavailable required host blocks Extended even if Standard passed on the
 same SHA. Investigate the runner evidence, then start a full fresh attempt.
-Never combine results across attempts. Keep the aggregate, native macOS job
-names and manifest-bearing draft identity compatible with immutable v1.0.0.
+Never combine results across attempts. Retain the aggregate and manifest-bearing
+draft identity as review evidence for the candidate.
 
 `test:extended` remains the full local selection. Preserve parity positive
 controls, narrowly guarded expected failures and separate report classifications.
@@ -148,10 +148,9 @@ workflow change and limit write access to trusted maintainers. Automation only
 creates and updates drafts. After human publication, confirm **Immutable** and
 verify the native release and local attachments with
 [`gh release verify` and `gh release verify-asset`](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/verify-release-integrity).
-These attestations establish published identity and bytes. Documentation still
-requires the successful exact workflow attempt, draft job name, manifest digest
-and single `declass-css-release` marker. Keep this evidence available for
-immutable v1.0.0 and subsequent releases.
+These attestations establish release and asset identity. Preserve preparation
+evidence for maintainer review. Publication is the authorization decision.
+Documentation no longer replays CI attempts or parses the draft marker.
 
 ## Manual publication gates
 
@@ -291,24 +290,24 @@ varies. Consult the [compatibility guide](../content/compatibility.md) for docum
 
 ## Documentation delivery and redeployment
 
-The [production documentation](https://declass.korla.cloud/) is built from
-protected main with GitHub's verified Latest stable CSS release. An eligible docs
-push, a stable release publication verified by the same workflow, or a fresh
-maintainer dispatch from main can request deployment. Manual recovery uses an
-empty dispatch. For content recovery use a reviewed revert on main.
+The [production documentation](https://declass.korla.cloud/) uses the site,
+locked dependencies, pinned Zola action, Chromium suite and CSS of the same
+stable release. The sole maintainer controls all pushes, tags and human
+publication. Review tagged delivery controls before signing. Publish the
+immutable stable release as **Latest**. GitHub's
+[published event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
+can include previews. The workflow excludes them and requires Latest ID
+and tag equality. A stable release published outside Latest cannot deploy.
+Switching Latest later needs manual recovery. Main pushes only run CI.
 
-The read-only verifier ties the signed annotated tag and immutable release to
-the native release run and attempt, tag object, commit, release ID and CI
-manifest. It checks the required extended jobs and fetches the CSS, LICENSE
-and manifest by exact asset ID. It verifies all four GitHub digests and checks
-the three content files against the CI-bound manifest. Reproducibility is
-qualified during release preparation. Production stages the published bytes
-directly and stops if evidence is missing. See the [production build guide](build-testing.md#production-documentation-validation).
-
-The build uploads only the smoke-tested static site. The deployment job
-consumes the exact native artifact ID, fails on digest mismatch, then checks
-protected main and GitHub Latest before uploading. A bounded public homepage
-and CSS check reports the result. See the [operating procedure](#operate-and-verify-delivery).
+[Native release verification](https://cli.github.com/manual/gh_release_verify)
+validates the release attestation. [Asset verification](https://cli.github.com/manual/gh_release_verify-asset)
+checks each local file separately. See the [production steps](build-testing.md#production-documentation-validation).
+v1.0.0 passes these integrity checks but its smoke tests assume a project path,
+its installer uses the retired dynamic resolver and its templates lack release
+metadata. It cannot deliver a production root with these controls. Leave the
+existing site in place until the next compatible stable release. Recovery
+fails closed on that historical checkout. Do not mix in newer main sources.
 
 ## Azure Static Web Apps qualification and setup
 
@@ -330,7 +329,7 @@ Use these settings for the Azure production environment.
    would block a fresh direct push. Keep the **Required automated validation**
    CI aggregate running after every push and review failures on their exact
    commit. Azure upload still requires the dedicated production docs build,
-   verified stable release, immutable same-run artifact, the main-only
+   verified stable release, immutable same-run artifact, the ref-restricted
    environment and final freshness checks. CSS publication still requires its exact-tag
    extended CI and human acceptance. A mandatory pre-push check would need an
    independently validated exact-SHA candidate flow and a separate policy
@@ -351,10 +350,15 @@ Use these settings for the Azure production environment.
 4. In **Settings → Secrets and variables → Actions → Variables**, add
    `DOCS_BASE_URL` at repository scope. In **Settings → Environments**,
    create `documentation-production`. Choose **Selected branches and tags**
-   and add a single **Branch** rule for `main`, with no tag rules. Keep
-   **Required reviewers** off and disable administrative bypass. The branch
-   rule and the workflow checks gate use of the environment-scoped token.
-   Eligible pushes and relayed stable publications run unattended.
+   and retain **Branch** `main` for recovery. Add a **Tag** rule for the
+   exact next reviewed stable tag before publication. Replace the previous
+   tag rule for subsequent releases. For unattended future releases use a Tag
+   pattern `v*.*.*` only after reviewing every matching workflow revision.
+   This glob can include prereleases and legacy workflows. Any workflow on an
+   admitted ref can request this token, even before publication. Restrict tag
+   creation and prohibit moves/deletions. Keep reviewers off for automatic
+   publication and disable admin bypass where supported. The environment
+   matches the event ref, independent of the checkout.
    [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 5. Use the provisioned **Free** Azure Static Web App
    (`Microsoft.Web/staticSites`) with **Other** deployment source and the app
@@ -401,9 +405,8 @@ setup.
   With the configured credentials, the expected Azure blast radius is this
   Static Web App. The app token gives no authority over DNS or the GitHub
   release repository. Keep the job isolated from other Azure credentials.
-- `production-build` uses `contents: read` and `actions: read`. Only the
-  fixed release relay has `actions: write` to dispatch the same workflow on
-  main. `deploy-azure` uses only `contents: read` for freshness. Checkout does not
+- The build has read-only contents and attestation access. Deployment reads
+  contents to recheck Latest. Neither job can dispatch another run. Checkout does not
   persist credentials. The upload action receives the app token and no
   `repo_token` or OIDC credential. The repository token has no write scopes in
   the Azure job. GitHub can still
@@ -412,7 +415,7 @@ setup.
   authority remains with the signed tag, strict extended release CI, the release
   draft job and human publication of immutable GitHub assets.
   [GitHub runner container handler](https://github.com/actions/runner/blob/main/src/Runner.Worker/Handlers/ContainerActionHandler.cs)
-- The main-only environment, serialization, artifact digests and freshness
+- The ref-restricted environment, serialization, artifact digests and freshness
   checks limit which inputs and credentials reach the
   client. Public probes detect an unavailable homepage or stale minified CSS.
   They run after the upload on the same runner. A compromised
@@ -440,50 +443,36 @@ while investigating. Removing the GitHub secret alone leaves the old Azure
 token usable. Confirm the GitHub release assets, signed tags and workflows
 independently, and compare both site origins with the retained trusted artifact.
 
-Inspect Azure's upload records and rebuild from protected main and the
-verified Latest release. Use a reviewed documentation revert on `main` for
-content recovery. Supply the replacement token only in the environment after review and
+Inspect Azure's upload records and recover the same Latest release. Content
+corrections require a new reviewed stable release. Supply the replacement token only in the environment after review and
 require a fresh authorized run. Verify the result from a clean context before
 restoring normal delivery.
 [Azure token reset procedure](https://learn.microsoft.com/en-us/azure/static-web-apps/deployment-token-management#reset-a-deployment-token)
 
 ### Operate and verify delivery
 
-Three triggers share the same main controls. Use the existing
-`documentation-production` environment and repository-level canonical URL.
-Record the native run and artifact ID before examining a failed upload.
-The workflow reads no deployment history. A fresh request resolves the
-current main checkout and Latest even after an unsuccessful public check.
+Use **Actions → Documentation delivery → Run workflow** on protected `main`
+only for recovery. Supply no inputs. Check the current Latest identity first.
+A new run resolves the release again. Never rerun legacy workflows.
 
-- Site changes on protected main deploy automatically. The native path list also
-  qualifies delivery control changes. An exact Git diff prevents a control-only
-  push from uploading. GitHub limits path matching to a bounded diff. Reconcile
-  a missed change with a fresh main dispatch, leaving the relay field empty.
-- A stable human publication triggers a metadata-only notification. A dedicated
-  write-scoped job dispatches the same workflow on main. The receiver checks the
-  Actions bot and native source attempt and binds the publication before using
-  Latest. A historical tag may predate the relay.
-- Main builds share a bounded queue. Order of events is not guaranteed. Each
-  build resolves current inputs. Review the build log, extended release evidence
-  and Chromium results. The pinned artifact actions transfer only the site by
-  exact ID within the same run and reject digest mismatches. Control files and
-  release evidence stay outside Azure's prebuilt input.
-- Check protected main and Latest just before upload. A changed designation,
-  edited release notes or stale controls block publication. The deployment
-  action skips both app and API builds. Inspect the canonical home HTTP 200
-  and minified CSS SHA-256 step. A failed probe marks this job failed and can
-  follow an accepted upload. Inspect the live site and run log, then issue a
-  fresh main dispatch. Previous success, history reconciliation and downgrade
-  floors are retired. There is no automatic upload retry or version override.
+Record the tag, release ID, native artifact ID, digest and deployment URL.
+[Exact-ID download](https://github.com/actions/download-artifact#usage) fails
+on digest mismatch. Latest is checked again after download. A change blocks
+upload. The public homepage must return 200 and published minified CSS must
+match the verified SHA-256. A failure can follow a completed Azure upload.
+Inspect both origins and retry via fresh dispatch even after a failed probe.
+A manual change of Latest during upload requires checking the resulting site.
+The Azure client receives the event ref name as its production branch input.
+Confirm tag events reach production and never create preview-only deployments.
 
-Run the offline static release and workflow fixtures with
-`npm exec -- playwright test test/static/release.spec.ts test/static/workflows.spec.ts --project=static`.
+Run offline gates with `npm run test:static`. Earlier evidence below describes
+historical controls, including retired main pushes and relay checks.
 
 ### Hosted qualification evidence
 
 These records describe the earlier T10 workflow. Its rebuild,
 sidecars, downgrade guards and dual-origin probes are historical evidence.
-T12.3d requires its own hosted qualification.
+See the remaining hosted qualification below for the current boundary.
 
 The T10.5 dispatches used signed commit `b825131` on protected `main`. The
 subsequent push used signed commit `55f08ef`. Every run below skipped both
@@ -611,7 +600,7 @@ specifies `Other`. Both configuration discrepancies need maintainer review.
 
 The configured variables and the environment-scoped Azure token metadata are
 present. Actions uses selected full-SHA pins, includes the exact Azure action
-and has read-only default workflow permissions. The read-only release verifier
+and has read-only default workflow permissions. The former read-only release verifier
 passed for immutable v1.0.0, including the signed tag, original release run
 and manifest, and the release matches the configured deployment floor.
 The canonical and native Azure origins both returned 200, and their minified
@@ -627,23 +616,18 @@ Pages. Preserve the full-SHA requirement, active Actions pins, Azure domain,
 environment and release tag rules. Recheck the queue and both Azure origins.
 If Pages is again listed as published, use **Settings → Pages → Unpublish
 site** and verify that the former URL no longer serves the documentation.
-An older release tag may carry a legacy workflow revision. Use fresh authorized
-main recovery if its stable notification never relays.
+Legacy workflow revisions are historical evidence only.
 [GitHub Pages unpublishing](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site)
 
 ### Remaining hosted qualification
 
-1. Once protected main is restored, use a later eligible push with a naturally
-   removed or renamed route to verify stale-file removal on both origins.
-2. On the next regular, independently authorized stable CSS release, observe human
-   publication, the positive tag-event-to-main bot relay, and the serialized main
-   run selecting GitHub Latest. Verify the new release identity,
-   extended CI evidence, native artifact digest and canonical live CSS. Existing hosted
-   evidence covers rejection of relay impersonation. No artificial release is
-   needed for qualification.
-3. For any failed or ambiguous publication, preserve the native evidence and
-   inspect the current public state against the site and release. A failed
-   probe permits a fresh authorized request without prior status reconciliation.
+1. Confirm ref restrictions and read-only permissions. Check Standard on main
+   and PRs, Compatibility and Extended on the reviewed candidate.
+2. On the next independently authorized stable publication observe a direct
+   tag build, verified downloads, tagged version, Chromium, artifact ID and
+   digest, production Azure deployment, public CSS and stale-route removal.
+3. Qualify input-free main recovery, stale-ID rejection and recovery after a
+   failed check. Retain the run records. No synthetic publication is required.
 
 ## Maintainer GitHub setup
 
@@ -667,7 +651,7 @@ Apply these settings with explicit maintainer authorization.
    protections.
 3. Allow the reviewed, commit-pinned official Actions. Default repository token
    access should be read-only. Retain the explicit job-scoped write grants for
-   release draft preparation and the stable documentation relay. Require full
+   release draft preparation only. Require full
    commit SHA pins for the three workflows. Keep private fork pull-request
    execution and token or secret forwarding disabled. Require approval for all
    external contributors' workflow runs when public.

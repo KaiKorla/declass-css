@@ -127,7 +127,7 @@ custom domain are provisioned. T10.5 passed non-deploying hosted production buil
 The protected documentation push at `55f08ef` also passed. The maintainer
 accepted the first Azure deployment qualification. The second unattended
 deployment replaced the site successfully on both origins. The positive
-stable release relay and removal of a previously published path still need
+stable release build and removal of a previously published path still need
 evidence. After the repository returned to public visibility, read-only
 checks confirmed effective main protection and active release-tag rulesets.
 GitHub reports administrative bypass enabled for the production environment,
@@ -135,29 +135,26 @@ and Azure reports a GitHub-linked source. Both differ from the runbook and
 remain open alongside qualification of the next eligible upload.
 This milestone requires no CSS release or version increment.
 
-**Goal:** Build documentation from protected `main` using exclusively the
-verified GitHub Latest stable release's framework CSS and license. Migrate the
+**Original T10 goal, superseded by T12.5.1:** Build from protected main
+and published CSS. Migrate the
 production site to Azure Static Web Apps (`Microsoft.Web/staticSites`),
 preferably on the Free plan. Deploy only validated Zola output with
 `skip_app_build: true` through the existing GitHub Actions architecture.
 The production base URL remains configurable. The maintainer confirmed
 `https://declass.korla.cloud/` as canonical after DNS and HTTPS reachability
 checks. GitHub remains the authority for source, releases, validation
-and provenance. A website-input push to `main`, stable publication
-or fresh manual recovery can request deployment. Eligible main pushes and
-stable-release notifications proceed automatically through production
-validation and upload after cutover. A CSS-only, test-only or
-CI/CD-only change, tag/draft creation, or prerelease publication cannot deploy
-the production site. Mixed pushes with website inputs qualify.
+and provenance. T12.5.1 supersedes the earlier trigger and trust policy.
+Only stable Latest publication and input-free Latest recovery can deploy.
+The following T10 records describe earlier qualification.
 
 | ID | Work package | Dependencies and exit criteria |
 | --- | --- | --- |
 | T10.1 | Technical architecture and deployment policy | Approved. Documented A01–A05, trust boundaries, platform limits, trigger behavior, verification and acceptance cases. |
 | T10.2 | Stable release selection and verification | Accepted. T12.3c supersedes numeric selection with GitHub Latest and retains verified bytes and manifest evidence. |
 | T10.3 | Separate production documentation build and validation | Accepted after local validation at a root and subpath, with public v1.0.0 release inputs, isolated tagged rebuild, Chromium smoke, asset failure and unreleased CSS contamination checks. Produces a validated static tree and provenance. No hosting changes. |
-| T10.4 | Integrate triggers, serialization and recovery | Implemented in `docs.yml`. Local policy and regression tests cover triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
-| T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. A protected documentation push also passed. Positive release relay, deployment-job freshness and native deployment evidence remain open. |
-| T10.6 | Maintainer-approved cutover and handoff | First Azure qualification accepted. Cleanup is on main. Run `50131109370` replaced the site with artifact `17151919555`, independently verified on both origins. Pages is unavailable. Effective main protection is restored. Retiring the legacy deploy permission and observing the next regular stable release relay remain open. |
+| T10.4 | Integrate triggers, serialization and recovery | Historical workflow. Local policy and regression tests covered triggers, relay authorization, freshness, artifact integrity and live verification failures. The app-scoped token path and the mutable Azure client image are documented for maintainer review. No Azure run or cutover. |
+| T10.5 | Qualify deployment behavior | Maintainer accepted the official SHA-pinned Azure action and Microsoft's mutable client image. The canonical URL and release floor are verified. The first automated upload is bound to the signed cutover push. Hosted builds passed with verified artifacts and identical site bytes. Both pending requests were retained, human relay impersonation was rejected, and both deployment paths skipped. A protected documentation push also passed. T12.5.1 supersedes relay qualification with direct stable publication. |
+| T10.6 | Maintainer-approved cutover and handoff | First Azure qualification accepted. Cleanup is on main. Run `50131109370` replaced the site with artifact `17151919555`, independently verified on both origins. Pages is unavailable. Effective main protection is restored. Retiring the legacy deploy permission and observing the next regular stable publication remain open. |
 
 The [T10 architecture](docs/engineering/architecture.md#t10-documentation-deployment-architecture)
 owns deployment policy and acceptance cases. The signed cutover push verified
@@ -215,7 +212,7 @@ scriptless core navigation and minimal site CSS.
 
 **Status:** T12.1 audit complete. The maintainer approved the T12.2
 [architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
-and authorized migration through T12.5. The
+and authorized migration through T12.5.1. The
 [reviewed T12.3a.1 CI attempt](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/attempts/2)
 passed required validation on `dac8f73`, including Windows static checks and
 three-platform byte identity. Exact-tag extended validation remains a release gate.
@@ -224,7 +221,7 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   accompanying full `LICENSE`, reproducible standalone bundles and SHA-256 manifest.
 - **T12.3b** implemented for review. Git, GitHub CLI and native workflow jobs
   prepare a four-attachment draft for human publication. Preserve the existing
-  documentation evidence contract and immutable v1.0.0. Qualify the exact
+  draft evidence contract and immutable v1.0.0. Qualify the exact
   revision in hosted CI and confirm draft behavior on a separately authorized
   signed candidate. Maintainer acceptance remains open.
 - **T12.3b.1** fixes the [Windows publication fixture failure](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/job/161976461477)
@@ -234,17 +231,17 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   LICENSE with four GitHub digests, manifest and exact extended CI evidence.
   Maintainer approved moving independent rebuild verification to release
   qualification only. Zola, browser smoke and asset checks remain. PR review
-  owns HTML conventions. This supersedes T10.2 selection and T10.3 rebuild policy.
+  owns HTML conventions. T12.5.1 supersedes historical CI replay.
   [Baseline run 52469394904](https://github.com/KaiKorla/declass-css/actions/runs/52469394904)
   failed required validation after both macOS jobs were cancelled and byte
   comparison skipped. Hosted qualification and maintainer acceptance remain open.
   T12.4 changes routine runner selection. Release qualification still needs macOS.
-- **T12.3d** implemented for review. Main builds verify GitHub Latest and hand
-  the smoke-tested site to the main-only Azure job by native ID and digest.
+- **T12.3d** historical implementation. Main builds verify GitHub Latest and hand
+  the smoke-tested site to the then main-only Azure job by native ID and digest.
   Retired deployment history, downgrade floors and broad probes. Control-only
   pushes qualify the build without uploading. Fresh manual recovery remains
   available after probe failures. Four `.mts` files remained at T12.3d. Hosted acceptance
-  needs positive release relay, main push, artifact, failure/recovery and
+  was superseded by T12.5.1. Retain artifact, failure/recovery and
   public CSS evidence. [Baseline run 52542446202](https://github.com/KaiKorla/declass-css/actions/runs/52542446202)
   failed required validation after two macOS cancellations. Full hosted
   qualification remains open. T13 acceptance gates remain pending.
@@ -261,12 +258,18 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   T13 and release acceptance gates. T11 scope classification remains deferred.
 
 - **T12.5** implemented for review. The [tooling checkpoint](docs/engineering/architecture.md#t125--tooling-checkpoint)
-  retains three release and production modules. Static WAV integrity replaces
+  recorded three release and production modules. Static WAV integrity replaces
   generator comparison. [T12.4 Standard](https://github.com/KaiKorla/declass-css/actions/runs/52582324256)
   passed all six jobs on attempt one at `72f5c121`.
-- **T12.6** pending separate hosted qualification of the cleanup revision.
-  Standard, Compatibility, Extended, production smoke, stable publication relay
-  and Azure delivery evidence remain open. Maintainer acceptance is pending.
+- **T12.5.1** implemented for review. Zero `.mts` files remain. The
+  maintainer authorizes production by publishing immutable stable Latest.
+  Tagged documentation uses native asset verification and prebuilt smoke.
+  Retired historical release replay, main publication and relay. v1.0.0 has
+  verifiable assets but lacks compatible tagged production inputs.
+- **T12.6** pending separate authorization. Qualify Standard, Compatibility,
+  Extended, tag environment access, next regular Latest publication, smoke,
+  artifact digest, Azure production routing, stale rejection, public checks
+  and manual recovery. Maintainer acceptance and T13 gates remain open.
 
 ## Later milestones
 
