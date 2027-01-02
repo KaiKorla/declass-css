@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+# Keep hexadecimal ranges bytewise under every caller locale.
+export LC_ALL=C
 
 # Reusable calls inherit the caller's event. A signed tag can never opt down.
 case "$GITHUB_EVENT_NAME:$GITHUB_REF_TYPE:$PROFILE" in

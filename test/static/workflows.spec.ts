@@ -65,12 +65,14 @@ test('comparison must supply a valid digest from this attempt before acceptance'
   for (const profile of ['compatibility', 'extended'] as const) {
     for (const change of [{ MANIFEST: '' }, { MANIFEST: manifest.slice(1) }, { MANIFEST: 'g'.repeat(64) },
       { MANIFEST: manifest.toUpperCase() }, { COMPARED_ATTEMPT: '' }, { COMPARED_ATTEMPT: '1' }]) {
-      expect(gate(checkout, profile, change)).toEqual(rejected);
+      expect(gate(checkout, profile, change), `${profile} ${JSON.stringify(change)}`).toEqual(rejected);
     }
   }
-  for (const change of [{ EXPECTED_SHA: '' }, { VALIDATION_URL: '' }, { VALIDATION_URL: attemptURL.slice(0, -1) + '1' },
+  const uppercase = commit.toUpperCase();
+  for (const change of [{ EXPECTED_SHA: uppercase, GITHUB_SHA: uppercase },
+    { EXPECTED_SHA: '' }, { VALIDATION_URL: '' }, { VALIDATION_URL: attemptURL.slice(0, -1) + '1' },
     { GITHUB_RUN_ID: '98' }, { GITHUB_SHA: 'b'.repeat(40) }]) {
-    expect(gate(checkout, 'extended', change)).toEqual(rejected);
+    expect(gate(checkout, 'extended', change), JSON.stringify(change)).toEqual(rejected);
   }
 });
 

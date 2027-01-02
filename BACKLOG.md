@@ -272,7 +272,10 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   environment. Retain Branch main and add only the exact authorized Tag before
   publication. Preserve the existing site until compatible Latest. See the
   [qualification checklist](docs/engineering/releasing.md#remaining-hosted-qualification).
-- **T12.6** pending separate authorization. Qualify Standard, Compatibility,
+- **T12.6a.1** local portability fix for [Extended on macOS](https://github.com/KaiKorla/declass-css/actions/runs/53268187262/job/164962411342).
+  Use C collation for lowercase hexadecimal checks. Distribution comparison
+  was skipped. Require a fresh full Extended pass on the corrected SHA.
+- **T12.6** hosted qualification incomplete. Qualify Standard, Compatibility,
   Extended, tag environment access, next regular Latest publication, smoke,
   artifact digest, Azure production routing, stale rejection, public checks
   and manual recovery. Maintainer acceptance and T13 gates remain open.
