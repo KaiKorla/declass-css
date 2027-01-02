@@ -349,24 +349,29 @@ Use these settings for the Azure production environment.
    [GitHub Actions allowlist settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#allowing-select-actions-and-reusable-workflows-to-run)
 4. In **Settings → Secrets and variables → Actions → Variables**, add
    `DOCS_BASE_URL` at repository scope. In **Settings → Environments**,
-   create `documentation-production`. Choose **Selected branches and tags**
-   and retain **Branch** `main` for recovery. Add a **Tag** rule for the
-   exact next reviewed stable tag before publication. Replace the previous
-   tag rule for subsequent releases. For unattended future releases use a Tag
-   pattern `v*.*.*` only after reviewing every matching workflow revision.
-   This glob can include prereleases and legacy workflows. Any workflow on an
-   admitted ref can request this token, even before publication. Restrict tag
-   creation and prohibit moves/deletions. Keep reviewers off for automatic
-   publication and disable admin bypass where supported. The environment
-   matches the event ref, independent of the checkout.
+   open `documentation-production` and choose **Selected branches and tags**.
+   Keep **Branch** `main` for recovery. After reviewing the signed tag and
+   its workflows, remove any previous **Tag** entry and use **Add deployment
+   branch or tag rule → Tag** with the exact next stable name including
+   `v`, without `refs/tags/` or wildcards. Save before human publication.
+   Confirm exactly those two entries. Keep required reviewers and wait timers
+   off. Only the maintainer may create release tags. Keep the separate update
+   and deletion prohibition without bypass. Any workflow on an admitted ref
+   could request the environment token, so review the entire tagged revision.
+
+   GitHub checks the event ref even when checkout uses another ref.
+   [Environment ref matching](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags)
+   Administrative bypass allows an exceptional manual override of eligible
+   protection gates. With no reviewers, timer or custom approval gate, there
+   is no pending approval to bypass. Leave this setting unchanged. It neither
+   admits a missing tag nor changes the repository rulesets. The sole
+   administrator already controls the environment configuration.
    [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
-5. Use the provisioned **Free** Azure Static Web App
-   (`Microsoft.Web/staticSites`) with **Other** deployment source and the app
-   deployment-token authorization policy. When separately authorized for
-   cutover, use the app's **Overview → Manage deployment token** control and
-   add the value only under **Settings → Environments →
-   documentation-production → Environment secrets**. Name it
-   `AZURE_STATIC_WEB_APPS_API_TOKEN`. Keep it out of repository and
+5. Retain the provisioned **Free** Azure Static Web App
+   (`Microsoft.Web/staticSites`), its GitHub source on `main` and existing
+   deployment-token authorization policy. Retain the existing app token only
+   under **Settings → Environments → documentation-production → Environment
+   secrets** as `AZURE_STATIC_WEB_APPS_API_TOKEN`. Keep it out of repository and
    organization secrets.
    [Azure token setup](https://learn.microsoft.com/en-us/azure/static-web-apps/deployment-token-management)
 
@@ -392,7 +397,7 @@ before allowlisting it. This decision grants no publication authority.
 [Pinned Azure action](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/action.yml)
 · [Pinned Dockerfile](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/Dockerfile)
 
-For deployment source **Other**, the supported path uses the resource's deployment
+The configured DeploymentToken policy uses the resource's deployment
 token. The official action requires that input, and Microsoft's GitHub identity
 example also supplies it. There is no verified OIDC-only upload path for this
 setup.
@@ -462,8 +467,37 @@ upload. The public homepage must return 200 and published minified CSS must
 match the verified SHA-256. A failure can follow a completed Azure upload.
 Inspect both origins and retry via fresh dispatch even after a failed probe.
 A manual change of Latest during upload requires checking the resulting site.
-The Azure client receives the event ref name as its production branch input.
-Confirm tag events reach production and never create preview-only deployments.
+#### Azure routing qualification
+
+[GitHub release events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
+use the tag ref. [Manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
+uses the selected ref, restricted here to main. Checking out the same tag
+does not make the Azure inputs identical. Both uploads use the same app token
+and pass `github.ref_name` as `production_branch`, respectively the stable
+tag name and `main`. GitHub's environment name controls credentials only.
+
+Microsoft documents [branch comparison](https://learn.microsoft.com/en-us/azure/static-web-apps/branch-environments)
+and [named previews](https://learn.microsoft.com/en-us/azure/static-web-apps/named-environments).
+A production branch is a comparison value. Fixing it to main could classify
+a different ref as preview. A named environment requests a preview.
+The [pinned interface](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/action.yml),
+[entrypoint](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/entrypoint.sh)
+and [image](https://github.com/Azure/static-web-apps-deploy/blob/4d27395796ac319302594769cfe812bd207490b1/Dockerfile)
+delegate event interpretation to the mutable StaticSitesClient. Tag normalization
+and release-event handling remain unconfirmed. Keep the dynamic value pending
+hosted evidence. No resource branch change or preview cleanup is required.
+
+On 2027-01-02 read-only inspection found GitHub source, `main`, DeploymentToken,
+Free, previews enabled and only Ready `default` at
+`jolly-tree-0d8d47f03.6.azurestaticapps.net`. The custom domain is
+`declass.korla.cloud`. GitHub allowed only Branch main, with the environment
+secret present and administrative bypass enabled. Record fresh Azure environment
+names, default update time and deployment identity before and after each run.
+Require a new successful **default** deployment correlated to that run, the
+production hostname and tagged content on both origins, without a new preview.
+A green upload or unchanged CSS alone cannot prove routing, especially on
+recovery. If ambiguous, retain logs and stop acceptance. Inspect the live site
+before any authorized recovery. Keep the existing site serving throughout.
 
 Run offline gates with `npm run test:static`. Earlier evidence below describes
 historical controls, including retired main pushes and relay checks.
@@ -592,11 +626,11 @@ ruleset blocks updates and deletions with no bypass. Immutable releases are
 enabled. [Repository rulesets](https://github.com/KaiKorla/declass-css/rules)
 
 The production environment permits only the `main` branch. GitHub reports
-`can_admins_bypass: true`, which differs from the configuration specified above.
+`can_admins_bypass: true`, which differed from the earlier runbook.
 Azure Resource Manager reports the Free plan, the expected hostname and custom
 domain, and `DeploymentToken` authorization. It reports the source provider as
-`GitHub` with the repository and `main` branch attached, while the runbook
-specifies `Other`. Both configuration discrepancies need maintainer review.
+`GitHub` with the repository and `main` branch attached, where the earlier runbook
+specified `Other`. T12.5.2 records the current routing assessment above.
 
 The configured variables and the environment-scoped Azure token metadata are
 present. Actions uses selected full-SHA pins, includes the exact Azure action
@@ -621,13 +655,36 @@ Legacy workflow revisions are historical evidence only.
 
 ### Remaining hosted qualification
 
-1. Confirm ref restrictions and read-only permissions. Check Standard on main
-   and PRs, Compatibility and Extended on the reviewed candidate.
-2. On the next independently authorized stable publication observe a direct
-   tag build, verified downloads, tagged version, Chromium, artifact ID and
-   digest, production Azure deployment, public CSS and stale-route removal.
-3. Qualify input-free main recovery, stale-ID rejection and recovery after a
-   failed check. Retain the run records. No synthetic publication is required.
+T12.6 needs separate maintainer authorization. Keep run links, SHA and attempt.
+
+**Before the next release**
+
+- [ ] Require Standard (6) on the final main revision. Confirm ordinary pushes
+  only validate documentation. Dispatch Compatibility (8) and Extended (14)
+  on that revision with candidate capture off. Require the aggregate, native
+  Linux, Windows and macOS distribution byte equality in both full OS matrices,
+  and approved visual comparisons in Extended. No cross-attempt evidence.
+- [ ] Confirm protected refs, pinned actions, environment token scope,
+  canonical URL and the routing baseline above. Retain local negative fixtures
+  for stale publication and changed Latest immediately before upload. Leave
+  v1.0.0 and the live site alone. Its tagged production inputs are incompatible.
+
+**Next regular stable release and recovery**
+
+- [ ] Follow [signed release preparation](#prepare-and-authorize-a-release).
+  Require a fresh exact-tag Extended pass and verified four-asset draft. Add
+  the exact environment tag rule, then obtain human publication as immutable
+  stable Latest. Observe one direct published run for its ID and tag.
+- [ ] Confirm tagged checkout, site version, four native asset checks, manifest,
+  pinned Zola, prebuilt Chromium smoke and exact artifact-ID handoff with fatal
+  digest mismatch. Check Latest ID before upload and record Azure default
+  routing as above. Require homepage 200 and public minified CSS SHA-256
+  matching the release on both origins.
+- [ ] With authorization, use fresh input-free main recovery for the same
+  Latest. Repeat artifact, default routing and public checks. For an obsolete
+  ID use a captured fixture against the actual pre-upload filter and confirm
+  rejection before Azure. Keep any natural stale-run evidence separately.
+  No historical rerun, forced failure, Latest change or artificial release.
 
 ## Maintainer GitHub setup
 

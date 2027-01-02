@@ -212,7 +212,7 @@ scriptless core navigation and minimal site CSS.
 
 **Status:** T12.1 audit complete. The maintainer approved the T12.2
 [architecture baseline](docs/engineering/architecture.md#t12-native-tooling-first)
-and authorized migration through T12.5.1. The
+and authorized migration through T12.5.2. The
 [reviewed T12.3a.1 CI attempt](https://github.com/KaiKorla/declass-css/actions/runs/51950693431/attempts/2)
 passed required validation on `dac8f73`, including Windows static checks and
 three-platform byte identity. Exact-tag extended validation remains a release gate.
@@ -266,6 +266,12 @@ three-platform byte identity. Exact-tag extended validation remains a release ga
   Tagged documentation uses native asset verification and prebuilt smoke.
   Retired historical release replay, main publication and relay. v1.0.0 has
   verifiable assets but lacks compatible tagged production inputs.
+- **T12.5.2** rollout review implemented. Standard passed all six checks on
+  [the T12.5.1 baseline](https://github.com/KaiKorla/declass-css/actions/runs/52789432342).
+  Keep dynamic Azure routing pending tag and main evidence on the same default
+  environment. Retain Branch main and add only the exact authorized Tag before
+  publication. Preserve the existing site until compatible Latest. See the
+  [qualification checklist](docs/engineering/releasing.md#remaining-hosted-qualification).
 - **T12.6** pending separate authorization. Qualify Standard, Compatibility,
   Extended, tag environment access, next regular Latest publication, smoke,
   artifact digest, Azure production routing, stale rejection, public checks
